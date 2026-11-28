@@ -173,7 +173,7 @@
 .photo-site .ph-frame img,
 .ph-view-image img {
   opacity: 0;
-  transition: opacity 300ms;
+  transition: opacity 200ms ease-out;
 }
 .photo-site .ph-frame img[data-loaded] {
   opacity: 0.85;
@@ -288,7 +288,7 @@
 .ph-strip img {
   object-fit: cover;
   opacity: 0;
-  transition: opacity 300ms;
+  transition: opacity 200ms ease-out;
 }
 .ph-strip > div {
   background: var(--ph-raised);

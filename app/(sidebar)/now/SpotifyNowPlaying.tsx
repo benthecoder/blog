@@ -47,7 +47,7 @@ export default function SpotifyNowPlaying() {
 
   return (
     <div
-      className={`mt-8 text-sm text-muted leading-relaxed transition-opacity duration-700 ${isVisible ? "opacity-100" : "opacity-0"}`}
+      className={`mt-8 text-sm text-muted leading-relaxed transition-opacity duration-200 ease-out ${isVisible ? "opacity-100" : "opacity-0"}`}
     >
       <div className="border-t border-line pt-6">
         <p className="mb-3 text-xs">♫ recent</p>
