@@ -32,7 +32,7 @@ function RecentWritings() {
   const posts = getPostMetadata();
   return (
     <section aria-labelledby="writings" className="mt-12">
-      <h2 id="writings" className="mb-4 text-base font-bold text-primary">
+      <h2 id="writings" className="mb-3 text-sm font-bold text-muted">
         recent writings
       </h2>
       <ul className="space-y-2">
@@ -79,7 +79,7 @@ type FeaturedPhoto = { photo: StreamPhoto; label?: string };
 function Prints({ photos }: { photos: FeaturedPhoto[] }) {
   return (
     <section aria-labelledby="photos" className="mt-12">
-      <h2 id="photos" className="mb-4 text-base font-bold text-primary">
+      <h2 id="photos" className="mb-3 text-sm font-bold text-muted">
         photos
       </h2>
       {/* Held to the column. The wrapper trues the visible gaps to the
@@ -146,7 +146,6 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">Benedict Neo</h1>
       <article className="prose text-base leading-relaxed">
-        <p>welcome to my corner on the internet.</p>
         <p>
           i&apos;m benedict, born and <Link href="/about">raised</Link> in Kuala
           Lumpur, Malaysia.
@@ -155,7 +154,6 @@ export default async function HomePage() {
           see what i&apos;m up to <Link href="/now">now</Link>, or{" "}
           <Link href="/contact#message">send me a message</Link>.
         </p>
-        <p>some pages to explore:</p>
         <ul>
           <li>
             <a href={MAPS_URL}>list of places</a>
