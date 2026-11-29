@@ -85,6 +85,48 @@ test("only one preview is open at a time", async ({ page, isMobile }) => {
   }
 });
 
+test("the same preview card stays mounted when moving between titles", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    isMobile,
+    "Touch links navigate; hover previews are a pointer interaction."
+  );
+  await page.goto("/posts");
+  const links = page.locator("main a[href^='/posts/']");
+  const tooltip = page.getByRole("tooltip");
+  await links.nth(2).hover();
+  await expect(tooltip).toBeVisible();
+  const handle = await tooltip.elementHandle();
+  const firstTitle = await tooltip.locator("p").first().textContent();
+  expect(handle).toBeTruthy();
+  await links.nth(3).hover();
+  await expect(tooltip).toBeVisible();
+  expect(await handle!.evaluate((element) => element.isConnected)).toBe(true);
+  await expect(tooltip.locator("p").first()).not.toHaveText(firstTitle ?? "");
+});
+
+test("the rail preview sits in the gutter, not over the titles", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    isMobile,
+    "The rail needs a wide gutter; phones fall back to a floating card."
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/posts");
+  const link = page.locator("main a[href^='/posts/']").nth(3);
+  await link.hover({ position: { x: 16, y: 8 } });
+  const tooltip = page.getByRole("tooltip");
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveAttribute("data-layout", "rail");
+  const linkBox = (await link.boundingBox())!;
+  const tipBox = (await tooltip.boundingBox())!;
+  expect(tipBox.x).toBeGreaterThanOrEqual(linkBox.x + linkBox.width - 1);
+});
+
 test("reduced motion removes preview scaling and respects live preference changes", async ({
   page,
 }) => {
