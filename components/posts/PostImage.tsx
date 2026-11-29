@@ -216,7 +216,7 @@ export default function PostImage({
             }}
             className={`object-cover ${
               fadeIn
-                ? `transition-opacity duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${loaded ? "opacity-100" : "opacity-0"}`
+                ? `transition-opacity duration-200 ease-out ${loaded ? "opacity-100" : "opacity-0"}`
                 : ""
             }`}
           />
