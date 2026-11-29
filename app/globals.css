@@ -1162,8 +1162,8 @@ body {
    the current --post-preview-anchor; changing that variable glides the same
    element between titles. The JS path (left/top) remains for browsers that
    fail `CSS.supports("anchor-name", "--a")`.
-   `rail` hangs in the right margin like a sidenote. `leaders` sits over the
-   dotted part of an archive row. `float` is the usual above/below popup.
+   `rail` hangs in the right margin like a sidenote. `float` is the usual
+   above/below popup for in-body links and narrow viewports.
    @see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning */
 @supports (anchor-name: --a) {
   #content {
@@ -1199,18 +1199,6 @@ body {
     width: 15rem;
     translate: none;
     position-try-fallbacks: --post-preview-rail-up;
-  }
-
-  .post-preview-tooltip[data-layout="leaders"] {
-    position-area: right;
-    top: anchor(center);
-    right: anchor(right);
-    left: auto;
-    bottom: auto;
-    width: max-content;
-    max-width: 20rem;
-    translate: 0 -50%;
-    position-try-fallbacks: none;
   }
 
   @position-try --post-preview-below {

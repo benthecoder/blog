@@ -12,17 +12,12 @@ const PREVIEW_VIEWPORT_PAD_PX = 8;
 
 export const POST_PREVIEW_TOOLTIP_ID = "post-preview-tooltip";
 
-export const PREVIEW_LAYOUTS = ["rail", "leaders", "float"] as const;
-export type PreviewLayout = (typeof PREVIEW_LAYOUTS)[number];
+export type PreviewLayout = "rail" | "float";
 export type PreviewPlacement = "top" | "bottom" | "right";
 
 /** Matches the sidenote column at xl. */
 const PREVIEW_RAIL_WIDTH_PX = 240;
 const PREVIEW_RAIL_GAP_PX = 8;
-
-export function isPreviewLayout(value: string | null): value is PreviewLayout {
-  return value === "rail" || value === "leaders" || value === "float";
-}
 
 export function canPlacePreviewRail({
   contentRight,
@@ -40,40 +35,19 @@ export function canPlacePreviewRail({
   return contentRight + gap + railWidth + padding <= viewportWidth;
 }
 
-/** Leaders need a wide row so the card sits on the dots, not over titles. */
-const PREVIEW_LEADERS_MIN_WIDTH_PX = 768;
-
-function canPlacePreviewLeaders({
-  viewportWidth,
-  minWidth = PREVIEW_LEADERS_MIN_WIDTH_PX,
-}: {
-  viewportWidth: number;
-  minWidth?: number;
-}): boolean {
-  return viewportWidth >= minWidth;
-}
-
-function rowFallback(viewportWidth: number): PreviewLayout {
-  return canPlacePreviewLeaders({ viewportWidth }) ? "leaders" : "float";
-}
-
+/** Rail on archive rows when the right gutter fits; otherwise float. */
 export function resolvePreviewLayout({
-  requested,
   isRow,
   contentRight,
   viewportWidth,
 }: {
-  requested: PreviewLayout | "auto";
   isRow: boolean;
   contentRight: number;
   viewportWidth: number;
 }): PreviewLayout {
-  const room = canPlacePreviewRail({ contentRight, viewportWidth });
-  if (requested === "rail") {
-    return room ? "rail" : isRow ? rowFallback(viewportWidth) : "float";
+  if (isRow && canPlacePreviewRail({ contentRight, viewportWidth })) {
+    return "rail";
   }
-  if (requested === "leaders" || requested === "float") return requested;
-  if (isRow) return room ? "rail" : rowFallback(viewportWidth);
   return "float";
 }
 
@@ -160,8 +134,7 @@ export function placePostPreview({
   padding = PREVIEW_VIEWPORT_PAD_PX,
 }: {
   layout?: PreviewLayout;
-  anchor: Pick<DOMRect, "top" | "bottom" | "left"> &
-    Partial<Pick<DOMRect, "right">>;
+  anchor: Pick<DOMRect, "top" | "bottom" | "left">;
   card: Pick<DOMRect, "width" | "height">;
   viewport: { width: number; height: number };
   contentRight?: number;
@@ -172,21 +145,6 @@ export function placePostPreview({
     return {
       top: clampTop(anchor.top, card.height, viewport.height, padding),
       left: contentRight + PREVIEW_RAIL_GAP_PX,
-      placement: "right",
-    };
-  }
-
-  if (layout === "leaders") {
-    const width = Math.min(card.width, 320);
-    const rowRight = anchor.right ?? anchor.left + width;
-    const left = Math.min(
-      Math.max(rowRight - width, padding),
-      Math.max(padding, viewport.width - width - padding)
-    );
-    const mid = anchor.top + (anchor.bottom - anchor.top) / 2 - card.height / 2;
-    return {
-      top: clampTop(mid, card.height, viewport.height, padding),
-      left,
       placement: "right",
     };
   }

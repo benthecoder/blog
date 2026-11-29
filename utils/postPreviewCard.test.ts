@@ -47,10 +47,9 @@ describe("parsePostPreviewData", () => {
 });
 
 describe("resolvePreviewLayout", () => {
-  it("uses the rail when there is a gutter, and leaders on a tight row list", () => {
+  it("uses the rail on a row when the gutter fits, otherwise float", () => {
     expect(
       resolvePreviewLayout({
-        requested: "auto",
         isRow: true,
         contentRight: 1024,
         viewportWidth: 1280,
@@ -58,15 +57,13 @@ describe("resolvePreviewLayout", () => {
     ).toBe("rail");
     expect(
       resolvePreviewLayout({
-        requested: "auto",
         isRow: true,
         contentRight: 900,
         viewportWidth: 1024,
       })
-    ).toBe("leaders");
+    ).toBe("float");
     expect(
       resolvePreviewLayout({
-        requested: "auto",
         isRow: false,
         contentRight: 1024,
         viewportWidth: 1280,
@@ -74,34 +71,6 @@ describe("resolvePreviewLayout", () => {
     ).toBe("float");
     expect(
       resolvePreviewLayout({
-        requested: "auto",
-        isRow: true,
-        contentRight: 360,
-        viewportWidth: 390,
-      })
-    ).toBe("float");
-  });
-
-  it("honors an explicit layout, falling back when the rail would overflow", () => {
-    expect(
-      resolvePreviewLayout({
-        requested: "leaders",
-        isRow: true,
-        contentRight: 1024,
-        viewportWidth: 1280,
-      })
-    ).toBe("leaders");
-    expect(
-      resolvePreviewLayout({
-        requested: "rail",
-        isRow: true,
-        contentRight: 900,
-        viewportWidth: 1024,
-      })
-    ).toBe("leaders");
-    expect(
-      resolvePreviewLayout({
-        requested: "rail",
         isRow: true,
         contentRight: 360,
         viewportWidth: 390,
@@ -158,23 +127,12 @@ describe("placePostPreview", () => {
     expect(
       placePostPreview({
         layout: "rail",
-        anchor: { top: 200, bottom: 220, left: 40, right: 800 },
+        anchor: { top: 200, bottom: 220, left: 40 },
         card,
         viewport: { width: 1280, height: 600 },
         contentRight: 1024,
       })
     ).toEqual({ top: 200, left: 1032, placement: "right" });
-  });
-
-  it("sits a leaders card over the end of the row, vertically centered", () => {
-    expect(
-      placePostPreview({
-        layout: "leaders",
-        anchor: { top: 200, bottom: 230, left: 40, right: 800 },
-        card,
-        viewport: { width: 1280, height: 600 },
-      })
-    ).toEqual({ top: 155, left: 480, placement: "right" });
   });
 });
 

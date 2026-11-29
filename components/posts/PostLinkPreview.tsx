@@ -19,14 +19,12 @@ import {
 } from "@/utils/cssAnchor";
 import {
   POST_PREVIEW_TOOLTIP_ID,
-  PREVIEW_LAYOUTS,
   cachedPostPreview,
   cancelPostPreviewHide,
   dismissPostPreview,
   fetchPostPreview,
   getPostPreviewSnapshot,
   hidePostPreview,
-  isPreviewLayout,
   markPostPreviewOpen,
   placePostPreview,
   previewPlacementFromGeometry,
@@ -34,7 +32,6 @@ import {
   resolvePreviewLayout,
   showPostPreview,
   subscribePostPreview,
-  type PreviewLayout,
   type PreviewPlacement,
 } from "@/utils/postPreviewCard";
 import type { PostPreviewData } from "@/utils/content/preview";
@@ -59,96 +56,15 @@ function subscribeNever() {
   return () => {};
 }
 
-const PREVIEW_PLACE_EVENT = "preview-place-change";
-
-function readRequestedLayout(): PreviewLayout | "auto" {
-  if (typeof window === "undefined") return "auto";
-  const value = new URLSearchParams(window.location.search).get(
-    "preview-place"
-  );
-  return isPreviewLayout(value) ? value : "auto";
-}
-
-function subscribePreviewPlace(listener: () => void) {
-  window.addEventListener("popstate", listener);
-  window.addEventListener(PREVIEW_PLACE_EVENT, listener);
-  return () => {
-    window.removeEventListener("popstate", listener);
-    window.removeEventListener(PREVIEW_PLACE_EVENT, listener);
-  };
-}
-
-function useRequestedPreviewLayout() {
-  return useSyncExternalStore(
-    subscribePreviewPlace,
-    readRequestedLayout,
-    () => "auto" as const
-  );
-}
-
-function setRequestedPreviewLayout(layout: PreviewLayout) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("preview-place", layout);
-  history.replaceState(null, "", url);
-  window.dispatchEvent(new Event(PREVIEW_PLACE_EVENT));
-}
-
-function resolveLayoutFor(
-  requested: PreviewLayout | "auto",
-  element: Element
-): PreviewLayout {
+function resolveLayoutFor(element: Element) {
   const contentRight =
     document.getElementById("content")?.getBoundingClientRect().right ??
     window.innerWidth;
   return resolvePreviewLayout({
-    requested,
     isRow: element.getAttribute("data-preview-context") === "row",
     contentRight,
     viewportWidth: window.innerWidth,
   });
-}
-
-function showPlacementSwitcher() {
-  if (typeof window === "undefined") return false;
-  const host = window.location.hostname;
-  if (host !== "localhost" && !host.endsWith("vercel.app")) return false;
-  return window.matchMedia("(pointer: fine) and (min-width: 768px)").matches;
-}
-
-function subscribeSwitcher(listener: () => void) {
-  window.addEventListener("resize", listener);
-  return () => window.removeEventListener("resize", listener);
-}
-
-function PreviewPlacementSwitcher() {
-  const requested = useRequestedPreviewLayout();
-  const visible = useSyncExternalStore(
-    subscribeSwitcher,
-    showPlacementSwitcher,
-    () => false
-  );
-  if (!visible) return null;
-  const active = requested === "auto" ? null : requested;
-  return (
-    <p className="fixed bottom-3 right-4 z-50 text-caption text-muted">
-      placement{" "}
-      {PREVIEW_LAYOUTS.map((id, index) => (
-        <span key={id}>
-          {index > 0 ? " · " : null}
-          <a
-            href={`?preview-place=${id}`}
-            className={id === active ? "text-accent" : "hover:text-accent"}
-            onClick={(event) => {
-              event.preventDefault();
-              setRequestedPreviewLayout(id);
-            }}
-          >
-            {id}
-          </a>
-        </span>
-      ))}
-    </p>
-  );
 }
 
 function isStillTargeted(el: HTMLAnchorElement | null) {
@@ -230,7 +146,6 @@ export function PostPreviewHost() {
   const snapshot = usePostPreviewSnapshot();
   const pathname = usePathname();
   const pathnameAtMount = useRef(pathname);
-  const requested = useRequestedPreviewLayout();
   const tooltipRef = useRef<HTMLDivElement>(null);
   const mode = useAnchorMode();
   const [placement, setPlacement] = useState<PreviewPlacement>("top");
@@ -239,7 +154,7 @@ export function PostPreviewHost() {
   );
   const layout =
     snapshot.kind === "visible" && typeof document !== "undefined"
-      ? resolveLayoutFor(requested, snapshot.target.element)
+      ? resolveLayoutFor(snapshot.target.element)
       : "float";
 
   useEffect(() => {
@@ -359,15 +274,9 @@ export function PostPreviewHost() {
     </div>
   );
 
-  if (typeof document === "undefined") return null;
+  if (typeof document === "undefined" || !card) return null;
 
-  return createPortal(
-    <>
-      {card}
-      <PreviewPlacementSwitcher />
-    </>,
-    document.body
-  );
+  return createPortal(card, document.body);
 }
 
 export default PostLinkPreview;
