@@ -16,7 +16,7 @@ const RecipesPage = () => {
   const recipes = getRecipeMetadata();
 
   return (
-    <div className="mx-auto max-w-[65ch] py-12 text-primary">
+    <div className="mx-auto max-w-measure py-12 text-primary">
       <h1 className="mb-8 text-2xl font-bold lowercase">recipes</h1>
       {recipes.length === 0 ? (
         <p className="text-sm text-primary/40">Nothing here yet.</p>

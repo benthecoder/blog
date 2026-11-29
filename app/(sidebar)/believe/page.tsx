@@ -19,9 +19,9 @@ export default function BelievePage() {
     .split("\n")
     .map((line) => line.replace(/^- /, ""));
   return (
-    <div className="text-base leading-relaxed">
+    <div className="text-base leading-normal">
       <h1 className="text-2xl font-bold text-primary">Things I Believe</h1>
-      <ul className="mt-8 max-w-[65ch] list-disc space-y-3 pl-5 text-primary marker:text-muted">
+      <ul className="mt-8 max-w-measure list-disc space-y-3 pl-5 text-primary marker:text-muted">
         {beliefs.map((belief) => (
           <li key={belief} className="pl-1">
             {belief}

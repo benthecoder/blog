@@ -33,7 +33,7 @@ const PapersPage = () => {
   const groups = groupPapersByTopic(papers);
 
   return (
-    <div className="mx-auto max-w-[65ch] py-12">
+    <div className="mx-auto max-w-measure py-12">
       <h1 className="mb-2 text-2xl font-bold lowercase text-primary">papers</h1>
       <p className="mb-10 text-sm text-secondary">
         papers i&apos;ve read, with my notes. each links into the{" "}

@@ -22,7 +22,6 @@ test("syllabus sections share one frame and one rhythm", async ({ page }) => {
       })
     );
   expect(frames.map((frame) => frame.title)).toEqual([
-    "progress",
     "enrolled this semester",
     "up next",
   ]);
@@ -32,7 +31,7 @@ test("syllabus sections share one frame and one rhythm", async ({ page }) => {
   const gaps = frames
     .slice(1)
     .map((frame, index) => Math.round(frame.top - frames[index].bottom));
-  expect(gaps).toEqual([48, 48]);
+  expect(gaps).toEqual([48]);
 });
 
 test("syllabus rows fit a phone and mark only real late work", async ({
@@ -47,12 +46,13 @@ test("syllabus rows fit a phone and mark only real late work", async ({
   const rows = page.locator("#enrolled ~ div li");
   await expect(rows).toHaveCount(5);
   await expect(rows.first()).toContainText("due ");
-  // Zero counts are not drawn in red; the progress line shows them plainly.
+  // Zero counts and an empty heatmap stay off the page entirely.
   const red = await page
     .locator(".text-danger")
     .evaluateAll((els) => els.map((el) => el.textContent?.trim()));
   expect(red.every((text) => text && !text.startsWith("0 "))).toBe(true);
-  await expect(
-    page.getByText(/\d+ late · \d+ missed · streak \d+/)
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "progress" })).toHaveCount(0);
+  await expect(page.getByText(/0 hours/)).toHaveCount(0);
+  await expect(page.getByText(/streak 0/)).toHaveCount(0);
+  await expect(page.locator("#progress svg[role='img']")).toHaveCount(0);
 });

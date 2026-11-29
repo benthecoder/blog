@@ -9,7 +9,7 @@ export const metadata: Metadata = pageMetadata({
   path: `/syllabus/about`,
 });
 
-const body = "m-0 text-base leading-relaxed text-primary";
+const body = "m-0 text-base leading-normal text-primary";
 
 export default function SyllabusAboutPage() {
   return (
@@ -18,7 +18,7 @@ export default function SyllabusAboutPage() {
         <h1>about</h1>
       </article>
       <figure className="m-0 mt-6">
-        <blockquote className="m-0 text-lg italic leading-relaxed text-primary">
+        <blockquote className="m-0 text-lg italic leading-normal text-primary">
           &ldquo;What I cannot create, I do not understand.&rdquo;
         </blockquote>
         <figcaption className="mt-1 text-sm text-muted">

@@ -81,7 +81,7 @@ export default function ThoughtBody({
   const notes = notesWithoutFeaturedLink(content, featured);
 
   return (
-    <div className="thought-md text-sm text-accent leading-relaxed wrap-break-word flex-1">
+    <div className="thought-md max-w-measure text-sm text-accent leading-normal wrap-break-word flex-1">
       {featured ? (
         <p className={notes ? "mb-2" : undefined}>
           <ThoughtLink href={featured} titles={titles} />

@@ -17,9 +17,9 @@ const PostPreview = ({
       slug={slug}
       preview={preview}
       context="row"
-      className="group flex items-baseline gap-3 cursor-crosshair text-sm md:text-base"
+      className="group flex items-baseline gap-3 cursor-pointer text-lg text-ink-strong"
     >
-      <span className="text-accent group-hover:underline">{title}</span>
+      <span className="font-bold group-hover:underline">{title}</span>
       <span
         aria-hidden
         className="flex-1 min-w-4 border-b border-dotted border-line translate-y-[-0.3em]"

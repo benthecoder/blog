@@ -6,7 +6,7 @@ const link = "text-accent hover:underline underline-offset-4 focus-ring";
     then each topic's sayings, the words over who said them and where. */
 export function Sayings({ title, topics }: { title: string; topics: Topic[] }) {
   return (
-    <div className="text-base leading-relaxed">
+    <div className="text-base leading-normal">
       <h1 className="text-2xl font-bold text-primary">{title}</h1>
       <nav aria-label="Topics" className="mt-6">
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
@@ -32,7 +32,7 @@ export function Sayings({ title, topics }: { title: string; topics: Topic[] }) {
           >
             {topic.title}
           </h2>
-          <ul className="mt-8 max-w-[65ch] space-y-10">
+          <ul className="mt-8 max-w-measure space-y-10">
             {topic.sayings.map((saying) => (
               <li key={saying.text}>
                 <figure>

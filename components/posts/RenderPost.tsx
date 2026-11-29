@@ -28,7 +28,7 @@ interface RenderPostProps {
 }
 
 const proseClasses =
-  "prose dark:prose-invert text-base leading-relaxed max-w-none prose-headings:scroll-mt-8";
+  "prose dark:prose-invert text-base leading-normal max-w-none prose-headings:scroll-mt-8";
 
 const RenderPost = ({
   post,
@@ -69,7 +69,7 @@ const RenderPost = ({
   );
 
   return (
-    <div className="relative min-w-0 max-w-[65ch] mx-auto wrap-anywhere">
+    <div className="relative min-w-0 max-w-measure mx-auto wrap-anywhere">
       {(prev || next) && (
         <PostArrowKeys
           prevHref={prev ? `/posts/${prev.slug}` : undefined}
@@ -95,7 +95,7 @@ const RenderPost = ({
 
       {backlinks}
 
-      <footer className="mt-16 space-y-10 text-sm leading-relaxed">
+      <footer className="mt-16 space-y-10 text-sm leading-normal">
         {(tags.length > 0 || slug) && (
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-muted">
             {tags.map((tag) => (

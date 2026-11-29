@@ -30,19 +30,29 @@ export default function SyllabusPage() {
   const due = data.review?.due || [];
   const weak = data.review?.weak || [];
   const totals = data.totals || { hours: 0, sessions: 0, courses: 0 };
+  const hours = totals.hours ?? 0;
+  const sessions = totals.sessions ?? 0;
+  const courses = totals.courses ?? 0;
   const late = totals.late ?? 0;
   const missed = totals.missed ?? 0;
   const streak = totals.streak ?? 0;
-  const dueLabel = due.length
-    ? due.map((item) => plain(item.title || item.concept_id)).join(", ")
-    : "nothing due";
-  const weakLabel = weak.length
-    ? weak.map((item) => plain(item.title || item.concept_id)).join(", ")
-    : "none";
+  const hasHeatmap = (data.activity || []).some((day) => day.level > 0);
+  const hasCounts = hours > 0 || sessions > 0;
+  const hasFlags = late > 0 || missed > 0 || streak > 0;
+  const hasReview = due.length > 0 || weak.length > 0;
+  const hasProgress = hasHeatmap || hasCounts || hasFlags || hasReview;
+  const dueLabel = due
+    .map((item) => plain(item.title || item.concept_id))
+    .filter(Boolean)
+    .join(", ");
+  const weakLabel = weak
+    .map((item) => plain(item.title || item.concept_id))
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <>
-      <article className="prose">
+      <article className="prose max-w-measure leading-normal">
         <h1>syllabus</h1>
         <p>
           my RL gym: I put in the reps, read the reward signal, and train how I
@@ -51,30 +61,68 @@ export default function SyllabusPage() {
           <Link href="/learning">learning</Link>
         </p>
       </article>
+      {!hasProgress ? (
+        <p className="mt-6 mb-0 text-sm">
+          <Link
+            href="/syllabus/all#map"
+            className="text-accent text-muted hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+          >
+            knowledge map →
+          </Link>
+        </p>
+      ) : null}
 
       <div className="mt-12 space-y-12">
-        <Section
-          id="progress"
-          title="progress"
-          more={[{ href: `/syllabus/all#map`, label: "knowledge map" }]}
-        >
-          <ActivityHeatmap />
-          <div className="mt-4 space-y-1 text-sm text-muted">
-            <p className="m-0">
-              {totals.hours ?? 0} hours · {totals.sessions ?? 0} sessions ·{" "}
-              {totals.courses ?? 0} courses
-            </p>
-            <p className="m-0">
-              <span className={countClass(late)}>{late} late</span>
-              {" · "}
-              <span className={countClass(missed)}>{missed} missed</span>
-              {` · streak ${streak}`}
-            </p>
-            <p className="m-0">
-              review: {dueLabel} · weak concepts: {weakLabel}
-            </p>
-          </div>
-        </Section>
+        {hasProgress ? (
+          <Section
+            id="progress"
+            title="progress"
+            more={[{ href: `/syllabus/all#map`, label: "knowledge map" }]}
+          >
+            <ActivityHeatmap />
+            {hasCounts || hasFlags || hasReview ? (
+              <div
+                className={
+                  hasHeatmap
+                    ? "mt-4 space-y-1 text-sm text-muted"
+                    : "space-y-1 text-sm text-muted"
+                }
+              >
+                {hasCounts ? (
+                  <p className="m-0">
+                    {hours} hours · {sessions} sessions
+                    {courses > 0 ? ` · ${courses} courses` : ""}
+                  </p>
+                ) : null}
+                {hasFlags ? (
+                  <p className="m-0">
+                    {late > 0 ? (
+                      <span className={countClass(late)}>{late} late</span>
+                    ) : null}
+                    {late > 0 && (missed > 0 || streak > 0) ? " · " : null}
+                    {missed > 0 ? (
+                      <span className={countClass(missed)}>
+                        {missed} missed
+                      </span>
+                    ) : null}
+                    {missed > 0 && streak > 0 ? " · " : null}
+                    {streak > 0 ? `streak ${streak}` : null}
+                  </p>
+                ) : null}
+                {hasReview ? (
+                  <p className="m-0">
+                    {[
+                      dueLabel ? `review: ${dueLabel}` : null,
+                      weakLabel ? `weak concepts: ${weakLabel}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </Section>
+        ) : null}
 
         <Section
           id="enrolled"

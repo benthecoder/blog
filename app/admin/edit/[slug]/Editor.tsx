@@ -712,7 +712,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
                       frontmatter.date || draft.date
                     );
                     return (
-                      <div className="mx-auto max-w-[65ch]">
+                      <div className="mx-auto max-w-measure">
                         <header className="mb-10">
                           <h1 className="text-2xl font-bold lowercase leading-tight tracking-tight text-balance text-primary md:text-4xl">
                             {frontmatter.title || "Untitled"}

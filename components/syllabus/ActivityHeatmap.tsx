@@ -10,6 +10,7 @@ const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 export default function ActivityHeatmap() {
   const days: ActivityDay[] = data.activity || [];
   const worked = days.filter((day) => day.level > 0).length;
+  if (worked === 0) return null;
   const weeks: ActivityDay[][] = [];
   for (let i = 0; i < days.length; i += 7) {
     weeks.push(days.slice(i, i + 7));

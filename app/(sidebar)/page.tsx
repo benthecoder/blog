@@ -28,6 +28,9 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const entryLink =
   "text-accent hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
 
+const titleLink =
+  "ink-link ink-link-strong font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
+
 function RecentWritings() {
   const posts = getPostMetadata();
   return (
@@ -42,8 +45,8 @@ function RecentWritings() {
             <span className="w-14 shrink-0 text-sm text-muted tabular-nums">
               {post.date.replace(/,\s*\d{4}$/, "")}
             </span>
-            <h3 className="text-base">
-              <Link href={`/posts/${post.slug}`} className={entryLink}>
+            <h3 className="text-lg font-bold text-ink-strong">
+              <Link href={`/posts/${post.slug}`} className={titleLink}>
                 {post.title}
               </Link>
             </h3>
@@ -145,7 +148,7 @@ export default async function HomePage() {
   return (
     <>
       <h1 className="sr-only">Benedict Neo</h1>
-      <article className="prose text-base leading-relaxed">
+      <article className="prose text-base leading-normal">
         <p>
           i&apos;m benedict, born and <Link href="/about">raised</Link> in Kuala
           Lumpur, Malaysia.

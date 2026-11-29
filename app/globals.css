@@ -68,6 +68,10 @@
   --text-2xs: 0.625rem; /* 10px */
   --text-caption: 0.6875rem; /* 11px */
 
+  /* Averia's ch (the width of "0") is wider than an average letter, so
+     65ch held ~82–85 characters. 54ch lands a 16px line around 60–72 letters. */
+  --max-width-measure: 54ch;
+
   --animate-typing: typing 1.5s infinite;
   --animate-typing-middle: typing 1.5s infinite 0.2s;
   --animate-typing-last: typing 1.5s infinite 0.4s;
@@ -424,10 +428,24 @@ body {
   width: 100%;
   min-width: 100%;
   position: relative;
+  line-height: 1.5;
   /* Bare URLs and long inline code otherwise push the page wider than a
      phone. Only breaks a word that can't fit on its own line; <pre> keeps
      its own horizontal scroll. */
   overflow-wrap: anywhere;
+}
+
+.prose p,
+.prose li,
+.prose blockquote {
+  line-height: 1.5;
+}
+
+/* Tailwind typography sets width/min-width to 100%, which would
+   ignore max-w-measure. Let the measure token actually cap the column. */
+.prose.max-w-measure {
+  width: auto;
+  min-width: 0;
 }
 
 .dark .prose {
@@ -517,7 +535,8 @@ body {
    where it ends on the last.) Background images can't take CSS colors, so
    each palette above carries pre-tinted copies of public/underline.svg in
    --link-underline / --link-underline-dark. */
-.prose a {
+.prose a,
+.ink-link {
   color: var(--color-ink);
   padding-bottom: 0.05rem;
   text-decoration: none;
@@ -529,16 +548,31 @@ body {
   -webkit-box-decoration-break: clone;
 }
 
-.prose a:hover {
+.prose a:hover,
+.ink-link:hover {
   color: var(--color-ink-strong);
 }
 
-.dark .prose a {
+.dark .prose a,
+.dark .ink-link {
   color: var(--color-chalk);
   background-image: var(--link-underline-dark, url("../public/underline.svg"));
 }
 
-.dark .prose a:hover {
+.dark .prose a:hover,
+.dark .ink-link:hover {
+  color: var(--color-chalk-strong);
+}
+
+/* Titles that use the same stroke, at body-ink contrast. */
+.ink-link-strong {
+  color: var(--color-ink-strong);
+}
+.ink-link-strong:hover {
+  color: var(--color-ink-strong);
+}
+.dark .ink-link-strong,
+.dark .ink-link-strong:hover {
   color: var(--color-chalk-strong);
 }
 
@@ -1001,6 +1035,19 @@ body {
     /* Let the strip run to the screen edges, with room for the shadows. */
     margin-inline: -1rem;
     padding: 0.5rem 1rem 1rem;
+    /* Soft fade at the trailing edge so the next print reads as a peek. */
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 1.75rem),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - 1.75rem),
+      transparent
+    );
   }
 
   .photo-row[data-n="3"]::-webkit-scrollbar {
@@ -1010,8 +1057,10 @@ body {
   .photo-row[data-n="3"] > .photo-print {
     flex: none;
     --u: 0.24rem;
-    width: min(calc(62 * var(--u) * var(--plate-ar, 1) + 9 * var(--u)), 85%);
-    scroll-snap-align: center;
+    /* Wide enough that one print plus a peek of the next fill the screen. */
+    width: 75%;
+    max-width: 75%;
+    scroll-snap-align: start;
     transform: none;
   }
 }
@@ -1027,20 +1076,32 @@ body {
    picture each cover the moving box, so one grows into the other instead
    of stretching. The rest of the page dims over the same stretch. */
 ::view-transition-group(photo-lift) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 ::view-transition-old(photo-lift),
 ::view-transition-new(photo-lift) {
   height: 100%;
   object-fit: cover;
-  animation-duration: 420ms;
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 300ms;
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(photo-lift),
+  ::view-transition-old(photo-lift),
+  ::view-transition-new(photo-lift),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0s;
+  }
 }
 
 /* ==========================================================================
@@ -1355,7 +1416,7 @@ body {
   margin: 2em 0;
   padding-left: 1.25em;
   font-size: 1.02em;
-  line-height: 1.75;
+  line-height: 1.55;
 }
 
 .essay-prose .heading-anchor {
@@ -1388,7 +1449,7 @@ body {
   padding-top: 1.5em;
   border-top: 1px solid var(--color-rule);
   font-size: 0.875em;
-  line-height: 1.7;
+  line-height: 1.55;
   color: var(--color-ink-muted);
 }
 
@@ -1630,7 +1691,7 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
 }
 
 .thought-entry:target {
-  animation: thought-target 1.8s ease;
+  animation: thought-target 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @keyframes thought-target {

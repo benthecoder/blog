@@ -44,7 +44,7 @@ const RecipePage = async ({ params }: { params: Params }) => {
   const content = getRecipeContent(slug);
 
   return (
-    <div className="mx-auto max-w-[65ch] pb-12 text-primary">
+    <div className="mx-auto max-w-measure pb-12 text-primary">
       <h1 className="mb-6 text-2xl font-bold lowercase">{recipe.title}</h1>
 
       {recipe.image && (

@@ -91,11 +91,11 @@ The primary family is locally hosted **Averia Serif Libre**, exposed through `--
 
 | Text role | Existing implementation | Usage |
 | --- | --- | --- |
-| Body | `text-base`; posts use `leading-relaxed` | Main reading text |
+| Body | `text-base` with `leading-normal` (1.5) | Main reading text |
 | Post/essay title | `text-2xl md:text-4xl`, bold, tight leading | Title outside the prose body |
 | Wiki title | `text-2xl`, bold | Compact reference-page heading |
 | In-prose h1 / h2 / h3 | 1.5rem / 1.2rem / 1.1rem in global CSS | Headings inside Markdown content |
-| Index row | `text-sm md:text-base` in `PostPreview` | Browsable entry titles |
+| Index row | `text-lg` (18px) bold, `text-ink-strong` in `PostPreview` and the homepage list | Browsable entry titles, one step above 16px body |
 | Metadata | Usually `text-xs` or `text-sm` | Dates, counts, reading time, captions |
 | Small print | `text-caption` 11px, `text-2xs` 10px, `text-3xs` 9px | Chart labels, badges, thumbnails; font-size only, line-height inherits. No arbitrary `text-[Npx]` |
 
@@ -114,7 +114,7 @@ Use the existing Tailwind spacing scale. The following is guidance for choosing 
 
 Start from the adjacent component’s spacing. Assign page gutters to the layout container; avoid adding padding to the prose that breaks alignment with its title and footer. Related elements should be closer together than separate sections.
 
-The reading shell uses `max-w-xl`, expanding to `xl:max-w-3xl`; posts and essays add a `max-w-[65ch]` reading measure. The sidebar becomes fixed on large screens and flows above the content on smaller screens. Reuse `app/(sidebar)/layout.tsx` for comparable reading pages. Media and interactive canvases can use more width while retaining the type, palette, and control language.
+The reading shell uses `max-w-xl`, expanding to `xl:max-w-3xl`; posts, essays, and other reading pages add `max-w-measure` (54ch). In Averia that is about 60–72 letters per line, not 65 — the `ch` unit tracks a wide “0”. The sidebar becomes fixed on large screens and flows above the content on smaller screens. Reuse `app/(sidebar)/layout.tsx` for comparable reading pages. Media and interactive canvases can use more width while retaining the type, palette, and control language.
 
 ### Shape, elevation, and imagery
 
