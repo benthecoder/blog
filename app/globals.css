@@ -368,19 +368,26 @@
   }
 }
 
+/* A flat sheet of paper, not a lit gradient. The grain is a faint fiber
+   tiled over the page color only (background-blend), so photos and
+   drawings stay clean. */
 body {
-  background: linear-gradient(
-    135deg,
-    var(--color-paper-sunken) 0%,
-    var(--color-paper) 50%,
-    var(--color-paper-raised) 100%
-  );
   min-height: 100vh;
+  background-color: var(--color-paper);
+  background-image: url("/textures/paper-grain.png");
+  background-repeat: repeat;
+  background-size: 256px 256px;
   background-attachment: fixed;
+  background-blend-mode: multiply;
 }
 
 .dark body {
-  background: var(--color-night);
+  background-color: var(--color-night);
+  background-image: url("/textures/paper-grain.png");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+  background-attachment: fixed;
+  background-blend-mode: overlay;
 }
 
 /* Highlight and text must contrast against each other, not just the page —
