@@ -299,17 +299,6 @@ export default function PlacesExplorer({
                 <article
                   className={`place-detail${hoveredId && hoveredId !== selectedId ? " is-preview" : ""}`}
                 >
-                  <button
-                    className="detail-close"
-                    aria-label="Close place details"
-                    onClick={() => {
-                      setSelectedId(null);
-                      setHoveredId(null);
-                      updateUrl(collectionId);
-                    }}
-                  >
-                    close
-                  </button>
                   {detail.note && <p className="detail-note">{detail.note}</p>}
                   {detail.images && detail.images.length > 0 && (
                     <div
@@ -353,6 +342,17 @@ export default function PlacesExplorer({
                       </Link>
                     </p>
                   )}
+                  <button
+                    className="detail-close"
+                    aria-label="Close place details"
+                    onClick={() => {
+                      setSelectedId(null);
+                      setHoveredId(null);
+                      updateUrl(collectionId);
+                    }}
+                  >
+                    close
+                  </button>
                 </article>
               ),
             }
