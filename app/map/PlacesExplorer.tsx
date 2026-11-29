@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { ArrowUpRight, X } from "lucide-react";
 import { useMounted } from "@/components/ui/ThemeSwitch";
 import ThemeSwitch from "@/components/ui/ThemeSwitch";
 import PaletteSwitch from "@/components/ui/PaletteSwitch";
@@ -300,26 +299,19 @@ export default function PlacesExplorer({
                 <article
                   className={`place-detail${hoveredId && hoveredId !== selectedId ? " is-preview" : ""}`}
                 >
-                  <div className="detail-meta">
-                    {detail.visitedOn && (
-                      <span>{formatDate(detail.visitedOn)}</span>
-                    )}
-                    <button
-                      className="detail-close"
-                      aria-label="Close place details"
-                      title="Close place details"
-                      onClick={() => {
-                        setSelectedId(null);
-                        setHoveredId(null);
-                        updateUrl(collectionId);
-                      }}
-                    >
-                      <X size={15} />
-                    </button>
-                  </div>
+                  <button
+                    className="detail-close"
+                    aria-label="Close place details"
+                    onClick={() => {
+                      setSelectedId(null);
+                      setHoveredId(null);
+                      updateUrl(collectionId);
+                    }}
+                  >
+                    close
+                  </button>
                   {detail.note && <p className="detail-note">{detail.note}</p>}
-                  <h2>{detail.name}</h2>
-                  {detail.images?.length ? (
+                  {detail.images && detail.images.length > 0 && (
                     <div
                       className="detail-images"
                       data-count={detail.images.length}
@@ -336,22 +328,31 @@ export default function PlacesExplorer({
                         </figure>
                       ))}
                     </div>
-                  ) : (
-                    <div className="detail-photo-slot">
-                      Photo or sketch - add one when you have it
-                    </div>
                   )}
-                  <p className="detail-address">{detail.address}</p>
-                  <p className="detail-links">
-                    <a href={mapsUrl(detail)} target="_blank" rel="noreferrer">
-                      Google Maps <ArrowUpRight size={13} />
-                    </a>
-                    {detail.post && (
+                  <h2>{detail.name}</h2>
+                  {detail.visitedOn && (
+                    <p className="detail-meta">
+                      {formatDate(detail.visitedOn)}
+                    </p>
+                  )}
+                  {detail.address && (
+                    <p className="detail-address">
+                      <a
+                        href={mapsUrl(detail)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {detail.address}
+                      </a>
+                    </p>
+                  )}
+                  {detail.post && (
+                    <p className="detail-links">
                       <Link href={`https://bneo.xyz/posts/${detail.post}`}>
-                        Journal <ArrowUpRight size={13} />
+                        journal
                       </Link>
-                    )}
-                  </p>
+                    </p>
+                  )}
                 </article>
               ),
             }
