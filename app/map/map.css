@@ -83,36 +83,46 @@
     max(32px, env(safe-area-inset-left, 0px));
   scrollbar-width: thin;
   scrollbar-color: var(--map-rule) transparent;
+  background-color: var(--map-paper);
+  background-image: url("/textures/paper-grain.png");
+  background-size: 256px 256px;
+  background-blend-mode: multiply;
+}
+.dark .places-page {
+  background-blend-mode: overlay;
 }
 .places-masthead {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
 }
 .places-masthead h1 {
   margin: 0;
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1;
 }
-.places-byline {
-  color: var(--map-muted);
-  font-size: 15px;
+.places-wordmark {
+  display: block;
+  color: inherit;
 }
-.places-theme {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: -6px -8px -6px auto;
-  align-self: center;
-  color: var(--map-muted);
+.places-wordmark-mark {
+  display: block;
+  width: 7.5rem;
 }
-@media (hover: hover) and (pointer: fine) {
-  .places-byline:hover,
-  .places-theme:hover {
-    color: var(--map-ink);
-  }
+.places-toggles {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.places-toggles button,
+.places-toggles [aria-hidden="true"] {
+  width: 2rem;
+  height: 2rem;
+}
+.places-toggles button :is(span, img, svg, div) {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 /* Section labels: small, quiet, with the count set flush right. */
@@ -236,15 +246,11 @@
 }
 .place-select {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr);
-  column-gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
   width: calc(100% + 24px);
   margin: 0 -12px;
   padding: 10px 12px;
   text-align: left;
-}
-.place-select .category-dot {
-  align-self: center;
 }
 .place-name {
   font-weight: 700;
@@ -253,7 +259,6 @@
 }
 .place-note,
 .visit-date {
-  grid-column: 2;
   margin-top: 2px;
   text-wrap: pretty;
 }
@@ -338,109 +343,90 @@
   color: var(--map-muted);
 }
 
-/* -- Place card, pinned above its dot ------------------------------------- */
+/* -- Place note, pinned above its dot ------------------------------------- */
+/* A scrap of the same paper as the list, not a floating app card:
+   hairline, no shadow, no rounded white box. */
 .map-popup {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 280px;
-  transform: translate(-50%, calc(-100% - 14px));
+  width: 260px;
+  transform: translate(-50%, calc(-100% - 12px));
   z-index: 3;
 }
-/* The pointer down to the dot. */
+/* A small fold pointing at the pin, drawn with the same hairline. */
 .map-popup::after {
   content: "";
   position: absolute;
   left: 50%;
   bottom: -5px;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   background: var(--map-paper);
+  border-right: 1px solid var(--map-rule);
+  border-bottom: 1px solid var(--map-rule);
   transform: translateX(-50%) rotate(45deg);
-  box-shadow: 2px 2px 3px -1px var(--map-shade);
 }
 .place-detail {
   position: relative;
   max-height: min(440px, 60dvh);
   overflow-y: auto;
-  padding: 12px 16px 14px;
-  border-radius: 4px;
-  background: var(--map-paper);
-  box-shadow: 0 2px 12px var(--map-shade);
+  padding: 14px 16px 16px;
+  border: 1px solid var(--map-rule);
+  background-color: var(--map-paper);
+  background-image: url("/textures/paper-grain.png");
+  background-size: 256px 256px;
+  background-blend-mode: multiply;
 }
-/* A selected place's card settles in rather than popping. Hover previews
+.dark .place-detail {
+  background-blend-mode: overlay;
+}
+/* A selected note settles in rather than popping. Hover previews
    stay instant: they come and go too often for motion. */
 .place-detail:not(.is-preview) {
   transition:
-    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @starting-style {
   .place-detail:not(.is-preview) {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
 }
 .place-detail.is-preview {
   pointer-events: none;
 }
-.place-detail.is-preview :is(.detail-close, .detail-links) {
+.place-detail.is-preview .detail-close {
   display: none;
 }
-.detail-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 24px;
-  color: var(--map-muted);
-  font-size: 14px;
-}
-.detail-category {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 .detail-close {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: -4px -8px 0 auto;
+  display: block;
+  margin: 10px 0 0;
+  padding: 0;
   color: var(--map-muted);
+  font-size: 12px;
+  line-height: 1.3;
 }
 @media (hover: hover) and (pointer: fine) {
   .detail-close:hover {
     color: var(--map-ink);
   }
 }
-.place-detail h2 {
-  margin: 4px 0 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
 .detail-note {
-  margin: 4px 0 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
   text-wrap: pretty;
 }
-.detail-address {
-  margin: 6px 0 0;
-  color: var(--map-muted);
-  font-size: 14px;
-}
-/* Photos sit under the address. One fills the card; more scroll. */
 .detail-images {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 100%;
   gap: 4px;
-  margin: 10px -16px 0;
-  padding: 0 16px;
+  margin: 12px 0 0;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding: 0 16px;
   scrollbar-width: none;
 }
 .detail-images:not([data-count="1"]) {
@@ -451,28 +437,40 @@
   margin: 0;
   aspect-ratio: 3 / 2;
   overflow: hidden;
-  background: var(--map-hover);
   scroll-snap-align: start;
 }
 .detail-images img {
   object-fit: cover;
 }
-.detail-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  margin: 10px 0 0;
-  font-size: 15px;
+.place-detail h2 {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--map-muted);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
+.detail-meta,
+.detail-address {
+  margin: 2px 0 0;
+  color: var(--map-muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.detail-address a,
 .detail-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+  color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--map-rule);
   text-underline-offset: 3px;
 }
+.detail-links {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
 @media (hover: hover) and (pointer: fine) {
+  .detail-address a:hover,
   .detail-links a:hover {
     text-decoration-color: currentColor;
   }
