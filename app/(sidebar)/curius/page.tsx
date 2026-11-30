@@ -1,10 +1,7 @@
-import {
-  CURIUS_LIBRARY_REVALIDATE_SECONDS,
-  searchCuriusLibrary,
-} from "@/utils/curiusLibrary";
+import { searchCuriusLibrary } from "@/utils/curiusLibrary";
 import CuriusSearch from "@/components/curius/CuriusSearch";
 
-export const revalidate = CURIUS_LIBRARY_REVALIDATE_SECONDS;
+export const revalidate = 3600;
 
 export default async function CuriusPage({
   searchParams,
