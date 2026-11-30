@@ -1,56 +1,35 @@
 import fs from "fs";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { checkAdminAuth } from "@/utils/adminAuth";
-import { IMAGES_DRAFTS_DIR, isSafeSlug } from "@/config/paths";
-import {
-  parseKind,
-  contentPaths,
-  postTransitionBodySchema,
-} from "@/utils/content/kind";
-import { acquirePostTransition } from "@/utils/content/postTransition";
+import { IMAGES_DRAFTS_DIR } from "@/config/paths";
 import { writeAtomicFile } from "@/utils/content/atomicFile";
 import { unpublishImagePaths } from "@/utils/content/draftImages";
+import {
+  handlePostTransition,
+  type PostTransitionTarget,
+} from "@/utils/content/postTransitionRoute";
 import { r2ListImages, r2GetImage, r2DeleteImage } from "@/utils/r2";
 
-export async function POST(request: NextRequest) {
-  const authError = checkAdminAuth(request);
-  if (authError) return authError;
-  let release: (() => void) | undefined;
+export function POST(request: NextRequest) {
+  return handlePostTransition(
+    request,
+    {
+      log: "Unpublish error:",
+      failure: "Failed to unpublish post",
+      exists: "A draft already exists",
+    },
+    unpublishPost
+  );
+}
+
+async function unpublishPost({
+  slug,
+  paths,
+}: PostTransitionTarget): Promise<NextResponse> {
   let staging: string | undefined;
   const createdImages: string[] = [];
   let draftCreated = false;
   try {
-    const rawBody = await request.json().catch(() => null);
-    const body = postTransitionBodySchema.safeParse(rawBody);
-    if (!body.success) {
-      return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
-    }
-    const { slug, kind: rawKind } = body.data;
-    const kind = parseKind(rawKind);
-    if (!kind) {
-      return NextResponse.json({ error: "Invalid kind" }, { status: 400 });
-    }
-
-    if (!slug) {
-      return NextResponse.json({ error: "Slug required" }, { status: 400 });
-    }
-
-    // Security: prevent path traversal
-    if (!isSafeSlug(slug)) {
-      return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
-    }
-
-    const acquired = acquirePostTransition(slug);
-    if (!acquired) {
-      return NextResponse.json(
-        { error: "Post transition already in progress" },
-        { status: 409 }
-      );
-    }
-    release = acquired;
-
-    const paths = contentPaths(kind);
     const publishedPath = paths.publishedPath(slug);
     const draftPath = paths.draftPath(slug);
 
@@ -119,20 +98,7 @@ export async function POST(request: NextRequest) {
     for (const imageFile of postImages) await r2DeleteImage(imageFile);
 
     return NextResponse.json({ success: true, slug });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      return NextResponse.json(
-        { error: "A draft already exists" },
-        { status: 409 }
-      );
-    }
-    console.error("Unpublish error:", error);
-    return NextResponse.json(
-      { error: "Failed to unpublish post" },
-      { status: 500 }
-    );
   } finally {
-    release?.();
     if (!draftCreated) {
       for (const file of createdImages) fs.rmSync(file, { force: true });
     }
