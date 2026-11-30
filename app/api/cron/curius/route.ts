@@ -1,3 +1,4 @@
+/** Daily at 11:00 UTC (5am CST / 6am CDT). Vercel Hobby allows one run per day; a six-hour cadence would need Pro. */
 import { shouldRunFullSync, syncCuriusLibrary } from "@/utils/curiusSync";
 
 export const dynamic = "force-dynamic";
