@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/Button";
 import type { CuriusSave } from "@/utils/curiusSearch";
 import { type ReadingWeek } from "@/utils/curiusWeeks";
 
+function highlightLabel(count: number): string {
+  return count === 1 ? "1 highlight" : `${count} highlights`;
+}
+
 export default function CuriusList({
   initialWeeks,
   hasMore: initialHasMore = false,
@@ -153,7 +157,7 @@ export default function CuriusList({
                   </p>
                   <p className="curius-find-meta">
                     <span className="curius-find-host">{link.host}</span>
-                    {link.hasMarks ? (
+                    {link.highlightCount > 0 ? (
                       <Button
                         type="button"
                         variant="quiet"
@@ -162,7 +166,7 @@ export default function CuriusList({
                         aria-controls={`curius-open-${link.id}`}
                         onClick={() => toggleSave(link.id)}
                       >
-                        *
+                        {highlightLabel(link.highlightCount)}
                       </Button>
                     ) : null}
                   </p>

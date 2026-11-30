@@ -2,14 +2,13 @@ import { unstable_cache } from "next/cache";
 import {
   loadCuriusRecordsFromDb,
   loadCuriusSaveFromDb,
-  loadLinkedThoughtsFromDb,
+  loadThoughtsInRange,
 } from "@/utils/curiusDb";
 import { nextIssueNumber } from "@/utils/digest/collect";
-import { normalizeUrl } from "@/utils/curiusParse";
 import {
-  assembleSundayItems,
+  assembleSundayDraft,
   sundayDraftMarkdown,
-  type SundayItem,
+  type SundayDraftBody,
 } from "@/utils/curiusSunday";
 import {
   currentWeekId,
@@ -58,10 +57,7 @@ function toReadingLink(record: CuriusSave): ReadingLink {
     url: record.url,
     host: record.host,
     createdAt: record.createdAt,
-    hasMarks:
-      record.highlights.length > 0 ||
-      record.notes.length > 0 ||
-      record.comments.length > 0,
+    highlightCount: record.highlights.filter(Boolean).length,
   };
 }
 
@@ -99,7 +95,8 @@ export type SundayDraft = {
   weekId: string;
   label: string;
   issue: number;
-  items: SundayItem[];
+  links: SundayDraftBody["links"];
+  notes: SundayDraftBody["notes"];
   markdown: string;
 };
 
@@ -109,28 +106,15 @@ export async function loadSundayDraft(
   if (!parseWeekId(weekId)) return null;
   const bounds = weekBounds(weekId);
   if (!bounds) return null;
-  const records = await loadCachedRecords();
-  const saves = records.filter((record) => {
-    const time = new Date(record.createdAt).getTime();
-    return time >= bounds.start.getTime() && time < bounds.end.getTime();
-  });
-  const saveUrls = new Set(
-    saves.map((save) => normalizeUrl(save.url)).filter(Boolean)
-  );
-  const thoughts = (await loadLinkedThoughtsFromDb()).filter((thought) => {
-    const time = new Date(thought.createdAt).getTime();
-    const inWeek =
-      time >= bounds.start.getTime() && time < bounds.end.getTime();
-    const key = normalizeUrl(thought.link);
-    return inWeek || (key !== "" && saveUrls.has(key));
-  });
-  const items = assembleSundayItems(saves, thoughts);
+  const thoughts = await loadThoughtsInRange(bounds.start, bounds.end);
+  const assembled = assembleSundayDraft(thoughts);
   return {
     weekId,
     label: weekLabel(weekId),
     issue: nextIssueNumber(),
-    items,
-    markdown: sundayDraftMarkdown(items),
+    links: assembled.links,
+    notes: assembled.notes,
+    markdown: sundayDraftMarkdown(assembled),
   };
 }
 

@@ -25,6 +25,8 @@ export default async function SundayDraftPage({
   }
   if (!draft) notFound();
 
+  const empty = draft.links.length === 0 && draft.notes.length === 0;
+
   return (
     <article className="curius-sunday">
       <p className="curius-sunday-back">
@@ -32,33 +34,41 @@ export default async function SundayDraftPage({
       </p>
       <h1 className="curius-sunday-title">sunday links #{draft.issue}</h1>
       <p className="curius-sunday-week">{draft.label}</p>
-      {draft.items.length === 0 ? (
+      {empty ? (
         <p className="curius-sunday-empty">nothing this week</p>
       ) : (
-        <ul className="curius-sunday-list">
-          {draft.items.map((item) => (
-            <li key={item.url} className="curius-sunday-item">
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="curius-find-title"
-              >
-                {item.title}
-              </a>
-              {item.excerpts.map((excerpt, index) => (
-                <blockquote key={`ex-${index}`} className="curius-sunday-quote">
-                  {excerpt}
-                </blockquote>
+        <>
+          {draft.links.length ? (
+            <ul className="curius-sunday-list">
+              {draft.links.map((item) => (
+                <li key={item.url} className="curius-sunday-item">
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="curius-find-title"
+                  >
+                    {item.title}
+                  </a>
+                  {item.thoughts.map((thought, index) => (
+                    <p key={`take-${index}`} className="curius-sunday-take">
+                      {thought}
+                    </p>
+                  ))}
+                </li>
               ))}
-              {item.takes.map((take, index) => (
-                <p key={`take-${index}`} className="curius-sunday-take">
-                  {take}
+            </ul>
+          ) : null}
+          {draft.notes.length ? (
+            <div className="curius-sunday-notes">
+              {draft.notes.map((note, index) => (
+                <p key={`note-${index}`} className="curius-sunday-loose">
+                  {note}
                 </p>
               ))}
-            </li>
-          ))}
-        </ul>
+            </div>
+          ) : null}
+        </>
       )}
       <SundayCopy markdown={draft.markdown} />
     </article>

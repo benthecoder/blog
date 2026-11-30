@@ -1,86 +1,85 @@
 import { describe, expect, it } from "vitest";
-import { assembleSundayItems, sundayDraftMarkdown } from "./curiusSunday";
+import { assembleSundayDraft, sundayDraftMarkdown } from "./curiusSunday";
 
 describe("sunday draft assembly", () => {
-  it("puts his thought under the matching save and quotes his highlights", () => {
-    const items = assembleSundayItems(
-      [
-        {
-          url: "https://www.anthropic.com/research/migrating-api-to-rust",
-          title: "migrating our messages api to rust",
-          createdAt: "2026-11-26T18:00:00.000Z",
-          highlights: [
-            "Verification is the new bottleneck. The main constraint now is how quickly you can verify results.",
-          ],
-          notes: ["rewrite only the slow parts"],
-          comments: [],
-        },
-      ],
-      [
-        {
-          content: "- verification is the new bottleneck.",
-          link: "https://anthropic.com/research/migrating-api-to-rust",
-          linkTitle: "migrating our messages api to rust",
-          createdAt: "2026-11-26T20:00:00.000Z",
-        },
-      ]
-    );
-    expect(items).toHaveLength(1);
-    expect(items[0]?.excerpts[0]).toBe("Verification is the new bottleneck.");
-    expect(items[0]?.takes).toEqual([
-      "- verification is the new bottleneck.",
-      "rewrite only the slow parts",
+  it("puts only his tweet under the link, never highlights or notes", () => {
+    const draft = assembleSundayDraft([
+      {
+        content: "- verification is the new bottleneck.",
+        link: "https://anthropic.com/research/migrating-api-to-rust",
+        linkTitle: "migrating our messages api to rust",
+        createdAt: "2026-11-26T20:00:00.000Z",
+      },
     ]);
-    const markdown = sundayDraftMarkdown(items);
-    expect(markdown).toContain(
-      "- [migrating our messages api to rust](https://www.anthropic.com/research/migrating-api-to-rust)"
+    expect(draft.links).toEqual([
+      {
+        url: "https://anthropic.com/research/migrating-api-to-rust",
+        title: "migrating our messages api to rust",
+        thoughts: ["- verification is the new bottleneck."],
+      },
+    ]);
+    expect(draft.notes).toEqual([]);
+    const markdown = sundayDraftMarkdown(draft);
+    expect(markdown).toBe(
+      "- [migrating our messages api to rust](https://anthropic.com/research/migrating-api-to-rust)\n  - verification is the new bottleneck.\n"
     );
-    expect(markdown).toContain("  > Verification is the new bottleneck.");
-    expect(markdown).toContain("  - - verification is the new bottleneck.");
-    expect(markdown).toContain("  - rewrite only the slow parts");
+    expect(markdown).not.toContain("  >");
     expect(markdown).not.toContain("this week I");
     expect(markdown).not.toContain("<!--");
   });
 
-  it("keeps a thought whose link was not also a curius save", () => {
-    const items = assembleSundayItems(
-      [],
-      [
-        {
-          content: "worth coming back to",
-          link: "https://example.com/essay",
-          linkTitle: "an essay",
-          createdAt: "2026-11-27T18:00:00.000Z",
-        },
-      ]
-    );
-    expect(items).toEqual([
+  it("groups two thoughts that point at the same link", () => {
+    const draft = assembleSundayDraft([
       {
-        url: "https://example.com/essay",
-        title: "an essay",
-        excerpts: [],
-        takes: ["worth coming back to"],
+        content: "first look",
+        link: "https://www.example.com/essay",
+        linkTitle: "an essay",
+        createdAt: "2026-11-24T18:00:00.000Z",
+      },
+      {
+        content: "still thinking",
+        link: "https://example.com/essay",
+        createdAt: "2026-11-25T18:00:00.000Z",
       },
     ]);
+    expect(draft.links).toHaveLength(1);
+    expect(draft.links[0]?.thoughts).toEqual(["first look", "still thinking"]);
   });
 
-  it("does not invent takes or an introduction", () => {
-    const markdown = sundayDraftMarkdown(
-      assembleSundayItems(
-        [
-          {
-            url: "https://a.com",
-            title: "A",
-            createdAt: "2026-11-23T18:00:00.000Z",
-            highlights: [],
-            notes: [],
-            comments: [],
-          },
-        ],
-        []
-      )
+  it("keeps unlinked thoughts as a later section, unchanged", () => {
+    const draft = assembleSundayDraft([
+      {
+        content: "a loose thought\nwith a line break",
+        createdAt: "2026-11-24T12:00:00.000Z",
+      },
+      {
+        content: "worth coming back to",
+        link: "https://example.com/essay",
+        linkTitle: "an essay",
+        createdAt: "2026-11-25T18:00:00.000Z",
+      },
+    ]);
+    expect(draft.links).toHaveLength(1);
+    expect(draft.notes).toEqual(["a loose thought\nwith a line break"]);
+    expect(sundayDraftMarkdown(draft)).toBe(
+      "- [an essay](https://example.com/essay)\n  worth coming back to\n\na loose thought\nwith a line break\n"
     );
-    expect(markdown).toBe("- [A](https://a.com)\n");
-    expect(markdown).not.toMatch(/take:/i);
+  });
+
+  it("does not invent links or an introduction when there are no thoughts", () => {
+    const draft = assembleSundayDraft([]);
+    expect(draft).toEqual({ links: [], notes: [] });
+    expect(sundayDraftMarkdown(draft)).toBe("");
+  });
+
+  it("uses the url as the title when he did not save one", () => {
+    const draft = assembleSundayDraft([
+      {
+        content: "note",
+        link: "https://example.com/x",
+        createdAt: "2026-11-23T18:00:00.000Z",
+      },
+    ]);
+    expect(draft.links[0]?.title).toBe("https://example.com/x");
   });
 });

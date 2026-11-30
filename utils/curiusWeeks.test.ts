@@ -58,7 +58,7 @@ describe("curius weeks", () => {
           url: "https://a.com/2",
           host: "a.com",
           createdAt: "2026-11-30T18:00:00.000Z",
-          hasMarks: false,
+          highlightCount: 0,
         },
         {
           id: "1",
@@ -66,7 +66,7 @@ describe("curius weeks", () => {
           url: "https://a.com/1",
           host: "a.com",
           createdAt: "2026-11-26T18:00:00.000Z",
-          hasMarks: true,
+          highlightCount: 3,
         },
       ],
       new Date("2026-11-30T18:00:00.000Z")

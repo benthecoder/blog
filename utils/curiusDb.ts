@@ -150,25 +150,29 @@ async function thoughtsForUrl(
     .map((row) => ({ id: row.id, content: row.content }));
 }
 
-export type LinkedThought = {
+export type WeekThought = {
   id: number;
   content: string;
-  link: string;
+  link: string | null;
   linkTitle: string | null;
   createdAt: string;
 };
 
-export async function loadLinkedThoughtsFromDb(
+export async function loadThoughtsInRange(
+  start: Date,
+  end: Date,
   sql: Sql = curiusSql()
-): Promise<LinkedThought[]> {
+): Promise<WeekThought[]> {
   const rows = (await sql`
     SELECT id, content, link, link_title, created_at
     FROM tweets
-    WHERE link IS NOT NULL AND link <> ''
+    WHERE created_at >= ${start.toISOString()}
+      AND created_at < ${end.toISOString()}
+    ORDER BY created_at ASC
   `) as {
     id: number;
     content: string;
-    link: string;
+    link: string | null;
     link_title: string | null;
     created_at: Date | string;
   }[];

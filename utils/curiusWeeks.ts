@@ -159,7 +159,7 @@ export type ReadingLink = {
   url: string;
   host: string;
   createdAt: string;
-  hasMarks: boolean;
+  highlightCount: number;
 };
 
 export type ReadingWeek = {

@@ -1761,8 +1761,9 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.15rem 0.55rem;
+  gap: 0 0.65rem;
   font-size: 0.8125rem;
+  line-height: 1.4;
   color: var(--color-muted);
 }
 
@@ -1772,31 +1773,34 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
   background-image: none;
 }
 
-.curius-week-mark {
-  display: inline;
-  margin: 0;
-  padding: 0 !important;
+button.curius-week-mark {
+  display: inline !important;
+  width: auto !important;
+  height: auto !important;
   min-height: 0 !important;
   min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
   border: 0 !important;
-  border-radius: 0;
+  border-radius: 0 !important;
   background: none !important;
-  color: var(--color-muted);
-  font: inherit;
-  font-size: 0.95em;
-  line-height: 1;
-  cursor: pointer;
+  box-shadow: none !important;
+  font: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  letter-spacing: inherit !important;
+  color: inherit !important;
+  text-align: left !important;
+  text-decoration: none !important;
+  vertical-align: baseline !important;
   transform: none !important;
-  text-decoration: none;
-  box-shadow: none;
+  gap: 0 !important;
 }
 
-.curius-week-mark[aria-expanded="true"] {
-  color: var(--color-ink);
-}
-
-.dark .curius-week-mark[aria-expanded="true"] {
-  color: var(--color-chalk);
+button.curius-week-mark:hover,
+button.curius-week-mark[aria-expanded="true"] {
+  color: inherit !important;
 }
 
 .curius-week-open {
@@ -1810,7 +1814,6 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
 .curius-find-note,
 .curius-find-highlight,
 .curius-find-comment,
-.curius-sunday-quote,
 .curius-sunday-take {
   text-decoration: none;
   background-image: none;
@@ -1820,9 +1823,11 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
 .curius-find-note,
 .curius-find-highlight,
 .curius-find-comment {
-  margin: 0.7rem 0 0;
-  font-size: 0.975rem;
-  line-height: 1.45;
+  margin: 0.85rem 0 0;
+  font-size: 0.9375rem;
+  font-style: normal;
+  font-weight: inherit;
+  line-height: 1.5;
   color: var(--color-ink);
 }
 
@@ -1832,22 +1837,27 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
   color: var(--color-chalk);
 }
 
-.curius-find-highlight,
-.curius-find-note {
-  font-style: italic;
+.curius-find-highlight {
+  padding: 0 0 0 0.8rem;
+  border-left: 1px solid color-mix(in oklab, var(--color-line) 85%, transparent);
 }
 
 .curius-find-passage + .curius-find-passage .curius-find-highlight {
-  margin-top: 0.85rem;
+  margin-top: 0.9rem;
+}
+
+.curius-find-note {
+  color: var(--color-muted);
 }
 
 .curius-find-comment {
-  font-style: normal;
+  margin-top: 0.4rem;
+  padding-left: 0.8rem;
   color: var(--color-muted);
-  padding-left: 0.9rem;
 }
 
-.dark .curius-find-comment {
+.dark .curius-find-comment,
+.dark .curius-find-note {
   color: var(--color-chalk);
   opacity: 0.8;
 }
@@ -1908,28 +1918,31 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
   max-width: 36rem;
 }
 
-.curius-sunday-quote {
-  margin: 0.5rem 0 0;
-  padding: 0;
-  border: 0;
-  font-style: italic;
-  color: var(--color-ink);
-}
-
-.dark .curius-sunday-quote {
-  color: var(--color-chalk);
-}
-
-.curius-sunday-take {
-  margin: 0.5rem 0 0;
+.curius-sunday-take,
+.curius-sunday-loose {
+  margin: 0.55rem 0 0;
+  max-width: 36rem;
   color: var(--color-ink);
   font-style: normal;
+  font-weight: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
   text-decoration: none;
   background-image: none;
 }
 
-.dark .curius-sunday-take {
+.dark .curius-sunday-take,
+.dark .curius-sunday-loose {
   color: var(--color-chalk);
+}
+
+.curius-sunday-notes {
+  margin: 2rem 0 0;
+  max-width: 36rem;
+}
+
+.curius-sunday-notes .curius-sunday-loose + .curius-sunday-loose {
+  margin-top: 1.1rem;
 }
 
 .curius-sunday-copy {

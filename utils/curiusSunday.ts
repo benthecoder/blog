@@ -1,125 +1,75 @@
-import { highlightExcerpt } from "@/utils/digest/highlightExcerpt";
 import { normalizeUrl } from "@/utils/curiusParse";
-
-export type SundaySave = {
-  url: string;
-  title: string;
-  createdAt: string;
-  highlights: string[];
-  notes: string[];
-  comments: string[];
-};
 
 export type SundayThought = {
   content: string;
-  link: string;
+  link?: string | null;
   linkTitle?: string | null;
   createdAt: string;
 };
 
-export type SundayItem = {
+type SundayLinkItem = {
   url: string;
   title: string;
-  excerpts: string[];
-  takes: string[];
+  thoughts: string[];
 };
 
-function uniqueTexts(values: string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const value of values) {
-    const text = value.replace(/\s+/g, " ").trim();
-    if (!text) continue;
-    const key = text.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(text);
-  }
-  return out;
+export type SundayDraftBody = {
+  links: SundayLinkItem[];
+  notes: string[];
+};
+
+function hasLink(
+  thought: SundayThought
+): thought is SundayThought & { link: string } {
+  return Boolean(thought.link && thought.link.trim());
 }
 
-function excerptsOf(highlights: string[]): string[] {
-  return uniqueTexts(highlights.map(highlightExcerpt));
-}
-
-/** Assemble a Sunday links draft from his saves and URL-linked thoughts only. */
-export function assembleSundayItems(
-  saves: SundaySave[],
+/** Assemble a Sunday links draft from his tweet posts only. */
+export function assembleSundayDraft(
   thoughts: SundayThought[]
-): SundayItem[] {
-  const byUrl = new Map<string, SundayThought[]>();
-  for (const thought of thoughts) {
-    const key = normalizeUrl(thought.link);
-    if (!key) continue;
-    const list = byUrl.get(key);
-    if (list) list.push(thought);
-    else byUrl.set(key, [thought]);
-  }
-
-  const used = new Set<string>();
-  const items: SundayItem[] = [];
-  const chronological = [...saves].sort(
+): SundayDraftBody {
+  const chronological = [...thoughts].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
   );
+  const links: SundayLinkItem[] = [];
+  const byUrl = new Map<string, SundayLinkItem>();
+  const notes: string[] = [];
 
-  for (const save of chronological) {
-    const key = normalizeUrl(save.url);
-    if (key) used.add(key);
-    const linked = key ? (byUrl.get(key) ?? []) : [];
-    items.push({
-      url: save.url,
-      title: save.title,
-      excerpts: excerptsOf(save.highlights),
-      takes: uniqueTexts([
-        ...linked.map((thought) => thought.content),
-        ...save.notes,
-        ...save.comments,
-      ]),
-    });
+  for (const thought of chronological) {
+    if (!hasLink(thought)) {
+      notes.push(thought.content);
+      continue;
+    }
+    const url = thought.link.trim();
+    const key = normalizeUrl(url);
+    const existing = key ? byUrl.get(key) : undefined;
+    if (existing) {
+      existing.thoughts.push(thought.content);
+      continue;
+    }
+    const item: SundayLinkItem = {
+      url,
+      title: thought.linkTitle?.trim() || url,
+      thoughts: [thought.content],
+    };
+    if (key) byUrl.set(key, item);
+    links.push(item);
   }
 
-  const leftover = thoughts
-    .filter((thought) => {
-      const key = normalizeUrl(thought.link);
-      return Boolean(key) && !used.has(key);
-    })
-    .sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    );
-
-  for (const thought of leftover) {
-    const key = normalizeUrl(thought.link);
-    if (!key || used.has(key)) continue;
-    used.add(key);
-    items.push({
-      url: thought.link,
-      title: thought.linkTitle?.trim() || thought.link,
-      excerpts: [],
-      takes: uniqueTexts([thought.content]),
-    });
-  }
-
-  return items;
+  return { links, notes };
 }
 
-/** Markdown in the shape of his published sunday links posts. */
-export function sundayDraftMarkdown(items: SundayItem[]): string {
-  if (!items.length) return "";
-  return (
-    items
-      .map((item) => {
-        const lines = [`- [${item.title}](${item.url})`];
-        if (item.excerpts.length) {
-          lines.push(
-            item.excerpts.map((excerpt) => `  > ${excerpt}`).join("\n  >\n")
-          );
-        }
-        for (const take of item.takes) {
-          lines.push(`  - ${take.replace(/\n/g, "\n    ")}`);
-        }
-        return lines.join("\n");
-      })
-      .join("\n\n") + "\n"
-  );
+/** Markdown in the shape of his published sunday links posts, thoughts only. */
+export function sundayDraftMarkdown(draft: SundayDraftBody): string {
+  const parts: string[] = [];
+  for (const item of draft.links) {
+    const lines = [`- [${item.title}](${item.url})`];
+    for (const thought of item.thoughts) {
+      lines.push(`  ${thought.replace(/\n/g, "\n  ")}`);
+    }
+    parts.push(lines.join("\n"));
+  }
+  const notes = draft.notes.join("\n\n");
+  const body = [...parts, notes].filter(Boolean).join("\n\n");
+  return body ? body + "\n" : "";
 }
