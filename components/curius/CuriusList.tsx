@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import CuriusNote from "@/components/curius/CuriusNote";
+import { quietThoughtNote } from "@/utils/curiusNote";
 import type { CuriusSave } from "@/utils/curiusSearch";
+import { tweetComposePath } from "@/utils/tweetPrefill";
 import { type ReadingWeek } from "@/utils/curiusWeeks";
 
 function highlightLabel(count: number): string {
@@ -90,8 +93,8 @@ export default function CuriusList({
   useEffect(() => {
     if (!openId) return;
     const node = document.getElementById(`curius-hit-${openId}`);
-    node?.scrollIntoView({ block: "start", behavior: "instant" });
-  }, [openId, saves]);
+    node?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [openId]);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -121,23 +124,18 @@ export default function CuriusList({
     return () => observer.disconnect();
   }, [hasMore, loadingMore, weeks]);
 
+  const openSaveData = openId ? (saves[openId] ?? null) : null;
+
   return (
     <div className="curius-week">
       {weeks.map((week) => (
         <section key={week.id} className="curius-week-section">
           <h2 className="curius-week-heading">
             <span>{week.label}</span>
-            <Link
-              href={`/curius/sunday?week=${week.id}`}
-              className="curius-week-draft"
-            >
-              sunday links
-            </Link>
           </h2>
           <ol className="curius-week-list">
             {week.links.map((link) => {
               const isOpen = link.id === openId;
-              const save = isOpen ? saves[link.id] : null;
               return (
                 <li
                   key={link.id}
@@ -169,45 +167,20 @@ export default function CuriusList({
                         {highlightLabel(link.highlightCount)}
                       </Button>
                     ) : null}
-                  </p>
-                  {isOpen ? (
-                    <div
-                      id={`curius-open-${link.id}`}
-                      className="curius-week-open"
+                    <Link
+                      href={tweetComposePath({
+                        url: link.url,
+                        title: link.title,
+                      })}
+                      className="curius-week-write"
                     >
-                      {!save ? null : (
-                        <>
-                          {save.notes.map((note, noteIndex) => (
-                            <p
-                              key={`note-${noteIndex}`}
-                              className="curius-find-note"
-                            >
-                              {note}
-                            </p>
-                          ))}
-                          {save.passages.map((passage, passageIndex) => (
-                            <div
-                              key={`passage-${passageIndex}`}
-                              className="curius-find-passage"
-                            >
-                              {passage.text ? (
-                                <p className="curius-find-highlight">
-                                  {passage.text}
-                                </p>
-                              ) : null}
-                              {passage.comments.map((comment, commentIndex) => (
-                                <p
-                                  key={`comment-${commentIndex}`}
-                                  className="curius-find-comment"
-                                >
-                                  {comment}
-                                </p>
-                              ))}
-                            </div>
-                          ))}
-                        </>
-                      )}
-                    </div>
+                      write a thought
+                    </Link>
+                  </p>
+                  {link.thought ? (
+                    <p className="curius-week-thought">
+                      {quietThoughtNote(link.thought.content)}
+                    </p>
                   ) : null}
                 </li>
               );
@@ -220,6 +193,14 @@ export default function CuriusList({
           ref={sentinel}
           className="curius-week-sentinel"
           aria-hidden="true"
+        />
+      ) : null}
+      {openId ? (
+        <CuriusNote
+          save={openSaveData}
+          openId={openId}
+          anchorId={`curius-hit-${openId}`}
+          onClose={closeSave}
         />
       ) : null}
     </div>

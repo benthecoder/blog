@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { tweetLoginNext, tweetPrefillFrom } from "./tweetPrefill";
+import {
+  tweetComposePath,
+  tweetLoginNext,
+  tweetPrefillFrom,
+} from "./tweetPrefill";
 
 it("keeps a public url and title, and drops a local url", () => {
   expect(
@@ -28,4 +32,15 @@ it("carries the prefill through the sign-in redirect", () => {
   expect(path).toContain("url=https%3A%2F%2Fmaisonneuve.org");
   expect(path).toContain("title=When+Writers+Drink");
   expect(path).toContain("body=bullfights");
+});
+
+it("builds a /tweet path from a curius link", () => {
+  expect(
+    tweetComposePath({
+      url: "https://www.anthropic.com/research/migrating-api-to-rust",
+      title: "Migrating our Messages API to Rust",
+    })
+  ).toBe(
+    "/tweet?url=https%3A%2F%2Fwww.anthropic.com%2Fresearch%2Fmigrating-api-to-rust&title=Migrating+our+Messages+API+to+Rust"
+  );
 });

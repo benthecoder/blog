@@ -2,8 +2,10 @@ import { unstable_cache } from "next/cache";
 import {
   loadCuriusRecordsFromDb,
   loadCuriusSaveFromDb,
+  loadLatestThoughtsByUrl,
   loadThoughtsInRange,
 } from "@/utils/curiusDb";
+import { normalizeUrl } from "@/utils/curiusParse";
 import { nextIssueNumber } from "@/utils/digest/collect";
 import {
   assembleSundayDraft,
@@ -65,7 +67,18 @@ export async function loadCuriusReadingWeeks(
   now: Date = new Date()
 ): Promise<ReadingWeek[]> {
   const records = await loadCachedRecords();
-  return groupReadingWeeks(records.map(toReadingLink), now);
+  const links = records.map(toReadingLink);
+  try {
+    const thoughts = await loadLatestThoughtsByUrl();
+    for (const link of links) {
+      const key = normalizeUrl(link.url);
+      const thought = key ? thoughts.get(key) : undefined;
+      if (thought) link.thought = thought;
+    }
+  } catch {
+    // The list still works if thoughts cannot be loaded.
+  }
+  return groupReadingWeeks(links, now);
 }
 
 export function sliceReadingWeeks(

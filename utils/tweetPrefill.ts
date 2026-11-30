@@ -20,11 +20,16 @@ export function tweetPrefillFrom(params: {
   };
 }
 
-export function tweetLoginNext(prefill: TweetPrefill): string {
+export function tweetComposePath(
+  prefill: Partial<Pick<TweetPrefill, "url" | "title" | "body">>
+): string {
   const params = new URLSearchParams();
   if (prefill.url) params.set("url", prefill.url);
   if (prefill.title) params.set("title", prefill.title);
   if (prefill.body) params.set("body", prefill.body);
-  const path = params.size ? `/tweet?${params.toString()}` : "/tweet";
-  return `/admin/login?next=${encodeURIComponent(path)}`;
+  return params.size ? `/tweet?${params.toString()}` : "/tweet";
+}
+
+export function tweetLoginNext(prefill: TweetPrefill): string {
+  return `/admin/login?next=${encodeURIComponent(tweetComposePath(prefill))}`;
 }

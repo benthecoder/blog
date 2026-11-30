@@ -153,6 +153,11 @@ function zoneMidnight(date: CivilDate, timeZone: string): Date | null {
   return null;
 }
 
+type ReadingThought = {
+  id: number;
+  content: string;
+};
+
 export type ReadingLink = {
   id: string;
   title: string;
@@ -160,6 +165,7 @@ export type ReadingLink = {
   host: string;
   createdAt: string;
   highlightCount: number;
+  thought?: ReadingThought;
 };
 
 export type ReadingWeek = {

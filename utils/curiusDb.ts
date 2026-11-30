@@ -150,6 +150,27 @@ async function thoughtsForUrl(
     .map((row) => ({ id: row.id, content: row.content }));
 }
 
+export type LinkedThought = { id: number; content: string };
+
+/** Latest thought attached to each normalized URL. */
+export async function loadLatestThoughtsByUrl(
+  sql: Sql = curiusSql()
+): Promise<Map<string, LinkedThought>> {
+  const rows = (await sql`
+    SELECT id, content, link
+    FROM tweets
+    WHERE link IS NOT NULL AND link <> ''
+    ORDER BY created_at DESC
+  `) as { id: number; content: string; link: string }[];
+  const latest = new Map<string, LinkedThought>();
+  for (const row of rows) {
+    const key = normalizeUrl(row.link);
+    if (!key || latest.has(key)) continue;
+    latest.set(key, { id: row.id, content: row.content });
+  }
+  return latest;
+}
+
 export type WeekThought = {
   id: number;
   content: string;
