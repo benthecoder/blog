@@ -17,7 +17,7 @@ export function connectDatabase({
   signal,
 }: {
   timeoutMs: number | null;
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
 }): Sql {
   const signals = [
     ...(timeoutMs === null ? [] : [AbortSignal.timeout(timeoutMs)]),

@@ -9,7 +9,7 @@ type DraftFrontmatter = z.infer<typeof draftFrontmatterSchema>;
 
 /** `YYYY-MM-DD` shifted by whole local days, across month and year ends. */
 export function shiftDate(base: string, days: number): string {
-  const [year, month, day] = base.split("-").map(Number);
+  const [year = NaN, month = NaN, day = NaN] = base.split("-").map(Number);
   const d = new Date(year, month - 1, day);
   d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -20,7 +20,7 @@ export function newPostDate(dateParam: string): {
   dateObj: Date;
   formattedDate: string;
 } {
-  const [year, month, day] = dateParam.split("-");
+  const [year = "", month = "", day = ""] = dateParam.split("-");
   const dateObj = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
   const formattedDate = dateObj.toLocaleDateString("en-US", {
     month: "short",
@@ -52,7 +52,7 @@ export function saveSlug({
 }): string {
   if (!isNew) return slug;
   if (!dateParam) return `${nowMs}`;
-  const [year, month, day] = dateParam.split("-");
+  const [year = "", month = "", day = ""] = dateParam.split("-");
   return `${day}${month}${year.substring(2)}`;
 }
 
@@ -63,8 +63,8 @@ export function adjacentSlugs(
 ): { prevSlug: string | null; nextSlug: string | null } {
   const index = order.indexOf(slug);
   return {
-    prevSlug: index > 0 ? order[index - 1] : null,
-    nextSlug: index < order.length - 1 ? order[index + 1] : null,
+    prevSlug: index > 0 ? (order[index - 1] ?? null) : null,
+    nextSlug: index < order.length - 1 ? (order[index + 1] ?? null) : null,
   };
 }
 
