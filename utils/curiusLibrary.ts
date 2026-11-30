@@ -11,7 +11,7 @@ import {
 const CURIUS_HANDLE = "benedict-neo";
 const PAGE_SIZE = 100;
 const MAX_PAGES = 40;
-export const CURIUS_LIBRARY_REVALIDATE_SECONDS = 3600;
+const CURIUS_LIBRARY_REVALIDATE_SECONDS = 3600;
 
 const commentSchema = z.object({
   text: z.string().nullable().optional(),
