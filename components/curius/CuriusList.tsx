@@ -33,6 +33,7 @@ export default function CuriusList({
   const [saves, setSaves] = useState<Record<string, CuriusSave>>(() =>
     initialSave ? { [initialSave.id]: initialSave } : {}
   );
+  const [exitId, setExitId] = useState("");
   const openRequest = useRef(0);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -48,6 +49,7 @@ export default function CuriusList({
   }
 
   function openSave(id: string) {
+    setExitId("");
     setOpenId(id);
     syncUrl(id);
     if (saves[id]) return;
@@ -62,6 +64,8 @@ export default function CuriusList({
   }
 
   function closeSave() {
+    if (!openId) return;
+    setExitId(openId);
     setOpenId("");
     syncUrl("");
   }
@@ -79,6 +83,7 @@ export default function CuriusList({
       const target = event.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
       event.preventDefault();
+      setExitId(openId);
       setOpenId("");
       startTransition(() => {
         router.replace(pathname, { scroll: false });
@@ -122,7 +127,8 @@ export default function CuriusList({
     return () => observer.disconnect();
   }, [hasMore, loadingMore, weeks]);
 
-  const openSaveData = openId ? (saves[openId] ?? null) : null;
+  const noteId = openId || exitId;
+  const openSaveData = noteId ? (saves[noteId] ?? null) : null;
 
   return (
     <div className="curius-week">
@@ -133,7 +139,7 @@ export default function CuriusList({
           </h2>
           <ol className="curius-week-list">
             {week.links.map((link) => {
-              const isOpen = link.id === openId;
+              const isOpen = link.id === openId || link.id === exitId;
               return (
                 <li
                   key={link.id}
@@ -184,12 +190,14 @@ export default function CuriusList({
           aria-hidden="true"
         />
       ) : null}
-      {openId ? (
+      {noteId ? (
         <CuriusNote
           save={openSaveData}
-          openId={openId}
-          anchorId={`curius-hit-${openId}`}
+          openId={noteId}
+          anchorId={`curius-hit-${noteId}`}
+          closing={Boolean(exitId) && !openId}
           onClose={closeSave}
+          onExited={() => setExitId("")}
         />
       ) : null}
     </div>

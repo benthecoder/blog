@@ -323,7 +323,8 @@ export default function ThoughtComposer({
             setState({ kind: "idle" });
           }}
           onKeyDown={onPickerKeyDown}
-          aria-label="search saved links"
+          aria-label="search saves"
+          placeholder="search saves"
           className="thought-picker-query"
         />
       ) : null}

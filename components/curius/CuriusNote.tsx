@@ -1,21 +1,31 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
-import { canPlacePreviewRail } from "@/utils/postPreviewCard";
+import { PREVIEW_RAIL_WIDTH_PX } from "@/utils/postPreviewCard";
 import type { CuriusSave } from "@/utils/curiusSearch";
+
+/** Matches the post sidenote: 240px wide, hanging 40px past the reading column. */
+const RAIL_GUTTER_PX = 40;
+const RAIL_VIEWPORT_PAD_PX = 24;
+const RAIL_CLOSE_MS = 200;
+const SHEET_CLOSE_MS = 280;
 
 export default function CuriusNote({
   save,
   openId,
   anchorId,
+  closing = false,
   onClose,
+  onExited,
 }: {
   save: CuriusSave | null;
   openId: string;
   anchorId: string;
+  closing?: boolean;
   onClose: () => void;
+  onExited?: () => void;
 }) {
   const [layout, setLayout] = useState<"rail" | "sheet" | null>(null);
   const [pos, setPos] = useState<{
@@ -33,14 +43,14 @@ export default function CuriusNote({
         setPos(null);
         return;
       }
-      const contentBox = content.getBoundingClientRect();
-      if (
-        canPlacePreviewRail({
-          contentRight: contentBox.right,
-          viewportWidth: window.innerWidth,
-        })
-      ) {
-        const itemBox = item.getBoundingClientRect();
+      const itemBox = item.getBoundingClientRect();
+      const fits =
+        itemBox.right +
+          RAIL_GUTTER_PX +
+          PREVIEW_RAIL_WIDTH_PX +
+          RAIL_VIEWPORT_PAD_PX <=
+        window.innerWidth;
+      if (fits) {
         const pad = 8;
         const minHeight = 120;
         const controls = document.querySelector(".floating-controls");
@@ -51,10 +61,14 @@ export default function CuriusNote({
           window.innerHeight - pad - minHeight
         );
         const maxHeight = window.innerHeight - top - pad;
+        const left = Math.min(
+          itemBox.right + RAIL_GUTTER_PX,
+          window.innerWidth - PREVIEW_RAIL_WIDTH_PX - RAIL_VIEWPORT_PAD_PX
+        );
         setLayout("rail");
         setPos({
           top,
-          left: contentBox.right + 8,
+          left,
           maxHeight,
         });
         return;
@@ -71,6 +85,20 @@ export default function CuriusNote({
     };
   }, [anchorId, save]);
 
+  useEffect(() => {
+    if (!closing) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (reduced) {
+      onExited?.();
+      return;
+    }
+    const ms = layout === "sheet" ? SHEET_CLOSE_MS : RAIL_CLOSE_MS;
+    const timer = window.setTimeout(() => onExited?.(), ms);
+    return () => window.clearTimeout(timer);
+  }, [closing, layout, onExited]);
+
   if (typeof document === "undefined" || !layout) return null;
 
   const body = (
@@ -81,6 +109,7 @@ export default function CuriusNote({
           ? "curius-note curius-note--rail"
           : "curius-note curius-note--sheet"
       }
+      data-closing={closing ? "true" : undefined}
       style={
         layout === "rail" && pos
           ? { top: pos.top, left: pos.left, maxHeight: pos.maxHeight }
@@ -133,6 +162,7 @@ export default function CuriusNote({
       <>
         <div
           className="curius-note-scrim"
+          data-closing={closing ? "true" : undefined}
           aria-hidden="true"
           onClick={onClose}
         />
