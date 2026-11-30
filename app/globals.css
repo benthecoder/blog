@@ -1897,8 +1897,7 @@ button.curius-week-mark[aria-expanded="true"] {
   color: var(--color-chalk);
 }
 
-.curius-sunday-week,
-.curius-sunday-copy {
+.curius-sunday-week {
   margin: 0.35rem 0 0;
   color: var(--color-muted);
   font-size: 0.9375rem;
@@ -1918,22 +1917,30 @@ button.curius-week-mark[aria-expanded="true"] {
 }
 
 .curius-sunday-take {
-  margin: 0.55rem 0 0;
+  margin: 0.65rem 0 0;
   max-width: 36rem;
   color: var(--color-ink);
   font-style: normal;
   font-weight: inherit;
+  font-size: inherit;
   line-height: 1.5;
-  white-space: pre-wrap;
   text-decoration: none;
   background-image: none;
+}
+
+.curius-sunday-take.thought-md ul,
+.curius-sunday-take.thought-md ol {
+  margin: 0;
 }
 
 .dark .curius-sunday-take {
   color: var(--color-chalk);
 }
+
 .curius-sunday-copy {
-  margin-top: 2rem;
+  margin-top: 1rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
 }
 
 .curius-sunday-copy-btn {
@@ -1945,20 +1952,25 @@ button.curius-week-mark[aria-expanded="true"] {
   border: 0 !important;
   border-radius: 0;
   background: none !important;
+  background-image: none !important;
   color: var(--color-muted);
   font: inherit;
   font-size: inherit;
+  line-height: inherit;
   cursor: pointer;
   transform: none !important;
   text-decoration: none;
-  background-image: var(--link-underline, url("../public/underline.svg"));
-  background-size: 100% 4px;
-  background-position: bottom;
-  background-repeat: no-repeat;
 }
 
-.dark .curius-sunday-copy-btn {
-  background-image: var(--link-underline-dark, url("../public/underline.svg"));
+.curius-sunday-copy-btn:hover,
+.curius-sunday-copy-btn:focus-visible {
+  color: var(--color-ink);
+  background-image: none !important;
+}
+
+.dark .curius-sunday-copy-btn:hover,
+.dark .curius-sunday-copy-btn:focus-visible {
+  color: var(--color-chalk);
 }
 
 .thought-compose-field {

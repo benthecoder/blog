@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SundayCopy from "@/components/curius/SundayCopy";
+import SundayTake from "@/components/curius/SundayTake";
 import { currentWeekId, loadSundayDraft } from "@/utils/curiusLibrary";
 import { pageMetadata } from "@/utils/pageMetadata";
 
@@ -45,9 +46,12 @@ export default async function SundayDraftPage({
                 {item.title}
               </a>
               {item.thoughts.map((thought, index) => (
-                <p key={`take-${index}`} className="curius-sunday-take">
-                  {thought}
-                </p>
+                <SundayTake
+                  key={`take-${index}`}
+                  content={thought}
+                  url={item.url}
+                  title={item.title}
+                />
               ))}
             </li>
           ))}
