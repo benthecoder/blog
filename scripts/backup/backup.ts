@@ -46,7 +46,7 @@ function findMainCheckout(): string {
       ["-C", __dirname, "worktree", "list", "--porcelain"],
       { encoding: "utf8" }
     );
-    const first = out.split("\n").find((l) => l.startsWith("worktree "));
+    const first = out.split("\n").find((line) => line.startsWith("worktree "));
     if (first) return first.slice("worktree ".length);
   } catch (error) {
     // Not a git checkout (e.g. a copied script): fall back, but say so.
@@ -67,8 +67,8 @@ function volumeMounted(dest: string): boolean {
   }
 }
 
-const stamp = (d: Date) =>
-  d.toISOString().replace(/[-:]/g, "").replace("T", "_").slice(0, 15);
+const stamp = (date: Date) =>
+  date.toISOString().replace(/[-:]/g, "").replace("T", "_").slice(0, 15);
 const sha256 = (file: string) =>
   crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
@@ -145,21 +145,21 @@ async function downloadObject(
   return replacing;
 }
 
-/** Download missing/changed objects. Old copies go to r2-replaced/<ts>/. */
-async function syncR2(ts: string) {
+/** Download missing/changed objects. Old copies go to r2-replaced/<stamp>/. */
+async function syncR2(snapshotStamp: string) {
   const root = path.join(DEST, "r2");
-  const replacedRoot = path.join(DEST, "r2-replaced", ts);
+  const replacedRoot = path.join(DEST, "r2-replaced", snapshotStamp);
   const etagFile = path.join(DEST, "r2-etags.json");
   const etags: Record<string, string> = fs.existsSync(etagFile)
     ? JSON.parse(fs.readFileSync(etagFile, "utf8"))
     : {};
 
   const remote = await listR2();
-  const todo = remote.filter((o) => {
-    const file = path.join(root, o.key);
+  const todo = remote.filter((object) => {
+    const file = path.join(root, object.key);
     if (!fs.existsSync(file)) return true;
-    if (fs.statSync(file).size !== o.size) return true;
-    return etags[o.key] !== undefined && etags[o.key] !== o.etag;
+    if (fs.statSync(file).size !== object.size) return true;
+    return etags[object.key] !== undefined && etags[object.key] !== object.etag;
   });
 
   let replaced = 0;
@@ -174,21 +174,23 @@ async function syncR2(ts: string) {
     }
   };
   await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, worker));
-  for (const o of remote) etags[o.key] ??= o.etag;
+  for (const object of remote) etags[object.key] ??= object.etag;
   fs.writeFileSync(etagFile, JSON.stringify(etags));
 
-  const missing = remote.filter((o) => {
-    const file = path.join(root, o.key);
-    return !fs.existsSync(file) || fs.statSync(file).size !== o.size;
+  const missing = remote.filter((object) => {
+    const file = path.join(root, object.key);
+    return !fs.existsSync(file) || fs.statSync(file).size !== object.size;
   });
-  const localCount = walk(root).filter((f) => !f.endsWith(".part")).length;
+  const localCount = walk(root).filter(
+    (file) => !file.endsWith(".part")
+  ).length;
   return {
     remote: remote.length,
     local: localCount,
     downloaded: todo.length,
     replaced,
-    bytes: remote.reduce((n, o) => n + o.size, 0),
-    missing: missing.map((o) => o.key),
+    bytes: remote.reduce((total, object) => total + object.size, 0),
+    missing: missing.map((object) => object.key),
   };
 }
 
@@ -220,8 +222,8 @@ are UTC timestamps (YYYYMMDD_HHMMSS).
 
 - r2/images/...            additive mirror of the R2 bucket. Never deletes.
                            Restore: upload the files back with the same keys.
-- r2-replaced/<ts>/...     older copies of R2 objects that changed.
-- snapshots/<ts>/          full point-in-time copy; unchanged files are hard links.
+- r2-replaced/<stamp>/...     older copies of R2 objects that changed.
+- snapshots/<stamp>/       full point-in-time copy; unchanged files are hard links.
     posts/ (incl. drafts/), wiki/, public-images-drafts/
                            Restore: copy back into the repo (public-images-drafts -> public/images/drafts).
     thoughts.json          export of the Neon "tweets" table (id, content, created_at).
@@ -241,11 +243,11 @@ async function main() {
     console.log("chonky not mounted, skipping");
     return;
   }
-  const ts = stamp(start);
+  const snapshotStamp = stamp(start);
   fs.mkdirSync(path.join(DEST, "snapshots"), { recursive: true });
   const latestLink = path.join(DEST, "latest");
   const prev = fs.existsSync(latestLink) ? fs.realpathSync(latestLink) : null;
-  const snap = path.join(DEST, "snapshots", ts);
+  const snap = path.join(DEST, "snapshots", snapshotStamp);
   const failures: string[] = [];
   const check = (ok: boolean, msg: string) => {
     if (!ok) failures.push(msg);
@@ -254,7 +256,7 @@ async function main() {
   console.log(`backup -> ${DEST} (source ${MAIN})`);
 
   // 1. R2
-  const r2 = await syncR2(ts);
+  const r2 = await syncR2(snapshotStamp);
   check(
     r2.missing.length === 0,
     `R2: ${r2.missing.length} keys missing/mismatched`
@@ -274,11 +276,11 @@ async function main() {
       prev && path.join(prev, name)
     );
   }
-  const srcDrafts = walk(path.join(MAIN, "posts/drafts")).filter((f) =>
-    f.endsWith(".md")
+  const srcDrafts = walk(path.join(MAIN, "posts/drafts")).filter((file) =>
+    file.endsWith(".md")
   );
-  const snapDrafts = walk(path.join(snap, "posts/drafts")).filter((f) =>
-    f.endsWith(".md")
+  const snapDrafts = walk(path.join(snap, "posts/drafts")).filter((file) =>
+    file.endsWith(".md")
   );
   check(
     srcDrafts.length === snapDrafts.length,
@@ -311,29 +313,29 @@ async function main() {
   // 5. manifest, and byte-for-byte check of every draft against the source
   const files: Record<string, { size: number; sha256: string }> = {};
   for (const name of ["posts/drafts", "public-images-drafts"]) {
-    for (const f of walk(path.join(snap, name))) {
-      files[path.relative(snap, f)] = {
-        size: fs.statSync(f).size,
-        sha256: sha256(f),
+    for (const file of walk(path.join(snap, name))) {
+      files[path.relative(snap, file)] = {
+        size: fs.statSync(file).size,
+        sha256: sha256(file),
       };
     }
   }
-  for (const f of ["thoughts.json", "blog.bundle"]) {
-    const p = path.join(snap, f);
-    files[f] = { size: fs.statSync(p).size, sha256: sha256(p) };
+  for (const name of ["thoughts.json", "blog.bundle"]) {
+    const file = path.join(snap, name);
+    files[name] = { size: fs.statSync(file).size, sha256: sha256(file) };
   }
-  for (const f of srcDrafts) {
+  for (const draft of srcDrafts) {
     const rel = path.join(
       "posts/drafts",
-      path.relative(path.join(MAIN, "posts/drafts"), f)
+      path.relative(path.join(MAIN, "posts/drafts"), draft)
     );
     check(
-      files[rel]?.sha256 === sha256(f),
+      files[rel]?.sha256 === sha256(draft),
       `draft differs from source: ${rel}`
     );
   }
-  const count = (d: string, ext: string) =>
-    walk(path.join(snap, d)).filter((f) => f.endsWith(ext)).length;
+  const count = (dir: string, ext: string) =>
+    walk(path.join(snap, dir)).filter((file) => file.endsWith(ext)).length;
   const manifest = {
     createdAt: start.toISOString(),
     counts: {
@@ -363,11 +365,14 @@ async function main() {
     ["wiki", String(manifest.counts.wiki)],
     ["thoughts (rows/count)", `${thoughts.rows}/${thoughts.expected}`],
     ["git bundle verified", bundleOk ? "yes" : "NO"],
-    ["snapshot", ts],
+    ["snapshot", snapshotStamp],
     ["seconds", String(secs)],
   ];
-  console.log("\n" + rows.map(([k, v]) => `  ${k.padEnd(28)}${v}`).join("\n"));
-  failures.forEach((f) => console.error(`FAIL: ${f}`));
+  console.log(
+    "\n" +
+      rows.map(([label, value]) => `  ${label.padEnd(28)}${value}`).join("\n")
+  );
+  failures.forEach((failure) => console.error(`FAIL: ${failure}`));
 
   fs.appendFileSync(
     path.join(DEST, "backup-log.jsonl"),
@@ -376,7 +381,7 @@ async function main() {
       end: new Date().toISOString(),
       endMs: Date.now(),
       ok,
-      snapshot: ts,
+      snapshot: snapshotStamp,
       images: r2.remote,
       drafts: snapDrafts.length,
       downloaded: r2.downloaded,
@@ -389,8 +394,8 @@ async function main() {
     console.error("BACKUP FAILED");
     process.exit(1);
   }
-  const tmpLink = path.join(DEST, `.latest-${ts}`);
-  fs.symlinkSync(path.join("snapshots", ts), tmpLink);
+  const tmpLink = path.join(DEST, `.latest-${snapshotStamp}`);
+  fs.symlinkSync(path.join("snapshots", snapshotStamp), tmpLink);
   fs.renameSync(tmpLink, latestLink);
   console.log(`RESULT images=${r2.remote} drafts=${snapDrafts.length}`);
 }

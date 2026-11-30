@@ -17,22 +17,27 @@ const RETRIABLE_ERROR_CODES = [
 const RETRIABLE_ERROR_MESSAGES = ["timeout", "network", "rate limit"];
 
 function isRetriableError(error: unknown): boolean {
-  const e = error as {
+  const fields = error as {
     status?: unknown;
     statusCode?: unknown;
     response?: { status?: unknown };
     code?: unknown;
     message?: unknown;
   } | null;
-  const status = e?.statusCode ?? e?.status ?? e?.response?.status;
+  const status =
+    fields?.statusCode ?? fields?.status ?? fields?.response?.status;
   if (
     status === 429 ||
     (typeof status === "number" && status >= 500 && status < 600)
   )
     return true;
-  if (typeof e?.code === "string" && RETRIABLE_ERROR_CODES.includes(e.code))
+  if (
+    typeof fields?.code === "string" &&
+    RETRIABLE_ERROR_CODES.includes(fields.code)
+  )
     return true;
-  const message = typeof e?.message === "string" ? e.message.toLowerCase() : "";
+  const message =
+    typeof fields?.message === "string" ? fields.message.toLowerCase() : "";
   return RETRIABLE_ERROR_MESSAGES.some((part) => message.includes(part));
 }
 
@@ -87,9 +92,10 @@ export async function withRetry<T>(
       if (onRetry) {
         onRetry(error, attempt + 1, delayMs);
       } else {
-        const msg = error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
+        // attempt counts from 0; there are retryCountMax + 1 attempts in all.
         console.log(
-          `Attempt ${attempt + 1}/${retryCountMax} failed: ${msg}. Retrying in ${delayMs}ms...`
+          `Attempt ${attempt + 1}/${retryCountMax + 1} failed: ${message}. Retrying in ${delayMs}ms...`
         );
       }
       await wait(delayMs);
@@ -111,9 +117,9 @@ export async function withEmbeddingRetry<T>(
           `Rate limited. Waiting ${delayMs}ms before retry ${attempt}/${RETRY_COUNT_MAX}`
         );
       } else {
-        const msg = error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
         console.log(
-          `Request failed with error: ${msg}. Waiting ${delayMs}ms before retry ${attempt}/${RETRY_COUNT_MAX}`
+          `Request failed with error: ${message}. Waiting ${delayMs}ms before retry ${attempt}/${RETRY_COUNT_MAX}`
         );
       }
     },
