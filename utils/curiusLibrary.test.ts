@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   hasWord,
+  matchCuriusRecordByUrl,
   searchCuriusRecords,
   tokenize,
   type CuriusRecord,
@@ -124,4 +125,16 @@ it("returns recent items when the query is empty", () => {
 it("tokenizes mixed punctuation without dropping words", () => {
   expect(tokenize("writers drink")).toEqual(["writers", "drink"]);
   expect(tokenize("  Tacit   knowledge ")).toEqual(["tacit", "knowledge"]);
+});
+
+it("matches a pasted url even when www or a trailing slash is different", () => {
+  const hit = matchCuriusRecordByUrl(
+    library,
+    "https://anthropic.com/research/migrating-api-to-rust/"
+  );
+  expect(hit?.id).toBe("anthropic-rust");
+  expect(hit?.title).toMatch(/migrating our messages api to rust/i);
+  expect(
+    matchCuriusRecordByUrl(library, "https://example.com/not-saved")
+  ).toBeNull();
 });

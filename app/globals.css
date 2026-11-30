@@ -1789,36 +1789,6 @@ button.curius-week-mark[aria-expanded="true"] {
   color: inherit !important;
 }
 
-.curius-week-write {
-  color: inherit;
-  font: inherit;
-  font-size: inherit;
-  line-height: inherit;
-  text-decoration: none;
-  background-image: none;
-}
-
-.curius-week-write:hover {
-  color: var(--color-ink);
-}
-
-.dark .curius-week-write:hover {
-  color: var(--color-chalk);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .curius-week-write {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .curius-week-item:hover .curius-week-write,
-  .curius-week-item:focus-within .curius-week-write {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
 .curius-week-thought {
   margin: 0.4rem 0 0;
   max-width: 36rem;
@@ -1887,12 +1857,30 @@ button.curius-week-mark[aria-expanded="true"] {
   position: fixed;
   width: 15rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 40;
   color: var(--color-ink-muted);
   font-size: 0.8em;
   line-height: 1.55;
   scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb-quiet) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .curius-note--rail {
+    animation: curius-note-rail-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@keyframes curius-note-rail-in {
+  from {
+    opacity: 0;
+    transform: translateX(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .dark .curius-note--rail {
@@ -2164,6 +2152,61 @@ button.curius-note-close:hover {
   color: var(--color-ink-strong);
 }
 
+.thought-link-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.thought-link-pick {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: var(--color-ink-muted);
+}
+
+.thought-link-pick:hover {
+  color: var(--color-ink);
+}
+
+.dark .thought-link-pick:hover {
+  color: var(--color-chalk);
+}
+
+.thought-link-field {
+  position: relative;
+}
+
+.thought-picker-query {
+  width: 100%;
+  margin: 0 0 0.35rem;
+  padding: 0.2rem 0.1rem 0.45rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85em;
+}
+
+.thought-picker-query:focus {
+  outline: none;
+}
+
+.thought-compose-field .thought-mention {
+  margin-top: -1.6rem;
+}
+
+.thought-link-field .thought-mention {
+  margin-top: 0.4rem;
+}
+
 .thought-mention {
   position: absolute;
   left: 0;
@@ -2172,7 +2215,6 @@ button.curius-note-close:hover {
   z-index: 20;
   max-height: 16rem;
   overflow: auto;
-  margin-top: -1.6rem;
   padding: 0.25rem 0 0.4rem;
   background: var(--color-paper);
   border-top: 1px solid color-mix(in oklab, var(--color-line) 45%, transparent);

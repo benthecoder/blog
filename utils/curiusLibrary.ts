@@ -24,7 +24,9 @@ import {
 } from "@/utils/curiusWeeks";
 import {
   popularTags,
+  matchCuriusRecordByUrl,
   searchCuriusRecords,
+  type CuriusHit,
   type CuriusSave,
   type CuriusSearchResult,
 } from "@/utils/curiusSearch";
@@ -45,6 +47,14 @@ export async function searchCuriusLibrary(
     hits: searchCuriusRecords(records, query, tag, limit),
     tags: popularTags(records),
   };
+}
+
+export async function matchCuriusLibraryByUrl(
+  url: string
+): Promise<CuriusHit | null> {
+  if (!url.trim()) return null;
+  const records = await loadCachedRecords();
+  return matchCuriusRecordByUrl(records, url);
 }
 
 export async function loadCuriusSave(id: string): Promise<CuriusSave | null> {

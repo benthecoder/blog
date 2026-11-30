@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import CuriusNote from "@/components/curius/CuriusNote";
 import { quietThoughtNote } from "@/utils/curiusNote";
 import type { CuriusSave } from "@/utils/curiusSearch";
-import { tweetComposePath } from "@/utils/tweetPrefill";
 import { type ReadingWeek } from "@/utils/curiusWeeks";
 
 function highlightLabel(count: number): string {
@@ -167,15 +165,6 @@ export default function CuriusList({
                         {highlightLabel(link.highlightCount)}
                       </Button>
                     ) : null}
-                    <Link
-                      href={tweetComposePath({
-                        url: link.url,
-                        title: link.title,
-                      })}
-                      className="curius-week-write"
-                    >
-                      write a thought
-                    </Link>
                   </p>
                   {link.thought ? (
                     <p className="curius-week-thought">

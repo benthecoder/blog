@@ -1,3 +1,5 @@
+import { normalizeUrl } from "@/utils/curiusParse";
+
 export type CuriusRecord = {
   id: string;
   title: string;
@@ -188,4 +190,15 @@ export function searchCuriusRecords(
   }
   scored.sort((a, b) => b.score - a.score || b.createdAt - a.createdAt);
   return scored.slice(0, limit).map((item) => item.hit);
+}
+
+/** Exact match on the normalized URL, so a paste with www or a trailing slash still hits. */
+export function matchCuriusRecordByUrl(
+  records: CuriusRecord[],
+  raw: string
+): CuriusHit | null {
+  const target = normalizeUrl(raw);
+  if (!target) return null;
+  const record = records.find((item) => normalizeUrl(item.url) === target);
+  return record ? toHit(record, null) : null;
 }

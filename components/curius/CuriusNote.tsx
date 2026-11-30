@@ -41,8 +41,16 @@ export default function CuriusNote({
         })
       ) {
         const itemBox = item.getBoundingClientRect();
-        const top = Math.max(8, itemBox.top);
-        const maxHeight = Math.max(120, window.innerHeight - top - 8);
+        const pad = 8;
+        const minHeight = 120;
+        const controls = document.querySelector(".floating-controls");
+        const controlsBottom = controls?.getBoundingClientRect().bottom ?? 0;
+        const minTop = Math.max(pad, controlsBottom + pad);
+        const top = Math.min(
+          Math.max(minTop, itemBox.top),
+          window.innerHeight - pad - minHeight
+        );
+        const maxHeight = window.innerHeight - top - pad;
         setLayout("rail");
         setPos({
           top,
