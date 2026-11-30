@@ -19,12 +19,11 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { pathToFileURL } from "url";
-import { config } from "dotenv";
+import { loadEnvFiles } from "./lib/env";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getR2Client, r2Bucket } from "@/utils/r2";
 
-config({ path: ".env" });
-config({ path: ".env.local" });
+loadEnvFiles([".env", ".env.local"]);
 
 const BROWSERS = [
   process.env.CHROME_PATH,

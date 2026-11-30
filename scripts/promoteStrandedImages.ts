@@ -16,10 +16,10 @@
  */
 import fs from "fs";
 import path from "path";
-import { config } from "dotenv";
+import { loadEnvFiles } from "./lib/env";
 import { IMAGES_DRAFTS_DIR, POSTS_DIR, getPostPath } from "@/config/paths";
 
-config();
+loadEnvFiles([".env"]);
 
 const apply = process.argv.includes("--apply");
 

@@ -1,5 +1,4 @@
-import * as dotenv from "dotenv";
-dotenv.config();
+import "./lib/loadEnv";
 
 import { connectDatabase } from "@/utils/db";
 const sql = connectDatabase({ timeoutMs: null });

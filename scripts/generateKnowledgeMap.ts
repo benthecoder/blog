@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./lib/loadEnv";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import {
   computeClusteringProjection,

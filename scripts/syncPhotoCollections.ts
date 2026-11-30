@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./lib/loadEnv";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";

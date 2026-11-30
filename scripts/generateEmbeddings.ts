@@ -1,6 +1,5 @@
 // Configure environment variables BEFORE any imports that use them
-import * as dotenv from "dotenv";
-dotenv.config();
+import "./lib/loadEnv";
 
 // POSTGRES_URL is required for Vercel postgres
 if (!process.env.POSTGRES_URL) {

@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./lib/loadEnv";
 import fs from "fs";
 import sharp from "sharp";
 import { r2ListImages, r2GetImage } from "../utils/r2";
