@@ -16,5 +16,11 @@
     "app/api/views/route.ts": {
       "regions": ["iad1"]
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/curius",
+      "schedule": "0 11 * * *"
+    }
+  ]
 }

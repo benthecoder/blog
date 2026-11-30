@@ -4,18 +4,29 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ADMIN_COOKIE, verifyAdminSession } from "@/utils/adminAuth";
 import ThoughtComposer from "@/components/thoughts/ThoughtComposer";
+import { tweetLoginNext, tweetPrefillFrom } from "@/utils/tweetPrefill";
 
 export const metadata: Metadata = {
   title: "write a thought",
   robots: { index: false, follow: false },
 };
 
-export default async function PrivateTweetPage() {
+export default async function PrivateTweetPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    url?: string;
+    title?: string;
+    body?: string;
+    text?: string;
+  }>;
+}) {
+  const prefill = tweetPrefillFrom(await searchParams);
   if (process.env.NODE_ENV === "production") {
     const secret = process.env.ADMIN_SECRET;
     const token = (await cookies()).get(ADMIN_COOKIE)?.value;
     if (!secret || !token || !verifyAdminSession(token, secret)) {
-      redirect("/admin/login?next=%2Ftweet");
+      redirect(tweetLoginNext(prefill));
     }
   }
   return (
@@ -31,7 +42,11 @@ export default async function PrivateTweetPage() {
         a passing thought, a link worth keeping, or something still taking
         shape.
       </p>
-      <ThoughtComposer />
+      <ThoughtComposer
+        initialUrl={prefill.url}
+        initialTitle={prefill.title}
+        initialBody={prefill.body}
+      />
     </section>
   );
 }

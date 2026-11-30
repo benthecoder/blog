@@ -22,7 +22,7 @@ function textOf(node: ReactNode): string {
   return "";
 }
 
-function ThoughtLink({
+export function ThoughtLink({
   href,
   titles,
   children,
