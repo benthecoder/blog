@@ -13,13 +13,35 @@ import {
   curiusSql,
   ensureCuriusTables,
   loadHashes,
+  loadSyncState,
   type CuriusCounts,
+  type HashRow,
   type Sql,
 } from "@/utils/curiusDb";
 import { fetchAllCuriusBookmarks, fetchCuriusPage } from "@/utils/curiusFetch";
-import { CURIUS_PAGE_SIZE } from "@/utils/curiusParse";
+import {
+  CURIUS_FULL_SYNC_INTERVAL_MS,
+  CURIUS_PAGES_MAX,
+  CURIUS_PAGE_SIZE,
+  CURIUS_UPSERT_ROWS_PER_BATCH,
+  CuriusSyncError,
+  assertCuriusSave,
+  assertFetchCoversLive,
+  assertSaveCounts,
+  exportIsDue,
+  exportIsStale,
+  planSoftDeletes,
+} from "@/utils/curiusInvariants";
 
 export type SyncMode = "full" | "incremental";
+
+export type SyncOptions = {
+  /** "due" exports when the last export is a week old or missing. */
+  export: "always" | "due" | "never";
+  allowMassDelete: boolean;
+  /** One deadline shared by every Curius fetch and every query. */
+  deadlineMs: number;
+};
 
 export type SyncResult = {
   mode: SyncMode;
@@ -30,6 +52,9 @@ export type SyncResult = {
   restored: number;
   counts: CuriusCounts;
   exportKey: string | null;
+  exportError: string | null;
+  /** True when no export has succeeded within CURIUS_EXPORT_AGE_MS_MAX. */
+  exportStale: boolean;
 };
 
 type PreparedSave = {
@@ -50,9 +75,13 @@ type PreparedSave = {
   note_count: number;
 };
 
-function prepareSave(raw: CuriusRawBookmark): PreparedSave {
+type UpsertTally = { upserted: number; unchanged: number; restored: number };
+
+export function prepareSave(raw: CuriusRawBookmark): PreparedSave {
   const save = toRecord(raw);
+  assertCuriusSave(save);
   const parts = countParts(save);
+  assertSaveCounts(save, parts);
   return {
     id: save.id,
     url: save.url,
@@ -72,14 +101,14 @@ function prepareSave(raw: CuriusRawBookmark): PreparedSave {
   };
 }
 
-async function upsertBookmarks(
-  sql: Sql,
-  bookmarks: CuriusRawBookmark[],
-  hashes: Map<string, { hash: string; deleted: boolean }>
-): Promise<{ upserted: number; unchanged: number; restored: number }> {
+/** Pure: which fetched saves need a write, given the stored hashes. */
+export function planUpserts(
+  bookmarks: readonly CuriusRawBookmark[],
+  hashes: ReadonlyMap<string, HashRow>
+): { rows: PreparedSave[]; unchanged: number; restored: number } {
+  const rows: PreparedSave[] = [];
   let unchanged = 0;
   let restored = 0;
-  const toWrite: PreparedSave[] = [];
   for (const raw of bookmarks) {
     const row = prepareSave(raw);
     const previous = hashes.get(row.id);
@@ -88,10 +117,18 @@ async function upsertBookmarks(
       continue;
     }
     if (previous?.deleted) restored += 1;
-    toWrite.push(row);
+    rows.push(row);
   }
-  for (let index = 0; index < toWrite.length; index += 80) {
-    const chunk = toWrite.slice(index, index + 80);
+  return { rows, unchanged, restored };
+}
+
+async function writeSaves(sql: Sql, rows: PreparedSave[]): Promise<void> {
+  for (
+    let index = 0;
+    index < rows.length;
+    index += CURIUS_UPSERT_ROWS_PER_BATCH
+  ) {
+    const chunk = rows.slice(index, index + CURIUS_UPSERT_ROWS_PER_BATCH);
     await sql`
       INSERT INTO curius_saves (
         id, url, normalized_url, title, host, tags, created_at, modified_at,
@@ -132,119 +169,183 @@ async function upsertBookmarks(
         synced_at = now(),
         deleted_at = NULL
     `;
-    for (const row of chunk) {
-      hashes.set(row.id, { hash: row.content_hash, deleted: false });
-    }
   }
-  return { upserted: toWrite.length - restored, unchanged, restored };
 }
 
-export async function syncCuriusLibrary(
-  mode: SyncMode,
-  options: { export?: boolean } = {}
-): Promise<SyncResult> {
-  const sql = curiusSql({ timeoutMs: 300_000 });
-  await ensureCuriusTables(sql);
-
-  let fetched = 0;
-  let upserted = 0;
-  let unchanged = 0;
-  let restored = 0;
-  const seen = new Set<string>();
-
-  const hashes = await loadHashes(sql);
-  if (mode === "incremental") {
-    for (let page = 0; page < 40; page++) {
-      const batch = await fetchCuriusPage(page);
-      if (!batch.length) break;
-      fetched += batch.length;
-      for (const raw of batch) seen.add(String(raw.id));
-      const result = await upsertBookmarks(sql, batch, hashes);
-      upserted += result.upserted;
-      unchanged += result.unchanged;
-      restored += result.restored;
-      const allKnown = batch.every((raw) => hashes.has(String(raw.id)));
-      if (allKnown && result.unchanged === batch.length) break;
-      if (batch.length < CURIUS_PAGE_SIZE) break;
-    }
-  } else {
-    const bookmarks = await fetchAllCuriusBookmarks();
-    fetched = bookmarks.length;
-    for (const raw of bookmarks) seen.add(String(raw.id));
-    const result = await upsertBookmarks(sql, bookmarks, hashes);
-    upserted = result.upserted;
-    unchanged = result.unchanged;
-    restored = result.restored;
+async function upsertBookmarks(
+  sql: Sql,
+  bookmarks: readonly CuriusRawBookmark[],
+  hashes: Map<string, HashRow>
+): Promise<UpsertTally> {
+  const plan = planUpserts(bookmarks, hashes);
+  await writeSaves(sql, plan.rows);
+  for (const row of plan.rows) {
+    hashes.set(row.id, { hash: row.content_hash, deleted: false });
   }
+  return {
+    upserted: plan.rows.length - plan.restored,
+    unchanged: plan.unchanged,
+    restored: plan.restored,
+  };
+}
 
+function addTally(total: UpsertTally, part: UpsertTally): UpsertTally {
+  return {
+    upserted: total.upserted + part.upserted,
+    unchanged: total.unchanged + part.unchanged,
+    restored: total.restored + part.restored,
+  };
+}
+
+/** Newest pages until a page is entirely known and unchanged. */
+async function syncIncremental(
+  sql: Sql,
+  hashes: Map<string, HashRow>,
+  deadline: AbortSignal
+): Promise<UpsertTally & { fetched: number }> {
+  let tally: UpsertTally = { upserted: 0, unchanged: 0, restored: 0 };
+  let fetched = 0;
+  for (let page = 0; page < CURIUS_PAGES_MAX; page++) {
+    const batch = await fetchCuriusPage(page, deadline);
+    fetched += batch.length;
+    const allKnown = batch.every((raw) => hashes.has(String(raw.id)));
+    const result = await upsertBookmarks(sql, batch, hashes);
+    tally = addTally(tally, result);
+    if (allKnown && result.unchanged === batch.length)
+      return { ...tally, fetched };
+    if (batch.length < CURIUS_PAGE_SIZE) return { ...tally, fetched };
+  }
+  throw new CuriusSyncError(
+    `incremental sync changed all ${CURIUS_PAGES_MAX} pages; run a full sync`
+  );
+}
+
+/** Every save, then soft-delete what Curius no longer returns, within limits. */
+async function syncFull(
+  sql: Sql,
+  hashes: Map<string, HashRow>,
+  deadline: AbortSignal,
+  allowMassDelete: boolean
+): Promise<UpsertTally & { fetched: number; deleted: number }> {
+  const liveIds = [...hashes]
+    .filter(([, row]) => !row.deleted)
+    .map(([id]) => id);
+  const bookmarks = await fetchAllCuriusBookmarks(deadline);
+  assertFetchCoversLive({
+    fetchedCount: bookmarks.length,
+    liveCount: liveIds.length,
+    allowMassDelete,
+  });
+  const seenIds = new Set(bookmarks.map((raw) => String(raw.id)));
+  const deleteIds = planSoftDeletes({ liveIds, seenIds, allowMassDelete });
+  const tally = await upsertBookmarks(sql, bookmarks, hashes);
   let deleted = 0;
-  if (mode === "full" && seen.size > 0) {
-    const ids = [...seen];
+  if (deleteIds.length > 0) {
     const marked = (await sql`
       UPDATE curius_saves
       SET deleted_at = now()
-      WHERE deleted_at IS NULL
-        AND NOT (id = ANY(${ids}::text[]))
+      WHERE deleted_at IS NULL AND id = ANY(${deleteIds}::text[])
       RETURNING id
     `) as { id: string }[];
     deleted = marked.length;
   }
+  return { ...tally, fetched: bookmarks.length, deleted };
+}
+
+async function runExport(
+  sql: Sql,
+  wanted: SyncOptions["export"],
+  lastExportAt: Date | null,
+  deadline: AbortSignal
+): Promise<{ key: string | null; error: string | null }> {
+  const due =
+    wanted === "always" ||
+    (wanted === "due" && exportIsDue(lastExportAt, Date.now()));
+  if (!due) return { key: null, error: null };
+  try {
+    return { key: await exportCuriusLibraryToR2(sql, deadline), error: null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("curius export failed:", message);
+    return { key: null, error: message };
+  }
+}
+
+export async function syncCuriusLibrary(
+  mode: SyncMode,
+  options: SyncOptions
+): Promise<SyncResult> {
+  const deadline = AbortSignal.timeout(options.deadlineMs);
+  const sql = curiusSql({ signal: deadline, timeoutMs: null });
+  await ensureCuriusTables(sql);
+  const hashes = await loadHashes(sql);
+  const synced =
+    mode === "full"
+      ? await syncFull(sql, hashes, deadline, options.allowMassDelete)
+      : { ...(await syncIncremental(sql, hashes, deadline)), deleted: 0 };
 
   const counts = await countCuriusLibrary(sql);
-  let exportKey: string | null = null;
-  if (options.export) {
-    exportKey = await exportCuriusLibraryToR2(sql).catch((error: unknown) => {
-      console.warn(
-        "curius export skipped:",
-        error instanceof Error ? error.message : error
-      );
-      return null;
-    });
-  }
-
-  const now = new Date().toISOString();
-  if (mode === "full") {
-    await sql`
-      UPDATE curius_sync_state
-      SET last_full_at = ${now}::timestamptz,
-          last_incremental_at = ${now}::timestamptz,
-          last_export_at = CASE WHEN ${exportKey}::text IS NULL THEN last_export_at ELSE ${now}::timestamptz END,
-          last_export_key = COALESCE(${exportKey}, last_export_key),
-          last_counts = ${JSON.stringify(counts)}::jsonb
-      WHERE id = 1
-    `;
-  } else {
-    await sql`
-      UPDATE curius_sync_state
-      SET last_incremental_at = ${now}::timestamptz,
-          last_export_at = CASE WHEN ${exportKey}::text IS NULL THEN last_export_at ELSE ${now}::timestamptz END,
-          last_export_key = COALESCE(${exportKey}, last_export_key),
-          last_counts = ${JSON.stringify(counts)}::jsonb
-      WHERE id = 1
-    `;
-  }
-
+  const before = await loadSyncState(sql);
+  const exported = await runExport(
+    sql,
+    options.export,
+    before.lastExportAt,
+    deadline
+  );
+  const now = new Date();
+  await recordSyncState(sql, { mode, now, counts, exported });
+  const lastExportAt = exported.key ? now : before.lastExportAt;
   return {
     mode,
-    fetched,
-    upserted,
-    unchanged,
-    deleted,
-    restored,
+    fetched: synced.fetched,
+    upserted: synced.upserted,
+    unchanged: synced.unchanged,
+    deleted: synced.deleted,
+    restored: synced.restored,
     counts,
-    exportKey,
+    exportKey: exported.key,
+    exportError: exported.error,
+    exportStale: exportIsStale(lastExportAt, now.getTime()),
   };
+}
+
+async function recordSyncState(
+  sql: Sql,
+  {
+    mode,
+    now,
+    counts,
+    exported,
+  }: {
+    mode: SyncMode;
+    now: Date;
+    counts: CuriusCounts;
+    exported: { key: string | null; error: string | null };
+  }
+): Promise<void> {
+  const nowIso = now.toISOString();
+  const fullAt = mode === "full" ? nowIso : null;
+  await sql`
+    UPDATE curius_sync_state
+    SET last_full_at = COALESCE(${fullAt}::timestamptz, last_full_at),
+        last_incremental_at = ${nowIso}::timestamptz,
+        last_export_at = CASE WHEN ${exported.key}::text IS NULL THEN last_export_at ELSE ${nowIso}::timestamptz END,
+        last_export_key = COALESCE(${exported.key}, last_export_key),
+        last_export_error = CASE
+          WHEN ${exported.key}::text IS NOT NULL THEN NULL
+          ELSE COALESCE(${exported.error}, last_export_error)
+        END,
+        last_counts = ${JSON.stringify(counts)}::jsonb
+    WHERE id = 1
+  `;
 }
 
 export async function shouldRunFullSync(
   sql: Sql = curiusSql()
 ): Promise<boolean> {
-  const [row] = (await sql`
-    SELECT last_full_at FROM curius_sync_state WHERE id = 1
-  `) as { last_full_at: Date | string | null }[];
-  const last = row?.last_full_at ? new Date(row.last_full_at).getTime() : 0;
-  if (!last) return true;
-  return Date.now() - last >= 7 * 24 * 60 * 60 * 1000;
+  const { lastFullAt } = await loadSyncState(sql);
+  if (!lastFullAt) return true;
+  return Date.now() - lastFullAt.getTime() >= CURIUS_FULL_SYNC_INTERVAL_MS;
 }
 
 export async function exportCuriusSnapshot(
@@ -264,7 +365,8 @@ export async function exportCuriusSnapshot(
 }
 
 async function exportCuriusLibraryToR2(
-  sql: Sql = curiusSql()
+  sql: Sql,
+  deadline: AbortSignal
 ): Promise<string> {
   const { getR2Client, r2Bucket } = await import("@/utils/r2");
   const body = await exportCuriusSnapshot(sql);
@@ -278,7 +380,8 @@ async function exportCuriusLibraryToR2(
       ContentType: "application/gzip",
       ContentEncoding: "gzip",
       CacheControl: "private, no-store",
-    })
+    }),
+    { abortSignal: deadline }
   );
   return key;
 }

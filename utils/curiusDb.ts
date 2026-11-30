@@ -1,5 +1,6 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { normalizeUrl } from "@/utils/curiusParse";
+import { assertCuriusSave } from "@/utils/curiusInvariants";
 import type { CuriusRecord, CuriusSave } from "@/utils/curiusSearch";
 
 const TIMEOUT_MS = 20_000;
@@ -65,13 +66,17 @@ export async function ensureCuriusTables(
     )
   `;
   await sql`
+    ALTER TABLE curius_sync_state
+    ADD COLUMN IF NOT EXISTS last_export_error text
+  `;
+  await sql`
     INSERT INTO curius_sync_state (id)
     VALUES (1)
     ON CONFLICT (id) DO NOTHING
   `;
 }
 
-type SaveRow = {
+export type SaveRow = {
   id: string;
   url: string;
   title: string;
@@ -86,11 +91,11 @@ function asIso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : String(value);
 }
 
-function recordFromRow(row: SaveRow): CuriusSave {
+export function recordFromRow(row: SaveRow): CuriusSave {
   const passages = Array.isArray(row.passages) ? row.passages : [];
   const notes = Array.isArray(row.notes) ? row.notes : [];
   const tags = Array.isArray(row.tags) ? row.tags : [];
-  return {
+  const save: CuriusSave = {
     id: String(row.id),
     url: row.url,
     title: row.title,
@@ -103,6 +108,9 @@ function recordFromRow(row: SaveRow): CuriusSave {
     passages,
     thoughts: [],
   };
+  // Paired with the same check in prepareSave, before the row was written.
+  assertCuriusSave(save);
+  return save;
 }
 
 export async function loadCuriusRecordsFromDb(
@@ -207,6 +215,41 @@ export async function loadThoughtsInRange(
 }
 
 export type HashRow = { hash: string; deleted: boolean };
+
+export type SyncState = {
+  lastFullAt: Date | null;
+  lastExportAt: Date | null;
+  lastExportError: string | null;
+};
+
+function asDate(value: Date | string | null | undefined): Date | null {
+  if (value === null || value === undefined) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(
+      `curius_sync_state holds an invalid date: ${String(value)}`
+    );
+  }
+  return date;
+}
+
+export async function loadSyncState(
+  sql: Sql = curiusSql()
+): Promise<SyncState> {
+  const [row] = (await sql`
+    SELECT last_full_at, last_export_at, last_export_error
+    FROM curius_sync_state WHERE id = 1
+  `) as {
+    last_full_at: Date | string | null;
+    last_export_at: Date | string | null;
+    last_export_error: string | null;
+  }[];
+  return {
+    lastFullAt: asDate(row?.last_full_at),
+    lastExportAt: asDate(row?.last_export_at),
+    lastExportError: row?.last_export_error ?? null,
+  };
+}
 
 export async function loadHashes(
   sql: Sql = curiusSql()

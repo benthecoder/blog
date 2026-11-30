@@ -3,8 +3,6 @@ import { linkHost } from "@/utils/tweets/link";
 import type { CuriusPassage, CuriusSave } from "@/utils/curiusSearch";
 
 export const CURIUS_HANDLE = "benedict-neo";
-export const CURIUS_PAGE_SIZE = 100;
-export const CURIUS_MAX_PAGES = 40;
 
 type CuriusTag = { name: string; slug: string };
 
@@ -39,12 +37,19 @@ function displayTitle(title: string): string {
     .toLowerCase();
 }
 
+// Found by the property tests: a tag named "é" or "🔥" used to slugify to "",
+// which breaks tag links. Keep letters in any script, and fall back to a
+// short hash when a name has no letters or digits at all.
 function slugify(name: string): string {
-  return name
+  const slug = name
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
     .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
+  if (slug) return slug;
+  return `tag-${createHash("sha256").update(name).digest("hex").slice(0, 8)}`;
 }
 
 export function normalizeUrl(url: string): string {
@@ -96,10 +101,12 @@ function collectPassages(bookmark: CuriusRawBookmark): CuriusPassage[] {
 }
 
 function bookmarkTags(bookmark: CuriusRawBookmark): CuriusTag[] {
-  return (bookmark.tags ?? []).map((tag) => ({
-    name: tag.name,
-    slug: tag.slug || slugify(tag.name),
-  }));
+  return (bookmark.tags ?? [])
+    .filter((tag) => tag.name.trim())
+    .map((tag) => ({
+      name: tag.name,
+      slug: tag.slug || slugify(tag.name),
+    }));
 }
 
 export function toRecord(bookmark: CuriusRawBookmark): CuriusSave {
