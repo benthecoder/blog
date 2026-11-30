@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
+    "lint:baseline": "OUTTRUE_BASELINE=off oxlint -f json . | outtrue-baseline lint/design-system-baseline.json",
     "lint:design": "tsx scripts/checkDesignTokens.ts",
     "typecheck:strict": "tsx scripts/checkStrictTypes.ts",
     "test": "vitest run",
