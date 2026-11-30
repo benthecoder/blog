@@ -124,7 +124,7 @@ export default function ArchiveClient({
             href="/tags"
             aria-label="browse tags"
             title="tags"
-            className="focus-ring inline-flex h-6 w-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center text-muted hover:text-accent transition-[color] duration-150"
+            className="focus-ring inline-flex size-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center text-muted hover:text-accent transition-[color] duration-150"
           >
             <svg
               aria-hidden="true"
@@ -133,7 +133,7 @@ export default function ArchiveClient({
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
-              className="h-3.5 w-3.5"
+              className="size-3.5"
             >
               <path d="M4 9h16M3 15h16M10 3 8 21M16 3l-2 18" />
             </svg>
@@ -141,7 +141,7 @@ export default function ArchiveClient({
           <button
             type="button"
             onClick={() => document.dispatchEvent(new Event("openSearch"))}
-            className="focus-ring inline-flex h-6 w-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center text-muted hover:text-accent transition-[color] duration-150"
+            className="focus-ring inline-flex size-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center text-muted hover:text-accent transition-[color] duration-150"
             aria-label="search"
           >
             <svg
@@ -151,7 +151,7 @@ export default function ArchiveClient({
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="w-3.5 h-3.5"
+              className="size-3.5"
             >
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.35-4.35" />

@@ -1,5 +1,4 @@
 import fs from "fs";
-import os from "os";
 import path from "path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
@@ -48,6 +47,5 @@ describe("wiki templates", () => {
       "Connections",
     ])
       expect(text).toContain(`## ${heading}\n`);
-    void os;
   });
 });

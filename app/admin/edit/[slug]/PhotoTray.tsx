@@ -256,7 +256,7 @@ export function PhotoTray({
                   src={photoFileUrl(photo.id, "thumb")}
                   alt=""
                   draggable={false}
-                  className="h-full w-full object-cover"
+                  className="size-full object-cover"
                 />
               </button>
               {isUsed(photo) && (

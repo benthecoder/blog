@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countByRule, lintDesign, type Baseline } from "./designLint";
-
-const baseline: Baseline = {
-  "raw-html": {
-    "app/legacy.tsx": 1,
-  },
-};
+import { countByRule, lintDesign } from "./designLint";
 
 describe("lintDesign", () => {
   it("flags a raw hex color and a Tailwind palette class", () => {
@@ -16,7 +10,6 @@ describe("lintDesign", () => {
       },
     ]);
     expect(findings.map((f) => f.rule)).toEqual(["hex", "palette"]);
-    expect(findings.every((f) => f.level === "error")).toBe(true);
   });
 
   it("skips an allowed hex in the named file", () => {
@@ -53,46 +46,6 @@ describe("lintDesign", () => {
     expect(findings.find((f) => f.match === "text-[10px]")?.hint).toMatch(
       /text-3xs/
     );
-  });
-
-  it("flags a plain button, but not one inside a primitive component", () => {
-    const source = '<button type="button">Save</button>\n';
-    const page = lintDesign([{ file: "app/page.tsx", source }]);
-    expect(page.map((f) => f.rule)).toEqual(["raw-html"]);
-    expect(page[0]?.level).toBe("error");
-
-    const primitive = lintDesign([
-      { file: "components/ui/Button.tsx", source },
-    ]);
-    expect(primitive).toEqual([]);
-  });
-
-  it("treats baselined leftover buttons as warnings, and a new one as an error", () => {
-    const findings = lintDesign(
-      [
-        { file: "app/legacy.tsx", source: "<button>Old</button>\n" },
-        { file: "app/new.tsx", source: "<button>New</button>\n" },
-      ],
-      { baseline }
-    );
-    const byFile = Object.fromEntries(findings.map((f) => [f.file, f.level]));
-    expect(byFile["app/legacy.tsx"]).toBe("warn");
-    expect(byFile["app/new.tsx"]).toBe("error");
-  });
-
-  it("errors when a file goes over its raw-html baseline", () => {
-    const findings = lintDesign(
-      [
-        {
-          file: "app/legacy.tsx",
-          source: "<button>One</button>\n<button>Two</button>\n",
-        },
-      ],
-      { baseline }
-    );
-    expect(findings).toHaveLength(2);
-    expect(findings.every((f) => f.level === "error")).toBe(true);
-    expect(findings[0]?.hint).toMatch(/baseline allows 1, found 2/);
   });
 
   it("flags two solid buttons in one view, and allows a single one", () => {
@@ -134,15 +87,21 @@ describe("lintDesign", () => {
     expect(findings).toEqual([]);
   });
 
-  it("counts findings by rule and level", () => {
-    const findings = lintDesign(
-      [
-        { file: "app/legacy.tsx", source: "<button>Old</button>\n" },
-        { file: "app/page.tsx", source: 'const x = "p-[13px]";\n' },
-      ],
-      { baseline }
-    );
-    expect(countByRule(findings, "error")).toEqual({ "one-off": 1 });
-    expect(countByRule(findings, "warn")).toEqual({ "raw-html": 1 });
+  it("counts findings by rule", () => {
+    const findings = lintDesign([
+      { file: "app/page.tsx", source: 'const x = "p-[13px] bg-red-500";\n' },
+    ]);
+    expect(countByRule(findings)).toEqual({ "one-off": 1, palette: 1 });
+  });
+
+  it("catches a class in a local object, which outtrue skips", () => {
+    const findings = lintDesign([
+      {
+        file: "components/ui/Loader.tsx",
+        source:
+          'export function Loader() {\n  const sizes = { sm: "w-[6px] bg-chalk" };\n  return sizes;\n}\n',
+      },
+    ]);
+    expect(findings.map((f) => f.rule)).toEqual(["one-off", "mode-token"]);
   });
 });

@@ -396,7 +396,7 @@ export function usePostDraft({
       }
       return saveMarkdown(toSave, auto);
     },
-    [markdown, loading, templateLoading, saveMarkdown]
+    [markdown, loading, templateLoading, saveMarkdown, setMarkdown]
   );
 
   // Publish/unpublish rewrite image URLs in the file; mirror that in the
