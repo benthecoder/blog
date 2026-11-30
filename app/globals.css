@@ -1898,7 +1898,6 @@ button.curius-week-mark[aria-expanded="true"] {
 }
 
 .curius-sunday-week,
-.curius-sunday-empty,
 .curius-sunday-copy {
   margin: 0.35rem 0 0;
   color: var(--color-muted);
@@ -1918,8 +1917,7 @@ button.curius-week-mark[aria-expanded="true"] {
   max-width: 36rem;
 }
 
-.curius-sunday-take,
-.curius-sunday-loose {
+.curius-sunday-take {
   margin: 0.55rem 0 0;
   max-width: 36rem;
   color: var(--color-ink);
@@ -1931,20 +1929,9 @@ button.curius-week-mark[aria-expanded="true"] {
   background-image: none;
 }
 
-.dark .curius-sunday-take,
-.dark .curius-sunday-loose {
+.dark .curius-sunday-take {
   color: var(--color-chalk);
 }
-
-.curius-sunday-notes {
-  margin: 2rem 0 0;
-  max-width: 36rem;
-}
-
-.curius-sunday-notes .curius-sunday-loose + .curius-sunday-loose {
-  margin-top: 1.1rem;
-}
-
 .curius-sunday-copy {
   margin-top: 2rem;
 }

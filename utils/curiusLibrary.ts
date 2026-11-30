@@ -96,7 +96,6 @@ export type SundayDraft = {
   label: string;
   issue: number;
   links: SundayDraftBody["links"];
-  notes: SundayDraftBody["notes"];
   markdown: string;
 };
 
@@ -113,7 +112,6 @@ export async function loadSundayDraft(
     label: weekLabel(weekId),
     issue: nextIssueNumber(),
     links: assembled.links,
-    notes: assembled.notes,
     markdown: sundayDraftMarkdown(assembled),
   };
 }

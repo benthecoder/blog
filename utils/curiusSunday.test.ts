@@ -18,7 +18,6 @@ describe("sunday draft assembly", () => {
         thoughts: ["- verification is the new bottleneck."],
       },
     ]);
-    expect(draft.notes).toEqual([]);
     const markdown = sundayDraftMarkdown(draft);
     expect(markdown).toBe(
       "- [migrating our messages api to rust](https://anthropic.com/research/migrating-api-to-rust)\n  - verification is the new bottleneck.\n"
@@ -46,7 +45,7 @@ describe("sunday draft assembly", () => {
     expect(draft.links[0]?.thoughts).toEqual(["first look", "still thinking"]);
   });
 
-  it("keeps unlinked thoughts as a later section, unchanged", () => {
+  it("drops thoughts that have no link and no url in the body", () => {
     const draft = assembleSundayDraft([
       {
         content: "a loose thought\nwith a line break",
@@ -60,15 +59,37 @@ describe("sunday draft assembly", () => {
       },
     ]);
     expect(draft.links).toHaveLength(1);
-    expect(draft.notes).toEqual(["a loose thought\nwith a line break"]);
+    expect(draft).not.toHaveProperty("notes");
     expect(sundayDraftMarkdown(draft)).toBe(
-      "- [an essay](https://example.com/essay)\n  worth coming back to\n\na loose thought\nwith a line break\n"
+      "- [an essay](https://example.com/essay)\n  worth coming back to\n"
     );
+    expect(sundayDraftMarkdown(draft)).not.toContain("a loose thought");
   });
 
-  it("does not invent links or an introduction when there are no thoughts", () => {
-    const draft = assembleSundayDraft([]);
-    expect(draft).toEqual({ links: [], notes: [] });
+  it("treats a url in the body as a link when the link field is empty", () => {
+    const draft = assembleSundayDraft([
+      {
+        content: "still chewing on this\nhttps://example.com/essay",
+        createdAt: "2026-11-24T12:00:00.000Z",
+      },
+    ]);
+    expect(draft.links).toEqual([
+      {
+        url: "https://example.com/essay",
+        title: "https://example.com/essay",
+        thoughts: ["still chewing on this\nhttps://example.com/essay"],
+      },
+    ]);
+  });
+
+  it("does not invent links or an introduction when there are no linked thoughts", () => {
+    const draft = assembleSundayDraft([
+      {
+        content: "just a thought",
+        createdAt: "2026-11-24T12:00:00.000Z",
+      },
+    ]);
+    expect(draft).toEqual({ links: [] });
     expect(sundayDraftMarkdown(draft)).toBe("");
   });
 

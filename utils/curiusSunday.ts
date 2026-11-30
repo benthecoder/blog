@@ -1,4 +1,6 @@
 import { normalizeUrl } from "@/utils/curiusParse";
+import { markdownLinks } from "@/utils/thoughtMarkdown";
+import { parsePublicUrl } from "@/utils/tweets/link";
 
 export type SundayThought = {
   content: string;
@@ -15,16 +17,16 @@ type SundayLinkItem = {
 
 export type SundayDraftBody = {
   links: SundayLinkItem[];
-  notes: string[];
 };
 
-function hasLink(
-  thought: SundayThought
-): thought is SundayThought & { link: string } {
-  return Boolean(thought.link && thought.link.trim());
+/** A stored link, or the first public URL in the thought itself. */
+function thoughtLinkUrl(thought: SundayThought): string | null {
+  const fromField = thought.link?.trim();
+  if (fromField) return parsePublicUrl(fromField) ?? fromField;
+  return markdownLinks(thought.content)[0]?.href ?? null;
 }
 
-/** Assemble a Sunday links draft from his tweet posts only. */
+/** Assemble a Sunday links draft from tweet posts that have a link. */
 export function assembleSundayDraft(
   thoughts: SundayThought[]
 ): SundayDraftBody {
@@ -33,14 +35,10 @@ export function assembleSundayDraft(
   );
   const links: SundayLinkItem[] = [];
   const byUrl = new Map<string, SundayLinkItem>();
-  const notes: string[] = [];
 
   for (const thought of chronological) {
-    if (!hasLink(thought)) {
-      notes.push(thought.content);
-      continue;
-    }
-    const url = thought.link.trim();
+    const url = thoughtLinkUrl(thought);
+    if (!url) continue;
     const key = normalizeUrl(url);
     const existing = key ? byUrl.get(key) : undefined;
     if (existing) {
@@ -56,7 +54,7 @@ export function assembleSundayDraft(
     links.push(item);
   }
 
-  return { links, notes };
+  return { links };
 }
 
 /** Markdown in the shape of his published sunday links posts, thoughts only. */
@@ -69,7 +67,6 @@ export function sundayDraftMarkdown(draft: SundayDraftBody): string {
     }
     parts.push(lines.join("\n"));
   }
-  const notes = draft.notes.join("\n\n");
-  const body = [...parts, notes].filter(Boolean).join("\n\n");
+  const body = parts.join("\n\n");
   return body ? body + "\n" : "";
 }
