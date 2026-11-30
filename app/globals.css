@@ -1667,3 +1667,668 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
     background-color: var(--color-night-raised);
   }
 }
+
+/* /curius reading list -------------------------------------------------- */
+/* Same measure as post prose, so the highlight rail can hang in the margin. */
+.curius-week {
+  max-width: 65ch;
+  margin-inline: auto;
+}
+
+.curius-week-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+  margin: 2.15rem 0 0.85rem;
+  font-size: 0.9375rem;
+  font-weight: inherit;
+  color: var(--color-muted);
+}
+
+.curius-week-section:first-child .curius-week-heading {
+  margin-top: 0;
+}
+
+.curius-week-item {
+  scroll-margin-top: 5.5rem;
+}
+
+.curius-week-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.curius-week-line {
+  margin: 0;
+}
+
+.curius-find-title {
+  display: inline;
+  width: auto;
+  max-width: 100%;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  margin: 0;
+  padding: 0 0 0.05rem !important;
+  border: 0 !important;
+  border-radius: 0;
+  background-color: transparent !important;
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
+  text-decoration: none;
+  background-image: var(--link-underline, url("../public/underline.svg"));
+  background-size: 100% 4px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  line-height: 1.4;
+  cursor: pointer;
+  transform: none !important;
+  justify-content: flex-start;
+}
+
+.curius-find-title:hover {
+  color: var(--color-ink-strong);
+}
+
+.dark .curius-find-title {
+  color: var(--color-chalk);
+  background-image: var(--link-underline-dark, url("../public/underline.svg"));
+}
+
+.dark .curius-find-title:hover {
+  color: var(--color-chalk-strong);
+}
+
+.curius-find-meta {
+  margin: 0.2rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.65rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.curius-find-host {
+  color: var(--color-muted);
+  text-decoration: none;
+  background-image: none;
+}
+
+button.curius-week-mark {
+  display: inline !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  letter-spacing: inherit !important;
+  color: inherit !important;
+  text-align: left !important;
+  text-decoration: none !important;
+  vertical-align: baseline !important;
+  transform: none !important;
+  gap: 0 !important;
+}
+
+button.curius-week-mark:hover,
+button.curius-week-mark[aria-expanded="true"] {
+  color: inherit !important;
+}
+
+.curius-week-thought {
+  margin: 0.4rem 0 0;
+  max-width: 36rem;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.curius-find-note,
+.curius-find-highlight,
+.curius-find-comment,
+.curius-sunday-take {
+  text-decoration: none;
+  background-image: none;
+  font-weight: inherit;
+}
+
+.curius-find-note,
+.curius-find-highlight,
+.curius-find-comment {
+  margin: 0.85rem 0 0;
+  font-size: 0.9375rem;
+  font-style: normal;
+  font-weight: inherit;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+.dark .curius-find-note,
+.dark .curius-find-highlight,
+.dark .curius-find-comment {
+  color: var(--color-chalk);
+}
+
+.curius-find-highlight {
+  padding: 0 0 0 0.8rem;
+  border-left: 1px solid color-mix(in oklab, var(--color-line) 85%, transparent);
+}
+
+.curius-find-passage + .curius-find-passage .curius-find-highlight {
+  margin-top: 0.9rem;
+}
+
+.curius-find-note {
+  color: var(--color-muted);
+}
+
+.curius-find-comment {
+  margin-top: 0.4rem;
+  padding-left: 0.8rem;
+  color: var(--color-muted);
+}
+
+.dark .curius-find-comment,
+.dark .curius-find-note {
+  color: var(--color-chalk);
+  opacity: 0.8;
+}
+
+.curius-week-sentinel {
+  height: 1px;
+  margin: 2rem 0 0;
+}
+
+.curius-note--rail {
+  position: fixed;
+  width: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 40;
+  padding-right: 0.75rem;
+  box-sizing: border-box;
+  color: var(--color-ink-muted);
+  font-size: 0.8em;
+  line-height: 1.55;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .curius-note--rail {
+    animation: curius-note-rail-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .curius-note--rail[data-closing="true"] {
+    animation: curius-note-rail-out 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@keyframes curius-note-rail-in {
+  from {
+    opacity: 0;
+    transform: translateX(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes curius-note-rail-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(0.4rem);
+  }
+}
+
+.dark .curius-note--rail {
+  color: var(--color-chalk-muted);
+}
+
+.curius-note-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  cursor: pointer;
+}
+
+.dark .curius-note-scrim {
+  background: color-mix(in oklab, var(--color-night) 40%, transparent);
+}
+
+.curius-note--sheet {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(22rem, 88vw);
+  z-index: 41;
+  overflow-y: auto;
+  padding: 1.1rem 1.15rem 2rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  box-shadow: -16px 0 32px color-mix(in oklab, var(--color-ink) 8%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-quiet) transparent;
+}
+
+.dark .curius-note--sheet {
+  color: var(--color-chalk);
+  box-shadow: -16px 0 32px color-mix(in oklab, black 30%, transparent);
+}
+
+.curius-note-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 1rem;
+}
+
+button.curius-note-close {
+  display: inline !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  color: var(--color-muted) !important;
+  font: inherit !important;
+  font-size: 0.8125rem !important;
+  line-height: 1.4 !important;
+  transform: none !important;
+}
+
+button.curius-note-close:hover {
+  color: var(--color-ink) !important;
+}
+
+.dark button.curius-note-close:hover {
+  color: var(--color-chalk) !important;
+}
+
+.curius-note .curius-find-highlight,
+.curius-note .curius-find-note,
+.curius-note .curius-find-comment {
+  font-size: inherit;
+}
+
+.curius-note .curius-find-note:first-child,
+.curius-note .curius-find-passage:first-child .curius-find-highlight {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .curius-note--sheet {
+    animation: curius-note-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .curius-note--sheet[data-closing="true"] {
+    animation: curius-note-out 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .curius-note-scrim {
+    animation: curius-note-scrim-in 200ms ease both;
+  }
+
+  .curius-note-scrim[data-closing="true"] {
+    animation: curius-note-scrim-out 200ms ease both;
+  }
+}
+
+@keyframes curius-note-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes curius-note-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes curius-note-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes curius-note-scrim-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.curius-sunday-back {
+  margin: 0 0 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.curius-sunday-back a {
+  color: inherit;
+  text-decoration: none;
+  background-image: var(--link-underline, url("../public/underline.svg"));
+  background-size: 100% 4px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+
+.dark .curius-sunday-back a {
+  background-image: var(--link-underline-dark, url("../public/underline.svg"));
+}
+
+.curius-sunday-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: var(--color-ink);
+}
+
+.dark .curius-sunday-title {
+  color: var(--color-chalk);
+}
+
+.curius-sunday-week {
+  margin: 0.35rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.curius-sunday-list {
+  list-style: none;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.curius-sunday-item {
+  max-width: 36rem;
+}
+
+.curius-sunday-take {
+  margin: 0.65rem 0 0;
+  max-width: 36rem;
+  color: var(--color-ink);
+  font-style: normal;
+  font-weight: inherit;
+  font-size: inherit;
+  line-height: 1.5;
+  text-decoration: none;
+  background-image: none;
+}
+
+.curius-sunday-take.thought-md ul,
+.curius-sunday-take.thought-md ol {
+  margin: 0;
+}
+
+.dark .curius-sunday-take {
+  color: var(--color-chalk);
+}
+
+.curius-sunday-copy {
+  margin-top: 1rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.curius-sunday-copy-btn {
+  display: inline;
+  margin: 0;
+  padding: 0 !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  background-image: none !important;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  transform: none !important;
+  text-decoration: none;
+}
+
+.curius-sunday-copy-btn:hover,
+.curius-sunday-copy-btn:focus-visible {
+  color: var(--color-ink);
+  background-image: none !important;
+}
+
+.dark .curius-sunday-copy-btn:hover,
+.dark .curius-sunday-copy-btn:focus-visible {
+  color: var(--color-chalk);
+}
+
+.thought-compose-field {
+  position: relative;
+}
+
+.thought-citation-line {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.thought-citation-drop {
+  display: inline;
+  margin-left: 0.7rem;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0;
+  cursor: pointer;
+  transform: none !important;
+}
+
+.thought-citation-drop:hover {
+  color: var(--color-ink);
+}
+
+.thought-quote-offer {
+  display: block;
+  width: 100%;
+  margin: 0.55rem 0 0;
+  max-width: 36rem;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  font: inherit;
+  text-align: left;
+  justify-content: flex-start;
+  height: auto;
+  cursor: pointer;
+  transform: none !important;
+}
+
+.thought-quote-text {
+  font-style: italic;
+  font-size: 0.975rem;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+
+.thought-quote-action {
+  margin-left: 0.55rem;
+  font-size: 0.8125rem;
+  font-style: normal;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.thought-quote-offer:hover .thought-quote-text {
+  color: var(--color-ink-strong);
+}
+
+.thought-link-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.thought-link-pick {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: var(--color-ink-muted);
+}
+
+.thought-link-pick:hover {
+  color: var(--color-ink);
+}
+
+.dark .thought-link-pick:hover {
+  color: var(--color-chalk);
+}
+
+.thought-link-field {
+  position: relative;
+}
+
+.thought-picker-query {
+  width: 100%;
+  margin: 0 0 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85em;
+}
+
+.thought-picker-query::placeholder {
+  color: var(--color-muted);
+  opacity: 0.85;
+}
+
+.thought-picker-query:focus,
+.thought-picker-query:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-color: var(--color-ink-muted);
+}
+
+.thought-compose-field .thought-mention {
+  margin-top: -1.6rem;
+}
+
+.thought-link-field .thought-mention {
+  margin-top: 0.4rem;
+}
+
+.thought-mention {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.25rem 0 0.4rem;
+  background: var(--color-paper);
+  border-top: 1px solid color-mix(in oklab, var(--color-line) 45%, transparent);
+}
+
+.dark .thought-mention {
+  background: var(--color-night);
+}
+
+.thought-mention-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  align-items: flex-start;
+  flex-direction: column;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--color-muted);
+  cursor: pointer;
+  padding: 0.4rem 0.1rem !important;
+  min-height: 2.75rem;
+  line-height: 1.3;
+  font: inherit;
+  transform: none !important;
+}
+
+.thought-mention-row[data-active="true"],
+.thought-mention-row:hover {
+  color: var(--color-ink-strong);
+}
+
+.thought-mention-title {
+  display: block;
+}
+
+.thought-mention-host {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.thought-mention-row[data-active="true"] .thought-mention-host,
+.thought-mention-row:hover .thought-mention-host {
+  color: var(--color-ink);
+}

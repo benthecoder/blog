@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { pageMetadata } from "@/utils/pageMetadata";
 
-// The page is a client component, so its title lives here.
+// Title lives here so the search-params page can stay uncached-friendly.
 export const metadata: Metadata = pageMetadata({
   title: "curius",
   path: "/curius",

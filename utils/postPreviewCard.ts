@@ -16,7 +16,7 @@ export type PreviewLayout = "rail" | "float";
 export type PreviewPlacement = "top" | "bottom" | "right";
 
 /** Matches the sidenote column at xl. */
-const PREVIEW_RAIL_WIDTH_PX = 240;
+export const PREVIEW_RAIL_WIDTH_PX = 240;
 const PREVIEW_RAIL_GAP_PX = 8;
 
 export function canPlacePreviewRail({

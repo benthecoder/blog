@@ -1,80 +1,43 @@
-"use client";
-import useSWR from "swr";
+import {
+  loadCuriusReadingWeeks,
+  loadCuriusSave,
+  sliceReadingWeeks,
+} from "@/utils/curiusLibrary";
+import CuriusList from "@/components/curius/CuriusList";
 
-interface CuriusLink {
-  id: string;
-  title: string;
-  link: string;
-  createdDate: string;
-}
-
-const fetcher = async (url: string) => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("Failed to fetch bookmarks");
-  return response.json();
-};
-
-function formatTime(dateString: string): string {
-  const diffInSeconds = Math.floor(
-    (Date.now() - new Date(dateString).getTime()) / 1000
-  );
-  const days = Math.floor(diffInSeconds / (3600 * 24));
-  const hours = Math.floor((diffInSeconds % (3600 * 24)) / 3600);
-  const minutes = Math.floor((diffInSeconds % 3600) / 60);
-
-  if (days > 0) return `${days}d`;
-  if (hours > 0) return `${hours}h`;
-  if (minutes > 0) return `${minutes}m`;
-  return "now";
-}
-
-export default function CuriusPage() {
-  const { data, isLoading, error } = useSWR<{ data: { links: CuriusLink[] } }>(
-    "/api/curius",
-    fetcher
-  );
-
-  const links = data?.data?.links ?? [];
+export default async function CuriusPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ open?: string }>;
+}) {
+  const params = await searchParams;
+  const openId = (params.open ?? "").trim();
+  let weeks: Awaited<ReturnType<typeof loadCuriusReadingWeeks>> = [];
+  let hasMore = false;
+  let initialSave = null;
+  let failed = false;
+  try {
+    const all = await loadCuriusReadingWeeks();
+    const slice = sliceReadingWeeks(all, { includeId: openId || undefined });
+    weeks = slice.weeks;
+    hasMore = slice.hasMore;
+    if (openId) initialSave = await loadCuriusSave(openId);
+  } catch {
+    failed = true;
+  }
 
   return (
     <div>
       <h1 className="sr-only">curius</h1>
-      {isLoading ? (
-        <p className="text-muted">discombobulating...</p>
-      ) : error ? (
+      {failed ? (
         <p className="text-muted">couldn&apos;t load links</p>
       ) : (
-        <>
-          <p className="mb-5">
-            stay{" "}
-            <a
-              href="https://curius.app/benedict-neo"
-              className="text-accent hover:text-ink-soft dark:hover:text-chalk-muted transition-colors"
-            >
-              curius
-            </a>
-          </p>
-          <ol className="space-y-1 list-none">
-            {links.map((link, index) => (
-              <li key={link.id} className="flex items-baseline gap-2">
-                <span className="text-accent text-sm tabular-nums min-w-[2ch]">
-                  {index + 1}.
-                </span>
-                <a
-                  href={link.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-accent hover:text-ink-soft dark:hover:text-chalk-muted transition-colors"
-                >
-                  {link.title.toLowerCase()}
-                </a>
-                <span className="text-muted text-sm whitespace-nowrap">
-                  {formatTime(link.createdDate)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </>
+        <CuriusList
+          initialWeeks={weeks}
+          hasMore={hasMore}
+          initialOpenId={openId}
+          initialSave={initialSave}
+        />
       )}
     </div>
   );
