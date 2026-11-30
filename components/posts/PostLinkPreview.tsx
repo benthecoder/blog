@@ -164,10 +164,9 @@ export function PostPreviewHost() {
   }, [pathname]);
 
   useEffect(() => {
-    if (snapshot.kind === "visible" && snapshot.status === "initial") {
-      const frame = requestAnimationFrame(() => markPostPreviewOpen());
-      return () => cancelAnimationFrame(frame);
-    }
+    if (snapshot.kind !== "visible" || snapshot.status !== "initial") return;
+    const frame = requestAnimationFrame(() => markPostPreviewOpen());
+    return () => cancelAnimationFrame(frame);
   }, [snapshot]);
 
   useLayoutEffect(() => {

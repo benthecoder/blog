@@ -32,7 +32,8 @@
     "photos:build": "sh scripts/photokit/build.sh",
     "photos:sync": "tsx scripts/syncPhotoCollections.ts",
     "check:unused": "knip",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:strict": "tsx scripts/checkStrictTypes.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1162.0",

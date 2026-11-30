@@ -689,10 +689,9 @@ export function usePostDraft({
       }
     };
 
-    if (hasUnsavedChanges) {
-      document.addEventListener("click", handleClick, true);
-      return () => document.removeEventListener("click", handleClick, true);
-    }
+    if (!hasUnsavedChanges) return;
+    document.addEventListener("click", handleClick, true);
+    return () => document.removeEventListener("click", handleClick, true);
     // confirmAction is a page-level helper, not a re-subscription trigger
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasUnsavedChanges]);

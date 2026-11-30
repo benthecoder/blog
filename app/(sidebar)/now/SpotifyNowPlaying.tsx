@@ -29,10 +29,9 @@ export default function SpotifyNowPlaying() {
   );
 
   useEffect(() => {
-    if (recentlyPlayed) {
-      const timer = setTimeout(() => setIsVisible(true), 100);
-      return () => clearTimeout(timer);
-    }
+    if (!recentlyPlayed) return;
+    const timer = setTimeout(() => setIsVisible(true), 100);
+    return () => clearTimeout(timer);
   }, [recentlyPlayed]);
 
   if (isLoading) {
