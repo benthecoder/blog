@@ -1,4 +1,3 @@
-import { neon } from "@neondatabase/serverless";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
@@ -8,8 +7,11 @@ import { clientIp, hashViewer } from "@/utils/clientIp";
 import { thoughtInputSchema } from "@/utils/tweets/input";
 
 import { parsePublicUrl } from "@/utils/tweets/link";
+import { connectDatabase, DATABASE_TIMEOUT_MS } from "@/utils/db";
 
 const URL_RE = /https?:\/\/[^\s]+/;
+// RETURNING * must hand back the row it inserted; anything else is a bug.
+const createdTweetSchema = z.object({ id: z.number().int().positive() });
 
 export async function POST(request: Request) {
   if (process.env.NODE_ENV === "production") {
@@ -87,12 +89,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const sql = neon(process.env.POSTGRES_URL!, {
-      fetchOptions: { signal: AbortSignal.timeout(10_000) },
-    });
+    const sql = connectDatabase({ timeoutMs: DATABASE_TIMEOUT_MS });
     const result =
       await sql`INSERT INTO tweets(content, link, link_title, created_at) VALUES(${content}, ${link}, ${title}, NOW()) RETURNING *`;
-    const created = result[0] as { id: number };
+    const created = createdTweetSchema.parse(result[0]);
     revalidatePath("/thoughts");
     revalidatePath(`/thoughts/${created.id}`);
     return new Response(JSON.stringify({ error: null, tweet: result[0] }), {
@@ -123,9 +123,7 @@ export async function DELETE(request: Request) {
   const { id } = body.data;
 
   try {
-    const sql = neon(process.env.POSTGRES_URL!, {
-      fetchOptions: { signal: AbortSignal.timeout(10_000) },
-    });
+    const sql = connectDatabase({ timeoutMs: DATABASE_TIMEOUT_MS });
     await sql`DELETE FROM tweets WHERE id = ${id}`;
     revalidatePath("/thoughts");
     revalidatePath(`/thoughts/${id}`);

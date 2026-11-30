@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { neon } from "@neondatabase/serverless";
 import { NextResponse } from "next/server";
 import { getSearchEmbedding } from "@/utils/searchEmbedding";
 import { formatEmbeddingForPostgres } from "@/utils/chunking/embeddingUtils";
@@ -15,8 +14,10 @@ import {
 } from "@/config/constants";
 import { checkRateLimit } from "@/utils/rateLimit";
 import { clientIp, hashViewer } from "@/utils/clientIp";
+import { connectDatabase } from "@/utils/db";
 
-const sql = neon(process.env.POSTGRES_URL!);
+// Each query passes its own deadline (queryOptions below), so the client has none.
+const database = () => connectDatabase({ timeoutMs: null });
 
 type ScoreType = "keyword" | "hybrid" | "semantic";
 
@@ -134,6 +135,7 @@ export async function POST(request: Request) {
   const { query, searchType, tags, chunkType } = parsed.data;
   // JSON transport avoids depending on the driver's PostgreSQL array encoding.
   const tagsJson = JSON.stringify(tags);
+  const sql = database();
   // The database deadline starts before embedding and is shared by fallback reads.
   const queryOptions = {
     fetchOptions: {

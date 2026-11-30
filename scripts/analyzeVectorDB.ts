@@ -1,8 +1,8 @@
 import * as dotenv from "dotenv";
 dotenv.config();
 
-import { neon } from "@neondatabase/serverless";
-const sql = neon(process.env.POSTGRES_URL!);
+import { connectDatabase } from "@/utils/db";
+const sql = connectDatabase({ timeoutMs: null });
 import * as fs from "fs";
 import * as path from "path";
 

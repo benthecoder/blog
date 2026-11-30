@@ -9,8 +9,10 @@ if (!process.env.POSTGRES_URL) {
 
 // Now import modules that depend on environment variables
 import { processAllPosts, processPost } from "@/utils/chunking/processPosts";
-import { Client, neon } from "@neondatabase/serverless";
-const sql = neon(process.env.POSTGRES_URL!);
+import { Client } from "@neondatabase/serverless";
+import { connectDatabase } from "@/utils/db";
+import { requireEnv } from "@/utils/env";
+const sql = connectDatabase({ timeoutMs: null });
 import chalk from "chalk";
 import ora from "ora";
 
@@ -103,7 +105,7 @@ async function main() {
   }
 
   await setupTable();
-  const database = new Client({ connectionString: process.env.POSTGRES_URL });
+  const database = new Client({ connectionString: requireEnv("POSTGRES_URL") });
   try {
     await database.connect();
     await replaceEmbeddings(

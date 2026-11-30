@@ -22,8 +22,12 @@ beforeEach(() => {
       : response({ items: [item] })
   );
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubEnv("SPOTIFY_CLIENT_ID", "id");
+  vi.stubEnv("SPOTIFY_CLIENT_SECRET", "secret");
+  vi.stubEnv("SPOTIFY_REFRESH_TOKEN", "refresh");
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -183,4 +187,14 @@ describe("Spotify caching", () => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
     }
   );
+});
+
+describe("Spotify credentials", () => {
+  it("names a missing secret instead of sending undefined to Spotify", async () => {
+    vi.resetModules();
+    vi.stubEnv("SPOTIFY_REFRESH_TOKEN", "");
+    const { getRecentlyPlayed } = await import("./spotify");
+    await expect(getRecentlyPlayed()).rejects.toThrow(/SPOTIFY_REFRESH_TOKEN/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

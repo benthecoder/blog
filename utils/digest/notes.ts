@@ -1,8 +1,8 @@
-import { neon } from "@neondatabase/serverless";
 import { getPostContent } from "@/utils/content/posts";
 import { parseRows, tweetRowSchema } from "@/utils/thoughts";
 import { matchesFormat } from "@/utils/content/formats";
 import type { PostMetadata } from "@/types/post";
+import { connectDatabase } from "@/utils/db";
 
 const byDate = (a: PostMetadata, b: PostMetadata) =>
   new Date(a.date).getTime() - new Date(b.date).getTime();
@@ -68,7 +68,8 @@ export async function thoughts(
   since: Date,
   until: Date
 ): Promise<{ at: Date; text: string }[]> {
-  const sql = neon(process.env.POSTGRES_URL!);
+  // Local digest script: no request to protect, so no deadline.
+  const sql = connectDatabase({ timeoutMs: null });
   const rows = parseRows(
     tweetRowSchema.pick({ content: true, created_at: true }),
     await sql`

@@ -16,7 +16,7 @@ import { execFileSync } from "child_process";
 import { pipeline } from "stream/promises";
 import type { Readable } from "stream";
 import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
-import { neon } from "@neondatabase/serverless";
+import { connectDatabase } from "../../utils/db";
 import { getR2Client, r2Bucket } from "../../utils/r2";
 
 const DEFAULT_DEST = "/Volumes/chonky/bneo-blog-backup";
@@ -158,7 +158,7 @@ function rsyncDir(src: string, dest: string, prev: string | null) {
 }
 
 async function exportThoughts(file: string) {
-  const sql = neon(process.env.POSTGRES_URL!);
+  const sql = connectDatabase({ timeoutMs: null });
   const rows = await sql`SELECT * FROM tweets ORDER BY id`;
   const [{ count }] = await sql`SELECT count(*)::int AS count FROM tweets`;
   fs.writeFileSync(file, JSON.stringify(rows, null, 2));

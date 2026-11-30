@@ -1,7 +1,7 @@
-import { neon } from "@neondatabase/serverless";
 import { z } from "zod";
 import AdminNavigation from "@/components/admin/AdminNavigation";
 import { parseRows } from "@/utils/thoughts";
+import { connectDatabase, DATABASE_TIMEOUT_MS } from "@/utils/db";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +19,7 @@ const when = new Intl.DateTimeFormat("en-US", {
 });
 
 export default async function MessagesPage() {
-  const sql = neon(process.env.POSTGRES_URL!, {
-    fetchOptions: { signal: AbortSignal.timeout(10_000) },
-  });
+  const sql = connectDatabase({ timeoutMs: DATABASE_TIMEOUT_MS });
   const rows = await sql`
     SELECT id, body, sender, created_at FROM messages
     ORDER BY created_at DESC LIMIT 500
