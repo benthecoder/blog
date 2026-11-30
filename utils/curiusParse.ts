@@ -9,15 +9,16 @@ type CuriusTag = { name: string; slug: string };
 export type CuriusRawBookmark = {
   id: string | number;
   createdAt: string;
-  note?: string | null;
-  notes?: { text?: string | null }[] | null;
+  note?: string | null | undefined;
+  notes?: { text?: string | null | undefined }[] | null | undefined;
   highlights?:
     | {
-        text?: string | null;
-        comments?: { text?: string | null }[] | null;
+        text?: string | null | undefined;
+        comments?: { text?: string | null | undefined }[] | null | undefined;
       }[]
-    | null;
-  tags?: { name: string; slug?: string }[] | null;
+    | null
+    | undefined;
+  tags?: { name: string; slug?: string | undefined }[] | null | undefined;
   link: { url: string; title: string };
 };
 

@@ -10,11 +10,12 @@
  * A full sync refuses to soft-delete more than max(25, 1%) of live saves.
  * Pass --allow-mass-delete only after checking Curius really lost them.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { curiusSql, ensureCuriusTables } from "@/utils/curiusDb";
 import { CURIUS_CLI_DEADLINE_MS } from "@/utils/curiusInvariants";
 import { exportCuriusSnapshot, syncCuriusLibrary } from "@/utils/curiusSync";
+import { loadEnvFiles } from "./lib/env";
 
 function hasFlag(name: string): boolean {
   return process.argv.includes(name);
@@ -26,26 +27,9 @@ function option(name: string): string | undefined {
   return process.argv[index + 1];
 }
 
-function loadLocalEnv() {
-  if (process.env.POSTGRES_URL) return;
-  const files = [".env.local", ".env"];
-  for (const file of files) {
-    try {
-      const text = readFileSync(file, "utf8");
-      for (const line of text.split("\n")) {
-        const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
-        if (!match || process.env[match[1]]) continue;
-        process.env[match[1]] = match[2];
-      }
-    } catch (error) {
-      // A missing env file is expected; anything else is worth knowing.
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
-  }
-}
-
 async function main() {
-  loadLocalEnv();
+  // Like the other scripts: existing variables win, missing files are skipped.
+  loadEnvFiles([".env.local", ".env"]);
   if (!process.env.POSTGRES_URL) {
     throw new Error("POSTGRES_URL is required");
   }
