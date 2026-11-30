@@ -350,11 +350,11 @@ export default function ThoughtComposer({
 
   return (
     <form onSubmit={publish} className="space-y-6">
-      {attached ? (
+      {attachedUrl ? (
         <div className="thought-citation">
           <p className="thought-citation-line">
             <a
-              href={attachedUrl ?? link}
+              href={attachedUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="curius-find-title"
