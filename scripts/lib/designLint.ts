@@ -4,17 +4,15 @@
  *   hex, palette, rgb, mode-token  raw colors (also enforced by @shadcn/lint
  *                                  no-raw-colors in `pnpm lint`)
  *   one-off                        arbitrary px/rem values such as p-[13px]
- *   raw-html                       a plain <button> where Button, IconButton,
- *                                  or Chip already exists
  *   limit-per-view                 more than one solid Button in a file
  *
- * Raw colors and one-off values fail the check. Existing leftover <button>s
- * are baselined as warnings so the build stays green; a new one, or a higher
- * count in a baselined file, is an error. Limit-per-view fails, except on
- * the /design specimen page.
+ * Every rule fails the check. Limit-per-view skips the /design specimen page.
+ *
+ * These rules read raw text, so they also catch a class string or color that
+ * sits in a local object or a data array, which the outtrue rules in
+ * `pnpm lint` don't follow. A plain <button> is outtrue's
+ * no-rebuilt-primitives now, ratcheted in lint/design-system-baseline.json.
  */
-export type Level = "error" | "warn";
-
 export type Finding = {
   file: string;
   line: number;
@@ -22,7 +20,6 @@ export type Finding = {
   rule: string;
   match: string;
   hint: string;
-  level: Level;
 };
 
 export type AllowEntry = {
@@ -30,18 +27,6 @@ export type AllowEntry = {
   match: string;
   reason: string;
 };
-
-export type Baseline = {
-  "raw-html": Record<string, number>;
-};
-
-export const PRIMITIVE_BUTTON_FILES = [
-  "components/ui/Button.tsx",
-  "components/ui/IconButton.tsx",
-  "components/ui/Chip.tsx",
-  "components/ui/ThemeSwitch.tsx",
-  "components/ui/PaletteSwitch.tsx",
-] as const;
 
 /** The specimen page renders every variant on purpose. */
 export const SPECIMEN_FILES = ["app/design/page.tsx"] as const;
@@ -62,7 +47,6 @@ const MODE_TOKEN_RE =
 /** A single px/rem number in brackets: p-[13px], h-[22rem], not max-w-[65ch]. */
 const ONE_OFF_RE =
   /(?<![\w-])(?:[\w:/.-]+?:)*[\w-]+-\[[+-]?\d*\.?\d+(?:px|rem)\]/g;
-const RAW_BUTTON_RE = /<button\b/g;
 const BUTTON_OPEN_RE = /<(Button|ButtonLink)(?=[\s>/])/g;
 const SOLID_VARIANT_RE = /\bvariant\s*=\s*(?:\{\s*)?["']solid["']/;
 
@@ -75,7 +59,6 @@ const HINTS = {
   "one-off-text": "use text-3xs / text-2xs / text-caption / text-xs",
   "one-off":
     "use a spacing or size token (p-3, gap-4, w-8, h-16, rounded-sm) instead of a one-off [Npx]/[Nrem]",
-  "raw-html": "use Button, IconButton, or Chip from components/ui",
   "limit-per-view":
     'more than 1 solid <Button> in this view. Two solid pills compete; use variant="outline" or "quiet" for the rest',
 } as const;
@@ -138,8 +121,6 @@ function openingTag(source: string, start: number): string | null {
 
 export type LintOptions = {
   allow?: AllowEntry[];
-  baseline?: Baseline;
-  primitiveFiles?: readonly string[];
   specimenFiles?: readonly string[];
 };
 
@@ -148,11 +129,8 @@ export function lintDesign(
   options: LintOptions = {}
 ): Finding[] {
   const allow = options.allow ?? [];
-  const baseline = options.baseline?.["raw-html"] ?? {};
-  const primitives = new Set(options.primitiveFiles ?? PRIMITIVE_BUTTON_FILES);
   const specimens = new Set(options.specimenFiles ?? SPECIMEN_FILES);
   const findings: Finding[] = [];
-  const rawHtmlByFile = new Map<string, Finding[]>();
 
   const lineRules: Array<{
     rule: string;
@@ -181,32 +159,10 @@ export function lintDesign(
             rule: rule.rule,
             match: match[0],
             hint: rule.hint(match[0]),
-            level: "error",
           });
         }
       }
     });
-
-    if (!primitives.has(file)) {
-      RAW_BUTTON_RE.lastIndex = 0;
-      for (const match of source.matchAll(RAW_BUTTON_RE)) {
-        const index = match.index ?? 0;
-        if (isCommentLine(lineAt(source, index))) continue;
-        const { line, column } = lineColumn(source, index);
-        const finding: Finding = {
-          file,
-          line,
-          column,
-          rule: "raw-html",
-          match: match[0],
-          hint: HINTS["raw-html"],
-          level: "error",
-        };
-        const list = rawHtmlByFile.get(file) ?? [];
-        list.push(finding);
-        rawHtmlByFile.set(file, list);
-      }
-    }
 
     if (!specimens.has(file)) {
       const solid: Finding[] = [];
@@ -224,22 +180,9 @@ export function lintDesign(
           rule: "limit-per-view",
           match: tag.trim().slice(0, 80),
           hint: HINTS["limit-per-view"],
-          level: "error",
         });
       }
       if (solid.length > 1) findings.push(...solid);
-    }
-  }
-
-  for (const [file, list] of rawHtmlByFile) {
-    const allowedCount = baseline[file] ?? 0;
-    const over = list.length > allowedCount;
-    for (const finding of list) {
-      finding.level = over ? "error" : "warn";
-      if (over && allowedCount > 0) {
-        finding.hint = `${HINTS["raw-html"]} (baseline allows ${allowedCount}, found ${list.length})`;
-      }
-      findings.push(finding);
     }
   }
 
@@ -253,13 +196,9 @@ export function lintDesign(
   return findings;
 }
 
-export function countByRule(
-  findings: Finding[],
-  level?: Level
-): Record<string, number> {
+export function countByRule(findings: Finding[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const finding of findings) {
-    if (level && finding.level !== level) continue;
     counts[finding.rule] = (counts[finding.rule] ?? 0) + 1;
   }
   return counts;

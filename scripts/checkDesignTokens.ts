@@ -3,8 +3,8 @@
  * around the design system. See `scripts/lib/designLint.ts` for the rules.
  *
  * If a hit is genuinely intentional, add it to ALLOW below with the reason.
- * Leftover <button> counts live in scripts/design-lint-baseline.json: shrink
- * the number when you migrate a file, never raise it.
+ * Plain <button>s are checked by outtrue in `pnpm lint` (see
+ * oxlint.config.mts).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -12,7 +12,6 @@ import {
   countByRule,
   lintDesign,
   type AllowEntry,
-  type Baseline,
   type Finding,
 } from "./lib/designLint";
 
@@ -204,13 +203,8 @@ function walk(dir: string, out: string[] = []) {
 }
 
 function formatFinding(finding: Finding): string {
-  const tag = finding.level === "warn" ? "warning " : "";
-  return `${finding.file}:${finding.line}:${finding.column} ${tag}${finding.rule} ${finding.match} (${finding.hint})`;
+  return `${finding.file}:${finding.line}:${finding.column} ${finding.rule} ${finding.match} (${finding.hint})`;
 }
-
-const baseline = JSON.parse(
-  readFileSync(path.join("scripts", "design-lint-baseline.json"), "utf8")
-) as Baseline;
 
 const files = ROOTS.flatMap((root) => walk(root))
   .sort()
@@ -219,45 +213,21 @@ const files = ROOTS.flatMap((root) => walk(root))
     source: readFileSync(file, "utf8"),
   }));
 
-const findings = lintDesign(files, { allow: ALLOW, baseline });
-const errors = findings.filter((finding) => finding.level === "error");
-const warnings = findings.filter((finding) => finding.level === "warn");
+const findings = lintDesign(files, { allow: ALLOW });
 
-for (const finding of errors) {
+for (const finding of findings) {
   console.log(formatFinding(finding));
 }
 
-const errorCounts = countByRule(errors, "error");
-const warnCounts = countByRule(warnings, "warn");
-const parts = Object.entries(errorCounts).map(([rule, n]) => `${n} ${rule}`);
-if (errors.length > 0) {
+if (findings.length > 0) {
+  const parts = Object.entries(countByRule(findings)).map(
+    ([rule, n]) => `${n} ${rule}`
+  );
   console.error(
-    `\n${errors.length} design drift ${errors.length === 1 ? "error" : "errors"}${
-      parts.length ? ` (${parts.join(", ")})` : ""
-    }`
+    `\n${findings.length} design drift ${
+      findings.length === 1 ? "error" : "errors"
+    } (${parts.join(", ")})`
   );
+  process.exit(1);
 }
-if (warnings.length > 0) {
-  const warnParts = Object.entries(warnCounts)
-    .map(([rule, n]) => `${n} ${rule}`)
-    .join(", ");
-  const byFile = new Map<string, number>();
-  for (const finding of warnings) {
-    byFile.set(finding.file, (byFile.get(finding.file) ?? 0) + 1);
-  }
-  const top = [...byFile.entries()].sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
-  );
-  console.log(
-    `${warnings.length} baselined ${
-      warnings.length === 1 ? "warning" : "warnings"
-    }${warnParts ? ` (${warnParts})` : ""} in ${top.length} ${
-      top.length === 1 ? "file" : "files"
-    }; shrink scripts/design-lint-baseline.json when you migrate one`
-  );
-  for (const [file, count] of top) {
-    console.log(`  ${String(count).padStart(3)}  ${file}`);
-  }
-}
-if (errors.length > 0) process.exit(1);
-if (warnings.length === 0) console.log("design lint: no drift");
+console.log("design lint: no drift");
