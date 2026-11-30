@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { LinkSource } from "../types";
+import {
+  DIGEST_CURIUS_DEADLINE_MS,
+  EXTERNAL_FETCH_TIMEOUT_MS,
+} from "@/config/constants";
 
 const USER_ID = 2790;
 const MAX_PAGES = 20;
@@ -39,14 +43,17 @@ export const curius: LinkSource = {
   async fetch(since, until) {
     const out = [];
     // Bound the whole pagination run as well as each request/body read.
-    const deadline = AbortSignal.timeout(30_000);
+    const deadline = AbortSignal.timeout(DIGEST_CURIUS_DEADLINE_MS);
     for (let page = 0; page < MAX_PAGES; page++) {
       deadline.throwIfAborted();
       const res = await fetch(
         `https://curius.app/api/users/${USER_ID}/links?page=${page}`,
         {
           cache: "no-store",
-          signal: AbortSignal.any([deadline, AbortSignal.timeout(10_000)]),
+          signal: AbortSignal.any([
+            deadline,
+            AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
+          ]),
         }
       );
       if (!res.ok) {

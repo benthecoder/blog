@@ -44,8 +44,8 @@ describe("provider request lifecycle", () => {
         .mockResolvedValue("ok");
       const onRetry = vi.fn();
       const request = withRetry(operation, {
-        maxRetries: 2,
-        initialDelay: 10,
+        retryCountMax: 2,
+        delayMsInitial: 10,
         onRetry,
       });
       const result = expect(request).resolves.toBe("ok");
@@ -86,7 +86,12 @@ describe("provider request lifecycle", () => {
           );
         });
       },
-      { maxRetries: 1, timeout: 20, initialDelay: 10, onRetry: () => {} }
+      {
+        retryCountMax: 1,
+        attemptTimeoutMs: 20,
+        delayMsInitial: 10,
+        onRetry: () => {},
+      }
     );
     const result = expect(request).resolves.toBe("recovered");
     await vi.advanceTimersByTimeAsync(30);
@@ -104,8 +109,8 @@ describe("provider request lifecycle", () => {
     const failure = { statusCode: 429 };
     const operation = vi.fn().mockRejectedValue(failure);
     const request = withRetry(operation, {
-      maxRetries: 1,
-      initialDelay: 10,
+      retryCountMax: 1,
+      delayMsInitial: 10,
       onRetry: () => {},
     });
     const result = expect(request).rejects.toBe(failure);

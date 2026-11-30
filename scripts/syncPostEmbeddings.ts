@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./lib/loadEnv";
 import { execFileSync } from "node:child_process";
 import { neon } from "@neondatabase/serverless";
 import { getEmbeddingChanges } from "@/utils/chunking/embeddingChanges";

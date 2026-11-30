@@ -1,9 +1,9 @@
-import { neon } from "@neondatabase/serverless";
 import { after, NextResponse } from "next/server";
 import { checkRateLimit } from "@/utils/rateLimit";
 import { clientIp, hashViewer } from "@/utils/clientIp";
 import { messageInputSchema } from "@/utils/messages/input";
 import { notifyNewMessage } from "@/utils/messages/notify";
+import { connectDatabase, DATABASE_TIMEOUT_MS } from "@/utils/db";
 
 /*
   Private notes left on /contact, read at /admin/messages and emailed when
@@ -54,9 +54,7 @@ export async function POST(request: Request) {
   if (website) return new Response(null, { status: 204 });
 
   try {
-    const sql = neon(process.env.POSTGRES_URL!, {
-      fetchOptions: { signal: AbortSignal.timeout(10_000) },
-    });
+    const sql = connectDatabase({ timeoutMs: DATABASE_TIMEOUT_MS });
     await sql`INSERT INTO messages (body, sender) VALUES (${body}, ${sender})`;
     // Saved first, emailed after the response: a slow or failing email never
     // holds up the visitor's "message received".

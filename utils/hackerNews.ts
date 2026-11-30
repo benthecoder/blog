@@ -1,3 +1,5 @@
+import { EXTERNAL_FETCH_TIMEOUT_MS } from "@/config/constants";
+
 export interface HNStory {
   id: number;
   title: string;
@@ -11,7 +13,7 @@ const API = "https://hacker-news.firebaseio.com/v0";
 
 async function fetchJson(path: string): Promise<unknown> {
   const response = await fetch(`${API}/${path}.json`, {
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Hacker News returned ${response.status}`);
   return response.json();

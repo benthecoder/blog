@@ -1,7 +1,7 @@
 // One-time migration: upload every published image under public/images/
 // (skipping drafts/) to R2. Does NOT delete local files — verify first,
 // then remove them from the repo.
-import "dotenv/config";
+import "./lib/loadEnv";
 import fs from "fs";
 import path from "path";
 import { IMAGES_DIR } from "../config/paths";

@@ -208,3 +208,55 @@ describe("parameterized search filters", () => {
     }
   });
 });
+
+describe("search response shapes", () => {
+  const shown = {
+    content: "A note about jazz",
+    post_slug: "jazz",
+    post_title: "Jazz",
+    chunk_type: "section",
+    tags: ["music"],
+    section: "Practice",
+  };
+  it("answers keyword misses with a message", async () => {
+    mocks.query.mockResolvedValueOnce([]);
+    const response = await POST(
+      request({ query: "jazz", searchType: "keyword" })
+    );
+    expect(await response.json()).toEqual({
+      results: [],
+      message: "No exact matches found for your query",
+    });
+  });
+  it("scores keyword hits by keyword score", async () => {
+    const response = await POST(
+      request({ query: "jazz", searchType: "keyword" })
+    );
+    expect(await response.json()).toEqual({
+      results: [{ ...shown, similarity: 0.8, score_type: "keyword" }],
+    });
+  });
+  it("shows cosine similarity and both parts for hybrid hits", async () => {
+    const response = await POST(request({ query: "jazz" }));
+    expect(await response.json()).toEqual({
+      results: [
+        {
+          ...shown,
+          similarity: 0.9,
+          score_type: "hybrid",
+          vector_similarity: 0.9,
+          keyword_score: 0.4,
+        },
+      ],
+    });
+  });
+  it("returns semantic hits without the fallback query", async () => {
+    const response = await POST(
+      request({ query: "jazz", searchType: "semantic" })
+    );
+    expect(await response.json()).toEqual({
+      results: [{ ...shown, similarity: 0.9, score_type: "semantic" }],
+    });
+    expect(mocks.query).toHaveBeenCalledOnce();
+  });
+});

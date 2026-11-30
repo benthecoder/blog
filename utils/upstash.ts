@@ -1,4 +1,5 @@
 import "server-only";
+import { EXTERNAL_FETCH_TIMEOUT_MS } from "@/config/constants";
 
 type RedisCommand = (string | number)[];
 type RedisResult = { result?: unknown; error?: string };
@@ -17,7 +18,7 @@ async function requestRedis(
     {
       method: "POST",
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${UPSTASH_REDIS_REST_TOKEN}`,
         "Content-Type": "application/json",

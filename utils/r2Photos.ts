@@ -10,6 +10,7 @@ import {
   photoObjectUrl,
   titleFromFolder,
 } from "./photoImport";
+import { R2_LIST_PAGES_MAX, R2_REQUEST_TIMEOUT_MS } from "@/config/constants";
 
 export interface PhotoObject {
   key: string;
@@ -20,13 +21,16 @@ export interface PhotoObject {
 export async function listPhotoObjects(client: S3Client, bucket: string) {
   const objects: PhotoObject[] = [];
   let continuation: string | undefined;
+  let pageCount = 0;
   do {
+    if (++pageCount > R2_LIST_PAGES_MAX)
+      throw new Error(`R2 listing passed ${R2_LIST_PAGES_MAX} pages`);
     const page = await client.send(
       new ListObjectsV2Command({
         Bucket: bucket,
         ContinuationToken: continuation,
       }),
-      { abortSignal: AbortSignal.timeout(20000) }
+      { abortSignal: AbortSignal.timeout(R2_REQUEST_TIMEOUT_MS) }
     );
     for (const object of page.Contents ?? []) {
       const key = object.Key;

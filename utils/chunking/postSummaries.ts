@@ -90,10 +90,19 @@ export function validSummaries(
   return out;
 }
 
+/** A missing cache starts fresh; a corrupt one is reported, then rebuilt. */
 export function loadCache<T>(file: string, fallback: T): T {
+  let text: string;
   try {
-    return JSON.parse(fs.readFileSync(file, "utf8")) as T;
-  } catch {
+    text = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    throw error;
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch (error) {
+    console.warn(`cache ${file} is not valid JSON; rebuilding it`, error);
     return fallback;
   }
 }

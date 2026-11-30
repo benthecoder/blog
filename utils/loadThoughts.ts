@@ -1,22 +1,14 @@
 import "server-only";
-import { neon } from "@neondatabase/serverless";
 import {
   parseRows,
   thoughtRowSchema,
   type ThoughtView,
 } from "@/utils/thoughts";
 import { resolveThoughtTitles } from "@/utils/thoughtTitles";
-
-const DEFAULT_TIMEOUT_MS = 10_000;
+import { connectDatabase, DATABASE_TIMEOUT_MS } from "@/utils/db";
 
 function connect(signal?: AbortSignal) {
-  const signals = [
-    AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
-    ...(signal ? [signal] : []),
-  ];
-  return neon(process.env.POSTGRES_URL!, {
-    fetchOptions: { signal: AbortSignal.any(signals) },
-  });
+  return connectDatabase({ timeoutMs: DATABASE_TIMEOUT_MS, signal });
 }
 
 function persistTitle(

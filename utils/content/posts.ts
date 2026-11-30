@@ -21,24 +21,22 @@ function calculateWordCount(content: string): number {
   return (withoutBlockquotes.match(/\b\w+\b/gu) || []).length;
 }
 
+/** Markdown files under posts/, walked with an explicit stack (no recursion). */
 export function getAllPosts(includeDrafts = false): string[] {
   const files: string[] = [];
-  function collect(dir: string): void {
+  const pending = [POSTS_DIR];
+  while (pending.length > 0) {
+    const dir = pending.pop()!;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const fullPath = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (includeDrafts || entry.name !== "drafts") collect(fullPath);
-      } else if (
-        entry.name.endsWith(".md") &&
-        (includeDrafts ||
-          (!fullPath.includes("/drafts/") && !fullPath.includes("\\drafts\\")))
-      ) {
+        if (includeDrafts || entry.name !== "drafts") pending.push(fullPath);
+      } else if (entry.name.endsWith(".md")) {
         files.push(fullPath);
       }
     }
   }
-  collect(POSTS_DIR);
-  return files;
+  return files.sort();
 }
 
 export const getPostContent = cache(function getPostContent(slug: string) {

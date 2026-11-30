@@ -8,6 +8,9 @@ export default defineConfig({
     },
   },
   test: {
+    // A syntactically valid but unreachable database: code under test can
+    // build a client (utils/db requires the variable) but never reach Neon.
+    env: { POSTGRES_URL: "postgres://vitest:vitest@vitest.invalid/vitest" },
     include: [
       "utils/**/*.test.ts",
       "config/**/*.test.ts",

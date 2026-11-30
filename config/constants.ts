@@ -18,10 +18,25 @@ export const MIN_SECTION_LENGTH = 150;
 // VoyageAI supports up to ~64k chars per input
 export const MAX_WHOLE_POST_LENGTH = 50000;
 
-export const DELAY_BETWEEN_BATCHES = 200;
-export const MAX_RETRIES = 5;
-export const INITIAL_RETRY_DELAY = 2000;
-export const API_TIMEOUT = 60000;
+export const EMBEDDING_BATCH_DELAY_MS = 200;
+export const RETRY_COUNT_MAX = 5;
+export const RETRY_DELAY_MS_INITIAL = 2_000; // doubles each attempt
+export const RETRY_ATTEMPT_TIMEOUT_MS = 60_000;
+
+// Deadlines for outside services on the request path. One name per budget
+// instead of the same literal repeated at each fetch.
+export const EXTERNAL_FETCH_TIMEOUT_MS = 10_000;
+export const R2_REQUEST_TIMEOUT_MS = 20_000;
+export const R2_DOWNLOAD_TIMEOUT_MS = 5 * 60_000; // one object, body included
+// 1,000 keys per page: 10M objects. Hitting it means a loop bug, not a big bucket.
+export const R2_LIST_PAGES_MAX = 10_000;
+export const SEARCH_DEADLINE_MS = 20_000; // embedding + every search query
+export const DIGEST_CURIUS_DEADLINE_MS = 30_000;
+
+// Publishing a thought from the iOS shortcut or /tweet.
+export const THOUGHT_PUBLISH_RATE_LIMIT = 20; // requests per IP per window
+export const THOUGHT_PUBLISH_RATE_WINDOW_SECONDS = 60;
+export const THOUGHT_LINK_TITLE_CHARS_MAX = 300;
 
 // Clustering: Ward linkage on a 10D UMAP of idea-summary vectors, with the
 // cluster count picked by silhouette; the 2D layout is supervised by the

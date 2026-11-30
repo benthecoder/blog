@@ -4,8 +4,7 @@
 //   pnpm draft weekly [--days 7] [--sources curius,tweets]
 //   pnpm draft monthly [--month 2026-09]
 //   pnpm draft quarterly
-import * as dotenv from "dotenv";
-dotenv.config();
+import "./lib/loadEnv";
 
 import fs from "fs";
 import { writeMarkdownFile } from "@/utils/content/markdown";

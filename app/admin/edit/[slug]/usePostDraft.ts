@@ -23,6 +23,16 @@ import {
 import { DEFAULT_POST_TEMPLATE } from "../post-template";
 import { suggestPeriods, type PeriodKind } from "@/utils/digest/schedule";
 import { fetchPostOrder } from "./postOrder";
+import {
+  adjacentSlugs,
+  autosaveDue,
+  blankTemplate,
+  loadedFrontmatter,
+  newPostDate,
+  saveRequestBody,
+  saveSlug,
+  shiftDate,
+} from "./postDraftModel";
 
 interface UsePostDraftArgs {
   slug: string;
@@ -112,7 +122,7 @@ export function usePostDraft({
 
     if (kind === "blank") {
       setTemplateLoading(false);
-      apply(DEFAULT_POST_TEMPLATE.replace("date:", `date: ${formattedDate}`));
+      apply(blankTemplate(formattedDate));
       return;
     }
 
@@ -168,14 +178,9 @@ export function usePostDraft({
     fetchPostOrder()
       .then((sortedPosts) => {
         if (cancelled) return;
-        const currentIndex = sortedPosts.indexOf(slug);
-
-        setPrevSlug(currentIndex > 0 ? sortedPosts[currentIndex - 1] : null);
-        setNextSlug(
-          currentIndex < sortedPosts.length - 1
-            ? sortedPosts[currentIndex + 1]
-            : null
-        );
+        const adjacent = adjacentSlugs(sortedPosts, slug);
+        setPrevSlug(adjacent.prevSlug);
+        setNextSlug(adjacent.nextSlug);
       })
       .catch((err) => {
         if (!cancelled) console.error("Error loading posts:", err);
@@ -187,12 +192,6 @@ export function usePostDraft({
   }, [slug, isNew, isEssay]);
 
   // Prev/next dates for new posts: pure function of the date param
-  const shiftDate = (base: string, days: number) => {
-    const [year, month, day] = base.split("-").map(Number);
-    const d = new Date(year, month - 1, day);
-    d.setDate(d.getDate() + days);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
   const prevDate = dateParam ? shiftDate(dateParam, -1) : null;
   const nextDate = dateParam ? shiftDate(dateParam, 1) : null;
 
@@ -241,21 +240,7 @@ export function usePostDraft({
           if (controller.signal.aborted) return;
           const rawContent = stringifyFrontmatter(
             data.content,
-            isEssay
-              ? {
-                  title: data.title,
-                  subtitle: data.subtitle,
-                  ...(data.format ? { format: data.format } : {}),
-                  date: data.date,
-                  ...(data.updated ? { updated: data.updated } : {}),
-                  ...(data.tags ? { tags: data.tags } : {}),
-                }
-              : {
-                  title: data.title,
-                  ...(data.format ? { format: data.format } : {}),
-                  tags: data.tags,
-                  date: data.date,
-                }
+            loadedFrontmatter(data, isEssay)
           );
           setMarkdown(rawContent);
           setDate(data.date);
@@ -271,23 +256,9 @@ export function usePostDraft({
     } else {
       const newDateParam = dateParam;
       if (newDateParam) {
-        const [year, month, day] = newDateParam.split("-");
-        const dateObj = new Date(
-          parseInt(year),
-          parseInt(month) - 1,
-          parseInt(day)
-        );
-        const formattedDate = dateObj.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        });
+        const { dateObj, formattedDate } = newPostDate(newDateParam);
         setDate(formattedDate);
-        // Use the template and replace the date placeholder
-        const templateWithDate = DEFAULT_POST_TEMPLATE.replace(
-          "date:",
-          `date: ${formattedDate}`
-        );
+        const templateWithDate = blankTemplate(formattedDate);
         setMarkdown(templateWithDate);
         // Baseline is the untouched template, not "" — otherwise a fresh
         // new-post page reports unsaved changes before any typing happens.
@@ -337,44 +308,25 @@ export function usePostDraft({
           "frontmatter"
         );
 
-        const parsedTitle = (frontmatter.title ?? "").trim();
-        const parsedTags = (frontmatter.tags ?? "").trim();
-        const parsedDate = (frontmatter.date || date).trim();
-
-        let slugToUse = slug;
-
-        if (isNew) {
-          const newDateParam = searchParams.get("date");
-          if (newDateParam) {
-            const [year, month, day] = newDateParam.split("-");
-            const yy = year.substring(2);
-            slugToUse = `${day}${month}${yy}`;
-          } else {
-            slugToUse = `${Date.now()}`;
-          }
-        }
-
+        const slugToUse = saveSlug({
+          slug,
+          isNew,
+          dateParam: searchParams.get("date"),
+          nowMs: Date.now(),
+        });
         const response = await fetch("/api/admin/save-post", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slug: slugToUse,
-            title: parsedTitle,
-            tags: parsedTags,
-            ...(frontmatter.format != null
-              ? { format: frontmatter.format }
-              : {}),
-            date: parsedDate,
-            content: content,
-            isNew,
-            ...(isEssay
-              ? {
-                  ...kindBody,
-                  subtitle: (frontmatter.subtitle ?? "").trim(),
-                  updated: frontmatter.updated ?? "",
-                }
-              : {}),
-          }),
+          body: JSON.stringify(
+            saveRequestBody({
+              frontmatter,
+              content,
+              slug: slugToUse,
+              isNew,
+              isEssay,
+              fallbackDate: date,
+            })
+          ),
         });
 
         const data = await response.json();
@@ -424,7 +376,7 @@ export function usePostDraft({
       }
       return false;
     },
-    // kindBody is derived from isEssay; notify is a page-level helper
+    // notify is a page-level helper
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [slug, isNew, isEssay, recoverySlug, searchParams, date, router, isDraft]
   );
@@ -470,20 +422,12 @@ export function usePostDraft({
     notify("");
 
     try {
-      let slugToUse = slug;
-      if (isNew) {
-        const newDateParam = searchParams.get("date");
-        if (newDateParam) {
-          const [year, month, day] = newDateParam.split("-");
-          const yy = year.substring(2);
-          slugToUse = `${day}${month}${yy}`;
-        }
-      }
-
+      // New posts never get here (guard above); they publish after a save
+      // navigates to their real slug.
       const response = await fetch("/api/admin/publish-post", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: slugToUse, ...kindBody }),
+        body: JSON.stringify({ slug, ...kindBody }),
       });
 
       const data = await response.json();
@@ -617,9 +561,15 @@ export function usePostDraft({
   // create one just by opening a day) and never live posts (explicit update).
   // Each distinct text is tried once, so a failing save doesn't loop.
   useEffect(() => {
-    if (isNew || !isDraft || !hasUnsavedChanges) return;
-    if (loading || templateLoading || saving || publishing) return;
-    if (autoTriedRef.current === markdown) return;
+    const due = autosaveDue({
+      isNew,
+      isDraft,
+      hasUnsavedChanges,
+      busy: loading || templateLoading || saving || publishing,
+      markdown,
+      lastTried: autoTriedRef.current,
+    });
+    if (!due) return;
     const timer = setTimeout(() => {
       autoTriedRef.current = markdown;
       void handleSave({ auto: true });
@@ -689,10 +639,9 @@ export function usePostDraft({
       }
     };
 
-    if (hasUnsavedChanges) {
-      document.addEventListener("click", handleClick, true);
-      return () => document.removeEventListener("click", handleClick, true);
-    }
+    if (!hasUnsavedChanges) return;
+    document.addEventListener("click", handleClick, true);
+    return () => document.removeEventListener("click", handleClick, true);
     // confirmAction is a page-level helper, not a re-subscription trigger
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasUnsavedChanges]);

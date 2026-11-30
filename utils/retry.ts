@@ -1,7 +1,7 @@
 import {
-  MAX_RETRIES,
-  INITIAL_RETRY_DELAY,
-  API_TIMEOUT,
+  RETRY_COUNT_MAX,
+  RETRY_DELAY_MS_INITIAL,
+  RETRY_ATTEMPT_TIMEOUT_MS,
 } from "@/config/constants";
 
 export async function wait(ms: number): Promise<void> {
@@ -17,31 +17,37 @@ const RETRIABLE_ERROR_CODES = [
 const RETRIABLE_ERROR_MESSAGES = ["timeout", "network", "rate limit"];
 
 function isRetriableError(error: unknown): boolean {
-  const e = error as {
+  const fields = error as {
     status?: unknown;
     statusCode?: unknown;
     response?: { status?: unknown };
     code?: unknown;
     message?: unknown;
   } | null;
-  const status = e?.statusCode ?? e?.status ?? e?.response?.status;
+  const status =
+    fields?.statusCode ?? fields?.status ?? fields?.response?.status;
   if (
     status === 429 ||
     (typeof status === "number" && status >= 500 && status < 600)
   )
     return true;
-  if (typeof e?.code === "string" && RETRIABLE_ERROR_CODES.includes(e.code))
+  if (
+    typeof fields?.code === "string" &&
+    RETRIABLE_ERROR_CODES.includes(fields.code)
+  )
     return true;
-  const message = typeof e?.message === "string" ? e.message.toLowerCase() : "";
+  const message =
+    typeof fields?.message === "string" ? fields.message.toLowerCase() : "";
   return RETRIABLE_ERROR_MESSAGES.some((part) => message.includes(part));
 }
 
 interface RetryOptions {
-  maxRetries?: number;
-  initialDelay?: number;
-  timeout?: number;
+  retryCountMax?: number;
+  delayMsInitial?: number;
+  /** Deadline for each attempt, not the whole retry loop. */
+  attemptTimeoutMs?: number;
   shouldRetry?: (error: unknown) => boolean;
-  onRetry?: (error: unknown, attempt: number, delay: number) => void;
+  onRetry?: (error: unknown, attempt: number, delayMs: number) => void;
 }
 
 export async function withRetry<T>(
@@ -49,16 +55,16 @@ export async function withRetry<T>(
   options: RetryOptions = {}
 ): Promise<T> {
   const {
-    maxRetries = MAX_RETRIES,
-    initialDelay = INITIAL_RETRY_DELAY,
-    timeout = API_TIMEOUT,
+    retryCountMax = RETRY_COUNT_MAX,
+    delayMsInitial = RETRY_DELAY_MS_INITIAL,
+    attemptTimeoutMs = RETRY_ATTEMPT_TIMEOUT_MS,
     shouldRetry = isRetriableError,
     onRetry,
   } = options;
 
   let lastError: unknown;
 
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+  for (let attempt = 0; attempt <= retryCountMax; attempt++) {
     try {
       const controller = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -70,7 +76,7 @@ export async function withRetry<T>(
             });
             controller.abort(error);
             reject(error);
-          }, timeout);
+          }, attemptTimeoutMs);
         });
         return await Promise.race([
           operation(controller.signal),
@@ -81,17 +87,18 @@ export async function withRetry<T>(
       }
     } catch (error) {
       lastError = error;
-      if (attempt >= maxRetries || !shouldRetry(error)) throw error;
-      const delay = initialDelay * Math.pow(2, attempt);
+      if (attempt >= retryCountMax || !shouldRetry(error)) throw error;
+      const delayMs = delayMsInitial * Math.pow(2, attempt);
       if (onRetry) {
-        onRetry(error, attempt + 1, delay);
+        onRetry(error, attempt + 1, delayMs);
       } else {
-        const msg = error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
+        // attempt counts from 0; there are retryCountMax + 1 attempts in all.
         console.log(
-          `Attempt ${attempt + 1}/${maxRetries} failed: ${msg}. Retrying in ${delay}ms...`
+          `Attempt ${attempt + 1}/${retryCountMax + 1} failed: ${message}. Retrying in ${delayMs}ms...`
         );
       }
-      await wait(delay);
+      await wait(delayMs);
     }
   }
 
@@ -102,17 +109,17 @@ export async function withEmbeddingRetry<T>(
   operation: (signal: AbortSignal) => Promise<T>
 ): Promise<T> {
   return withRetry(operation, {
-    onRetry: (error, attempt, delay) => {
+    onRetry: (error, attempt, delayMs) => {
       const status = (error as { response?: { status?: number } })?.response
         ?.status;
       if (status === 429) {
         console.log(
-          `Rate limited. Waiting ${delay}ms before retry ${attempt}/${MAX_RETRIES}`
+          `Rate limited. Waiting ${delayMs}ms before retry ${attempt}/${RETRY_COUNT_MAX}`
         );
       } else {
-        const msg = error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
         console.log(
-          `Request failed with error: ${msg}. Waiting ${delay}ms before retry ${attempt}/${MAX_RETRIES}`
+          `Request failed with error: ${message}. Waiting ${delayMs}ms before retry ${attempt}/${RETRY_COUNT_MAX}`
         );
       }
     },

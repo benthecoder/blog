@@ -67,7 +67,7 @@ it("runs with explicit options and reports success", async () => {
 it("never uploads a backup from the cron", async () => {
   const response = await GET(request("s3cret"));
   expect(await response.json()).toMatchObject({ ok: true });
-  const [, options] = mocks.syncCuriusLibrary.mock.calls[0];
+  const [, options] = mocks.syncCuriusLibrary.mock.calls[0] ?? [];
   expect(Object.keys(options).sort()).toEqual([
     "allowMassDelete",
     "deadlineMs",

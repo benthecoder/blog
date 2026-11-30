@@ -19,11 +19,9 @@ export function curiusSql(options?: {
     ...(timeoutMs ? [AbortSignal.timeout(timeoutMs)] : []),
     ...(options?.signal ? [options.signal] : []),
   ];
-  return neon(url, {
-    fetchOptions: signals.length
-      ? { signal: AbortSignal.any(signals) }
-      : undefined,
-  });
+  return signals.length
+    ? neon(url, { fetchOptions: { signal: AbortSignal.any(signals) } })
+    : neon(url);
 }
 
 export async function ensureCuriusTables(

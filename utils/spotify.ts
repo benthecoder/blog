@@ -1,11 +1,8 @@
 import "server-only";
 import { z } from "zod";
+import { requireEnv } from "@/utils/env";
+import { EXTERNAL_FETCH_TIMEOUT_MS } from "@/config/constants";
 
-const client_id = process.env.SPOTIFY_CLIENT_ID!;
-const client_secret = process.env.SPOTIFY_CLIENT_SECRET!;
-const refresh_token = process.env.SPOTIFY_REFRESH_TOKEN!;
-
-const basic = Buffer.from(`${client_id}:${client_secret}`).toString("base64");
 const TOKEN_ENDPOINT = `https://accounts.spotify.com/api/token`;
 const RECENTLY_PLAYED_ENDPOINT = `https://api.spotify.com/v1/me/player/recently-played`;
 
@@ -51,6 +48,10 @@ async function getAccessToken(): Promise<{ access_token: string }> {
 }
 
 async function refreshAccessToken(): Promise<{ access_token: string }> {
+  const clientId = requireEnv("SPOTIFY_CLIENT_ID");
+  const clientSecret = requireEnv("SPOTIFY_CLIENT_SECRET");
+  const refreshToken = requireEnv("SPOTIFY_REFRESH_TOKEN");
+  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
   const response = await fetch(TOKEN_ENDPOINT, {
     method: "POST",
     headers: {
@@ -59,10 +60,10 @@ async function refreshAccessToken(): Promise<{ access_token: string }> {
     },
     body: new URLSearchParams({
       grant_type: "refresh_token",
-      refresh_token,
+      refresh_token: refreshToken,
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
   });
 
   const data = tokenResponseSchema.parse(await response.json());
@@ -94,7 +95,7 @@ async function fetchRecentlyPlayed(limit: number) {
       Authorization: `Bearer ${access_token}`,
     },
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
   });
 
   if (!response.ok) {

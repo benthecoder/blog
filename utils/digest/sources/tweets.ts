@@ -1,7 +1,7 @@
-import { neon } from "@neondatabase/serverless";
 import { z } from "zod";
 import type { LinkSource } from "../types";
 import { parseRows, tweetRowSchema } from "@/utils/thoughts";
+import { connectDatabase, DATABASE_TIMEOUT_MS } from "@/utils/db";
 
 // `WHERE link IS NOT NULL` makes the link a string.
 const linkedTweetSchema = tweetRowSchema
@@ -13,9 +13,7 @@ const linkedTweetSchema = tweetRowSchema
 export const tweets: LinkSource = {
   name: "tweets",
   async fetch(since, until) {
-    const sql = neon(process.env.POSTGRES_URL!, {
-      fetchOptions: { signal: AbortSignal.timeout(10_000) },
-    });
+    const sql = connectDatabase({ timeoutMs: DATABASE_TIMEOUT_MS });
     const rows = parseRows(
       linkedTweetSchema,
       await sql`

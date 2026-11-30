@@ -224,3 +224,51 @@ describe("unpublish transaction boundaries", () => {
     expect(mocks.remove).not.toHaveBeenCalled();
   });
 });
+
+describe("transition request guards", () => {
+  const routes = [
+    ["publish", () => import("@/app/api/admin/publish-post/route")],
+    ["unpublish", () => import("@/app/api/admin/unpublish-post/route")],
+  ] as const;
+  const send = (body: unknown) =>
+    new NextRequest("http://localhost/api/admin/post", {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    });
+  const cases: [string, unknown, number, string][] = [
+    ["malformed json", "{", 400, "Invalid slug"],
+    ["a non-string slug", { slug: 7 }, 400, "Invalid slug"],
+    ["an unknown kind", { slug, kind: "tweet" }, 400, "Invalid kind"],
+    ["a missing slug", {}, 400, "Slug required"],
+    ["a traversal slug", { slug: "../x" }, 400, "Invalid slug"],
+  ];
+  for (const [name, load] of routes) {
+    for (const [label, body, status, error] of cases) {
+      it(`${name} rejects ${label}`, async () => {
+        const response = await (await load()).POST(send(body));
+        expect(response.status).toBe(status);
+        expect(await response.json()).toEqual({ error });
+      });
+    }
+    it(`${name} returns the auth error before reading the body`, async () => {
+      const denied = new Response(null, { status: 401 });
+      mocks.auth.mockReturnValueOnce(denied);
+      const response = await (await load()).POST(send("{"));
+      expect(response).toBe(denied);
+    });
+    it(`${name} refuses while another transition holds the slug`, async () => {
+      const { acquirePostTransition } =
+        await import("@/utils/content/postTransition");
+      const release = acquirePostTransition(slug);
+      try {
+        const response = await (await load()).POST(send({ slug }));
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({
+          error: "Post transition already in progress",
+        });
+      } finally {
+        release?.();
+      }
+    });
+  }
+});

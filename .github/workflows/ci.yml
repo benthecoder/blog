@@ -33,6 +33,8 @@ jobs:
 
       - run: pnpm typecheck
 
+      - run: pnpm typecheck:strict
+
       - run: pnpm test
 
       - run: pnpm check:unused

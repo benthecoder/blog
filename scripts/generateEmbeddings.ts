@@ -1,6 +1,5 @@
 // Configure environment variables BEFORE any imports that use them
-import * as dotenv from "dotenv";
-dotenv.config();
+import "./lib/loadEnv";
 
 // POSTGRES_URL is required for Vercel postgres
 if (!process.env.POSTGRES_URL) {
@@ -9,8 +8,10 @@ if (!process.env.POSTGRES_URL) {
 
 // Now import modules that depend on environment variables
 import { processAllPosts, processPost } from "@/utils/chunking/processPosts";
-import { Client, neon } from "@neondatabase/serverless";
-const sql = neon(process.env.POSTGRES_URL!);
+import { Client } from "@neondatabase/serverless";
+import { connectDatabase } from "@/utils/db";
+import { requireEnv } from "@/utils/env";
+const sql = connectDatabase({ timeoutMs: null });
 import chalk from "chalk";
 import ora from "ora";
 
@@ -18,7 +19,7 @@ import { getVoyageClient } from "@/utils/clients";
 import { prepareEmbeddings } from "@/utils/chunking/prepareEmbeddings";
 import { replaceEmbeddings } from "@/utils/chunking/replaceEmbeddings";
 import { withEmbeddingRetry, wait } from "@/utils/retry";
-import { DELAY_BETWEEN_BATCHES, VOYAGE_MODEL } from "@/config/constants";
+import { EMBEDDING_BATCH_DELAY_MS, VOYAGE_MODEL } from "@/config/constants";
 
 // Check if table exists and create it if it doesn't
 const setupTable = async () => {
@@ -92,7 +93,7 @@ async function main() {
           )
         ),
       specificFile ? 50 : 120,
-      () => wait(DELAY_BETWEEN_BATCHES)
+      () => wait(EMBEDDING_BATCH_DELAY_MS)
     );
     spinner.succeed(
       `Prepared ${rows.length} chunks from ${posts.length} posts`
@@ -103,7 +104,7 @@ async function main() {
   }
 
   await setupTable();
-  const database = new Client({ connectionString: process.env.POSTGRES_URL });
+  const database = new Client({ connectionString: requireEnv("POSTGRES_URL") });
   try {
     await database.connect();
     await replaceEmbeddings(

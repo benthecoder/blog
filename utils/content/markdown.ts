@@ -5,7 +5,16 @@ import {
   parseMarkdown,
   stringifyFrontmatter,
 } from "@/utils/content/frontmatter";
+import { REQUIRED_CONTENT_DIRS } from "@/config/paths";
 import { writeAtomicFile } from "./atomicFile";
+
+/** False for an optional directory that does not exist; throws for a required one. */
+function contentDirExists(dir: string): boolean {
+  if (fs.existsSync(dir)) return true;
+  if (REQUIRED_CONTENT_DIRS.has(dir))
+    throw new Error(`Required content directory is missing: ${dir}`);
+  return false;
+}
 
 export interface MarkdownFile<Data> {
   data: Data;
@@ -44,7 +53,7 @@ export function writeMarkdownFile(
 // this instead of scanMarkdownDir when the caller just needs to know what
 // exists; parsing a thousand posts to pick one name is most of a request.
 export function scanMarkdownSlugs(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
+  if (!contentDirExists(dir)) return [];
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith(".md"))
@@ -74,7 +83,7 @@ export function scanMarkdownDir<S extends z.ZodType>(
   dir: string,
   schema: S
 ): (MarkdownFile<z.output<S>> & { slug: string })[] {
-  if (!fs.existsSync(dir)) return [];
+  if (!contentDirExists(dir)) return [];
   const cacheable = isImmutableDeployment() && !dir.endsWith("drafts");
   if (cacheable) {
     const cached = deployedDirCache.get(dir)?.get(schema);
@@ -84,7 +93,7 @@ export function scanMarkdownDir<S extends z.ZodType>(
     .readdirSync(dir)
     .filter((f) => f.endsWith(".md"))
     .map((fileName) => ({
-      slug: fileName.replace(".md", ""),
+      slug: fileName.slice(0, -".md".length),
       ...readMarkdownFile(path.join(dir, fileName), schema),
     }));
   if (cacheable) {

@@ -93,7 +93,11 @@ export async function loadCuriusReadingWeeks(
 
 export function sliceReadingWeeks(
   weeks: ReadingWeek[],
-  options: { before?: string; limit?: number; includeId?: string } = {}
+  options: {
+    before?: string | undefined;
+    limit?: number | undefined;
+    includeId?: string | undefined;
+  } = {}
 ): { weeks: ReadingWeek[]; hasMore: boolean } {
   const limit = options.limit ?? INITIAL_WEEK_COUNT;
   let start = 0;
