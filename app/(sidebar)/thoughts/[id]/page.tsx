@@ -23,7 +23,10 @@ export async function generateStaticParams() {
   try {
     const thoughts = await loadThoughts({ limit: 100 });
     return thoughts.map((thought) => ({ id: String(thought.id) }));
-  } catch {
+  } catch (error) {
+    // Builds without database access (ci compile mode) prerender nothing;
+    // dynamicParams renders each thought on first request instead.
+    console.warn("thoughts: no static params, database unavailable:", error);
     return [];
   }
 }

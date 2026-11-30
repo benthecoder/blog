@@ -126,6 +126,7 @@ export async function POST(request: Request) {
     viewer: hashViewer(clientIp(request)),
     limit: SEARCH_RATE_LIMIT,
     windowSeconds: SEARCH_RATE_WINDOW_SECONDS,
+    failOpen: true,
   });
   if (!limited.ok) {
     return NextResponse.json(

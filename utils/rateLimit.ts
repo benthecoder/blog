@@ -16,19 +16,27 @@ export const rateLimitKey = (
 export const retryAfterSeconds = (nowMs: number, windowSeconds: number) =>
   windowSeconds - (Math.floor(nowMs / 1000) % windowSeconds);
 
-/** Fixed-window per-viewer limit. Read routes fail open by default; credential endpoints can opt to fail closed. */
+/**
+ * Fixed-window per-viewer limit.
+ *
+ * Fault model: when Upstash is down or slower than TIMEOUT_MS, read routes
+ * (search, views) fail open, because losing the limit for a minute is cheaper
+ * than losing the page. Credential and write routes (login, contact messages, thought publish)
+ * pass failOpen: false and refuse instead. Either way the outage is logged.
+ */
 export async function checkRateLimit({
   scope,
   viewer,
   limit,
   windowSeconds,
-  failOpen = true,
+  failOpen,
 }: {
   scope: string;
   viewer: string;
   limit: number;
   windowSeconds: number;
-  failOpen?: boolean;
+  /** Required: every caller states its fault model. */
+  failOpen: boolean;
 }): Promise<RateLimitResult> {
   const now = Date.now();
   const retryAfter = retryAfterSeconds(now, windowSeconds);
@@ -47,7 +55,11 @@ export async function checkRateLimit({
     return Number(count) <= limit
       ? { ok: true, retryAfter }
       : { ok: false, retryAfter, reason: "limit" };
-  } catch {
+  } catch (error) {
+    console.warn(
+      `rate limit unavailable for ${scope}; failing ${failOpen ? "open" : "closed"}:`,
+      error instanceof Error ? error.message : error
+    );
     return failOpen
       ? { ok: true, retryAfter }
       : { ok: false, retryAfter, reason: "unavailable" };

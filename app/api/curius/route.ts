@@ -43,7 +43,10 @@ export async function GET() {
         },
       }
     );
-  } catch {
+  } catch (error) {
+    // Fail closed for the visitor (502, never cached) and loud for us: a
+    // Curius schema change otherwise looks like a generic outage.
+    console.error("curius bookmarks failed:", error);
     return Response.json(
       { error: "Failed to fetch bookmarks" },
       {

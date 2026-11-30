@@ -9,7 +9,13 @@ import {
   retryAfterSeconds,
 } from "@/utils/rateLimit";
 
-const opts = { scope: "search", viewer: "abc", limit: 3, windowSeconds: 60 };
+const opts = {
+  scope: "search",
+  viewer: "abc",
+  limit: 3,
+  windowSeconds: 60,
+  failOpen: true,
+};
 
 describe("window math", () => {
   it("keys by window index", () => {
@@ -48,9 +54,15 @@ describe("checkRateLimit", () => {
     expect(commands[0][0]).toBe("INCR");
     expect(commands[1]).toEqual(["EXPIRE", commands[0][1], 60, "NX"]);
   });
-  it("fails open when Upstash throws", async () => {
+  it("fails open when Upstash throws, and says so", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     mocks.pipeline.mockRejectedValueOnce(new Error("down"));
     expect((await checkRateLimit(opts)).ok).toBe(true);
+    expect(warn).toHaveBeenCalledWith(
+      "rate limit unavailable for search; failing open:",
+      "down"
+    );
+    warn.mockRestore();
   });
   it("fails closed for credential routes when Redis fails", async () => {
     mocks.pipeline.mockRejectedValueOnce(new Error("down"));
