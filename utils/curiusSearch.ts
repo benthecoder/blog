@@ -110,27 +110,6 @@ function tagMatches(record: CuriusRecord, tag: string): boolean {
   );
 }
 
-export function shortAge(createdAt: string, now = Date.now()): string {
-  const then = new Date(createdAt).getTime();
-  if (!Number.isFinite(then)) return "";
-  const minutes = Math.max(0, Math.floor((now - then) / 60_000));
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days < 40) return `${days}d`;
-  return new Date(createdAt)
-    .toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "America/Chicago",
-    })
-    .toLowerCase()
-    .replace(/,/g, "");
-}
-
 function toHit(
   record: CuriusRecord,
   snippet: { snippet: string; kind: CuriusSnippetKind } | null

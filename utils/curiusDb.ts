@@ -150,6 +150,37 @@ async function thoughtsForUrl(
     .map((row) => ({ id: row.id, content: row.content }));
 }
 
+export type LinkedThought = {
+  id: number;
+  content: string;
+  link: string;
+  linkTitle: string | null;
+  createdAt: string;
+};
+
+export async function loadLinkedThoughtsFromDb(
+  sql: Sql = curiusSql()
+): Promise<LinkedThought[]> {
+  const rows = (await sql`
+    SELECT id, content, link, link_title, created_at
+    FROM tweets
+    WHERE link IS NOT NULL AND link <> ''
+  `) as {
+    id: number;
+    content: string;
+    link: string;
+    link_title: string | null;
+    created_at: Date | string;
+  }[];
+  return rows.map((row) => ({
+    id: row.id,
+    content: row.content,
+    link: row.link,
+    linkTitle: row.link_title,
+    createdAt: asIso(row.created_at),
+  }));
+}
+
 export type HashRow = { hash: string; deleted: boolean };
 
 export async function loadHashes(

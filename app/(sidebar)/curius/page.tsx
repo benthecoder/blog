@@ -1,23 +1,26 @@
-import { loadCuriusSave, searchCuriusLibrary } from "@/utils/curiusLibrary";
-import CuriusSearch from "@/components/curius/CuriusSearch";
+import {
+  loadCuriusReadingWeeks,
+  loadCuriusSave,
+  sliceReadingWeeks,
+} from "@/utils/curiusLibrary";
+import CuriusList from "@/components/curius/CuriusList";
 
 export default async function CuriusPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; tag?: string; open?: string }>;
+  searchParams: Promise<{ open?: string }>;
 }) {
   const params = await searchParams;
-  const query = (params.q ?? "").trim();
-  const tag = (params.tag ?? "").trim();
   const openId = (params.open ?? "").trim();
-  let hits: Awaited<ReturnType<typeof searchCuriusLibrary>>["hits"] = [];
-  let tags: Awaited<ReturnType<typeof searchCuriusLibrary>>["tags"] = [];
+  let weeks: Awaited<ReturnType<typeof loadCuriusReadingWeeks>> = [];
+  let hasMore = false;
   let initialSave = null;
   let failed = false;
   try {
-    const result = await searchCuriusLibrary(query, tag, 30);
-    hits = result.hits;
-    tags = result.tags;
+    const all = await loadCuriusReadingWeeks();
+    const slice = sliceReadingWeeks(all, { includeId: openId || undefined });
+    weeks = slice.weeks;
+    hasMore = slice.hasMore;
     if (openId) initialSave = await loadCuriusSave(openId);
   } catch {
     failed = true;
@@ -26,25 +29,14 @@ export default async function CuriusPage({
   return (
     <div>
       <h1 className="sr-only">curius</h1>
-      <p className="mb-8">
-        stay{" "}
-        <a
-          href="https://curius.app/benedict-neo"
-          className="text-accent hover:text-ink-soft dark:hover:text-chalk-muted transition-colors"
-        >
-          curius
-        </a>
-      </p>
       {failed ? (
         <p className="text-muted">couldn&apos;t load links</p>
       ) : (
-        <CuriusSearch
-          initialQuery={query}
-          initialTag={tag}
-          initialHits={hits}
+        <CuriusList
+          initialWeeks={weeks}
+          hasMore={hasMore}
           initialOpenId={openId}
           initialSave={initialSave}
-          tags={tags}
         />
       )}
     </div>
