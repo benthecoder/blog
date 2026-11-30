@@ -7,6 +7,10 @@
  *
  *   cd <main checkout> && npx tsx --env-file=.env scripts/backup/backup.ts [--dest <dir>]
  *
+ * Bounded on purpose: every R2 call has a deadline, listing stops at
+ * R2_LIST_PAGES_MAX, and walking a directory stops at WALK_FILES_MAX. The
+ * backup is what you trust when everything else is broken.
+ *
  * Exits 1 if any verification fails. See README.md on the drive for restore steps.
  */
 import fs from "fs";
@@ -16,11 +20,18 @@ import { execFileSync } from "child_process";
 import { pipeline } from "stream/promises";
 import type { Readable } from "stream";
 import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
+import {
+  R2_DOWNLOAD_TIMEOUT_MS,
+  R2_LIST_PAGES_MAX,
+  R2_REQUEST_TIMEOUT_MS,
+} from "../../config/constants";
 import { connectDatabase } from "../../utils/db";
 import { getR2Client, r2Bucket } from "../../utils/r2";
 
 const DEFAULT_DEST = "/Volumes/chonky/bneo-blog-backup";
-const CONCURRENCY = 8;
+const DOWNLOAD_CONCURRENCY = 8;
+// The drive holds a few thousand files per snapshot; a million means a cycle.
+const WALK_FILES_MAX = 1_000_000;
 
 const destArg = process.argv.indexOf("--dest");
 const DEST = path.resolve(
@@ -37,7 +48,10 @@ function findMainCheckout(): string {
     );
     const first = out.split("\n").find((l) => l.startsWith("worktree "));
     if (first) return first.slice("worktree ".length);
-  } catch {}
+  } catch (error) {
+    // Not a git checkout (e.g. a copied script): fall back, but say so.
+    console.warn("git worktree list failed; using /Users/bneo/blog", error);
+  }
   return "/Users/bneo/blog";
 }
 const MAIN = findMainCheckout();
@@ -58,33 +72,77 @@ const stamp = (d: Date) =>
 const sha256 = (file: string) =>
   crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
+/** Every file under dir, depth-first, with an explicit stack and a hard cap. */
 function walk(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const p = path.join(dir, e.name);
-    return e.isDirectory() ? walk(p) : [p];
-  });
+  const files: string[] = [];
+  const pending = [dir];
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const entryPath = path.join(current, entry.name);
+      if (entry.isDirectory()) pending.push(entryPath);
+      else files.push(entryPath);
+    }
+    if (files.length > WALK_FILES_MAX)
+      throw new Error(`walk(${dir}) passed ${WALK_FILES_MAX} files`);
+  }
+  return files.sort();
 }
 
 type RemoteObject = { key: string; size: number; etag: string };
 
 async function listR2(): Promise<RemoteObject[]> {
-  const out: RemoteObject[] = [];
+  const objects: RemoteObject[] = [];
   let token: string | undefined;
-  do {
-    const res = await getR2Client().send(
+  for (let page = 0; page < R2_LIST_PAGES_MAX; page++) {
+    const response = await getR2Client().send(
       new ListObjectsV2Command({
         Bucket: r2Bucket(),
         ContinuationToken: token,
-      })
+      }),
+      { abortSignal: AbortSignal.timeout(R2_REQUEST_TIMEOUT_MS) }
     );
-    for (const o of res.Contents ?? []) {
-      if (o.Key && !o.Key.endsWith("/"))
-        out.push({ key: o.Key, size: o.Size ?? 0, etag: o.ETag ?? "" });
+    for (const object of response.Contents ?? []) {
+      if (object.Key && !object.Key.endsWith("/"))
+        objects.push({
+          key: object.Key,
+          size: object.Size ?? 0,
+          etag: object.ETag ?? "",
+        });
     }
-    token = res.IsTruncated ? res.NextContinuationToken : undefined;
-  } while (token);
-  return out;
+    token = response.IsTruncated ? response.NextContinuationToken : undefined;
+    if (response.IsTruncated && !token)
+      throw new Error("R2 listing ended without a continuation token");
+    if (!token) return objects;
+  }
+  throw new Error(`R2 listing passed ${R2_LIST_PAGES_MAX} pages`);
+}
+
+/**
+ * Download to <file>.part first; only a complete download moves the old copy
+ * to r2-replaced and takes its place, so a failed or stalled transfer never
+ * leaves the mirror without the file.
+ */
+async function downloadObject(
+  object: RemoteObject,
+  file: string,
+  replacedFile: string
+): Promise<boolean> {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const response = await getR2Client().send(
+    new GetObjectCommand({ Bucket: r2Bucket(), Key: object.key }),
+    { abortSignal: AbortSignal.timeout(R2_DOWNLOAD_TIMEOUT_MS) }
+  );
+  const partFile = `${file}.part`;
+  await pipeline(response.Body as Readable, fs.createWriteStream(partFile));
+  const replacing = fs.existsSync(file);
+  if (replacing) {
+    fs.mkdirSync(path.dirname(replacedFile), { recursive: true });
+    fs.renameSync(file, replacedFile);
+  }
+  fs.renameSync(partFile, file);
+  return replacing;
 }
 
 /** Download missing/changed objects. Old copies go to r2-replaced/<ts>/. */
@@ -108,25 +166,14 @@ async function syncR2(ts: string) {
   let next = 0;
   const worker = async () => {
     while (next < todo.length) {
-      const o = todo[next++];
-      const file = path.join(root, o.key);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      if (fs.existsSync(file)) {
-        const old = path.join(replacedRoot, o.key);
-        fs.mkdirSync(path.dirname(old), { recursive: true });
-        fs.renameSync(file, old);
-        replaced++;
-      }
-      const res = await getR2Client().send(
-        new GetObjectCommand({ Bucket: r2Bucket(), Key: o.key })
-      );
-      const tmp = `${file}.part`;
-      await pipeline(res.Body as Readable, fs.createWriteStream(tmp));
-      fs.renameSync(tmp, file);
-      etags[o.key] = o.etag;
+      const object = todo[next++]!;
+      const file = path.join(root, object.key);
+      const replacedFile = path.join(replacedRoot, object.key);
+      if (await downloadObject(object, file, replacedFile)) replaced++;
+      etags[object.key] = object.etag;
     }
   };
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, worker));
   for (const o of remote) etags[o.key] ??= o.etag;
   fs.writeFileSync(etagFile, JSON.stringify(etags));
 

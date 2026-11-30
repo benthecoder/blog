@@ -27,6 +27,9 @@ export const RETRY_ATTEMPT_TIMEOUT_MS = 60_000;
 // instead of the same literal repeated at each fetch.
 export const EXTERNAL_FETCH_TIMEOUT_MS = 10_000;
 export const R2_REQUEST_TIMEOUT_MS = 20_000;
+export const R2_DOWNLOAD_TIMEOUT_MS = 5 * 60_000; // one object, body included
+// 1,000 keys per page: 10M objects. Hitting it means a loop bug, not a big bucket.
+export const R2_LIST_PAGES_MAX = 10_000;
 export const SEARCH_DEADLINE_MS = 20_000; // embedding + every search query
 export const DIGEST_CURIUS_DEADLINE_MS = 30_000;
 

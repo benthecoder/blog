@@ -7,6 +7,11 @@ import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { getR2Client } from "../utils/r2";
 import { PHOTO_COLLECTIONS_JSON } from "../config/paths";
 import {
+  R2_DOWNLOAD_TIMEOUT_MS,
+  R2_LIST_PAGES_MAX,
+  R2_REQUEST_TIMEOUT_MS,
+} from "../config/constants";
+import {
   groupPhotoObjects,
   photoExifFields,
   photoObjectId,
@@ -30,12 +35,16 @@ async function main() {
   const client = getR2Client();
   const objects: { key: string; photo: StreamPhoto }[] = [];
   let continuation: string | undefined;
+  let pageCount = 0;
   do {
+    if (++pageCount > R2_LIST_PAGES_MAX)
+      throw new Error(`R2 listing passed ${R2_LIST_PAGES_MAX} pages`);
     const page = await client.send(
       new ListObjectsV2Command({
         Bucket: bucket,
         ContinuationToken: continuation,
-      })
+      }),
+      { abortSignal: AbortSignal.timeout(R2_REQUEST_TIMEOUT_MS) }
     );
     for (const object of page.Contents ?? []) {
       const key = object.Key;
@@ -53,7 +62,8 @@ async function main() {
         continue;
       }
       const response = await client.send(
-        new GetObjectCommand({ Bucket: bucket, Key: key })
+        new GetObjectCommand({ Bucket: bucket, Key: key }),
+        { abortSignal: AbortSignal.timeout(R2_DOWNLOAD_TIMEOUT_MS) }
       );
       if (!response.Body) throw new Error(`No image body: ${key}`);
       const buffer = Buffer.from(await response.Body.transformToByteArray());

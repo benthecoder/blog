@@ -8,6 +8,7 @@ import {
   type PhotoObject,
 } from "./r2Photos";
 import { photoObjectId } from "./photoImport";
+import { R2_LIST_PAGES_MAX } from "@/config/constants";
 import type { StreamPhoto } from "@/types/photostream";
 
 const object = (key: string, version = '"one"'): PhotoObject => ({
@@ -136,5 +137,19 @@ describe("automatic R2 photos", () => {
     );
     expect(photo.blurDataURL).toMatch(/^data:image\/webp;base64,/);
     expect(photo).not.toHaveProperty("latitude");
+  });
+});
+
+describe("R2 listing bounds", () => {
+  it("throws instead of paging forever when the token never ends", async () => {
+    const send = vi.fn(async () => ({
+      Contents: [],
+      IsTruncated: true,
+      NextContinuationToken: "again",
+    }));
+    await expect(
+      listPhotoObjects({ send } as unknown as S3Client, "photos")
+    ).rejects.toThrow(/passed 10000 pages/);
+    expect(send).toHaveBeenCalledTimes(R2_LIST_PAGES_MAX);
   });
 });
