@@ -20,7 +20,7 @@ import { getVoyageClient } from "@/utils/clients";
 import { prepareEmbeddings } from "@/utils/chunking/prepareEmbeddings";
 import { replaceEmbeddings } from "@/utils/chunking/replaceEmbeddings";
 import { withEmbeddingRetry, wait } from "@/utils/retry";
-import { DELAY_BETWEEN_BATCHES, VOYAGE_MODEL } from "@/config/constants";
+import { EMBEDDING_BATCH_DELAY_MS, VOYAGE_MODEL } from "@/config/constants";
 
 // Check if table exists and create it if it doesn't
 const setupTable = async () => {
@@ -94,7 +94,7 @@ async function main() {
           )
         ),
       specificFile ? 50 : 120,
-      () => wait(DELAY_BETWEEN_BATCHES)
+      () => wait(EMBEDDING_BATCH_DELAY_MS)
     );
     spinner.succeed(
       `Prepared ${rows.length} chunks from ${posts.length} posts`

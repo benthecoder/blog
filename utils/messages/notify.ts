@@ -1,4 +1,5 @@
 import "server-only";
+import { EXTERNAL_FETCH_TIMEOUT_MS } from "@/config/constants";
 
 /** The email Benedict gets for each new /contact message. */
 export function messageEmail(body: string, sender: string | null) {
@@ -34,7 +35,7 @@ export async function notifyNewMessage(body: string, sender: string | null) {
       subject,
       text,
     }),
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
   });
   if (!response.ok)
     console.error(

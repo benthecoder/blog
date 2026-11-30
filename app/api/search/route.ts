@@ -11,6 +11,7 @@ import {
   SEMANTIC_SIMILARITY_THRESHOLD,
   SEARCH_RATE_LIMIT,
   SEARCH_RATE_WINDOW_SECONDS,
+  SEARCH_DEADLINE_MS,
 } from "@/config/constants";
 import { checkRateLimit } from "@/utils/rateLimit";
 import { clientIp, hashViewer } from "@/utils/clientIp";
@@ -139,7 +140,10 @@ export async function POST(request: Request) {
   // The database deadline starts before embedding and is shared by fallback reads.
   const queryOptions = {
     fetchOptions: {
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
+      signal: AbortSignal.any([
+        request.signal,
+        AbortSignal.timeout(SEARCH_DEADLINE_MS),
+      ]),
     },
   };
   try {

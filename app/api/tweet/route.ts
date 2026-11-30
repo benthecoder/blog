@@ -8,8 +8,14 @@ import { thoughtInputSchema } from "@/utils/tweets/input";
 
 import { parsePublicUrl } from "@/utils/tweets/link";
 import { connectDatabase, DATABASE_TIMEOUT_MS } from "@/utils/db";
+import {
+  THOUGHT_LINK_TITLE_CHARS_MAX,
+  THOUGHT_PUBLISH_RATE_LIMIT,
+  THOUGHT_PUBLISH_RATE_WINDOW_SECONDS,
+} from "@/config/constants";
 
 const URL_RE = /https?:\/\/[^\s]+/;
+const BEARER_PREFIX = "Bearer ";
 // RETURNING * must hand back the row it inserted; anything else is a bug.
 const createdTweetSchema = z.object({ id: z.number().int().positive() });
 
@@ -18,8 +24,8 @@ export async function POST(request: Request) {
     const rate = await checkRateLimit({
       scope: "thought-publish",
       viewer: hashViewer(clientIp(request)),
-      limit: 20,
-      windowSeconds: 60,
+      limit: THOUGHT_PUBLISH_RATE_LIMIT,
+      windowSeconds: THOUGHT_PUBLISH_RATE_WINDOW_SECONDS,
       failOpen: false,
     });
     if (!rate.ok)
@@ -37,8 +43,8 @@ export async function POST(request: Request) {
       );
     const captureSecret = process.env.TWEET_SECRET;
     const authorization = request.headers.get("authorization");
-    const captureToken = authorization?.startsWith("Bearer ")
-      ? authorization.slice(7)
+    const captureToken = authorization?.startsWith(BEARER_PREFIX)
+      ? authorization.slice(BEARER_PREFIX.length)
       : null;
     const shortcutAuthorized =
       captureSecret &&
@@ -79,7 +85,10 @@ export async function POST(request: Request) {
   // locally. A client (e.g. the shortcut) may send one.
   const title =
     link && typeof body.title === "string"
-      ? body.title.replace(/\s+/g, " ").trim().slice(0, 300) || null
+      ? body.title
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, THOUGHT_LINK_TITLE_CHARS_MAX) || null
       : null;
 
   if (!content.trim() && !link) {

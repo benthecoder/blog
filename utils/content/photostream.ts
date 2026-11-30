@@ -14,6 +14,7 @@ import { applyCollectionPlaces } from "@/utils/photoPlaces";
 import { journalSlugFor } from "@/utils/photoJournal";
 import { getPostSlugs } from "@/utils/content/posts";
 import type { PhotoCollection, StreamPhoto } from "@/types/photostream";
+import { R2_REQUEST_TIMEOUT_MS } from "@/config/constants";
 
 function withJournalLinks(collections: PhotoCollection[]): PhotoCollection[] {
   let slugs: Set<string>;
@@ -57,7 +58,7 @@ const readCached = unstable_cache(
         Key: object.key,
         IfMatch: object.version.startsWith('"') ? object.version : undefined,
       }),
-      { abortSignal: AbortSignal.timeout(20000) }
+      { abortSignal: AbortSignal.timeout(R2_REQUEST_TIMEOUT_MS) }
     );
     if (!response.Body) throw new Error(`No image body: ${object.key}`);
     return readPhotoMetadata(

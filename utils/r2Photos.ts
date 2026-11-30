@@ -10,6 +10,7 @@ import {
   photoObjectUrl,
   titleFromFolder,
 } from "./photoImport";
+import { R2_REQUEST_TIMEOUT_MS } from "@/config/constants";
 
 export interface PhotoObject {
   key: string;
@@ -26,7 +27,7 @@ export async function listPhotoObjects(client: S3Client, bucket: string) {
         Bucket: bucket,
         ContinuationToken: continuation,
       }),
-      { abortSignal: AbortSignal.timeout(20000) }
+      { abortSignal: AbortSignal.timeout(R2_REQUEST_TIMEOUT_MS) }
     );
     for (const object of page.Contents ?? []) {
       const key = object.Key;

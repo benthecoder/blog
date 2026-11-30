@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { requireEnv } from "@/utils/env";
+import { EXTERNAL_FETCH_TIMEOUT_MS } from "@/config/constants";
 
 const TOKEN_ENDPOINT = `https://accounts.spotify.com/api/token`;
 const RECENTLY_PLAYED_ENDPOINT = `https://api.spotify.com/v1/me/player/recently-played`;
@@ -62,7 +63,7 @@ async function refreshAccessToken(): Promise<{ access_token: string }> {
       refresh_token: refreshToken,
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
   });
 
   const data = tokenResponseSchema.parse(await response.json());
@@ -94,7 +95,7 @@ async function fetchRecentlyPlayed(limit: number) {
       Authorization: `Bearer ${access_token}`,
     },
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
   });
 
   if (!response.ok) {
