@@ -82,7 +82,7 @@ export default function SearchModal() {
     <dialog
       ref={dialogRef}
       aria-label="Search posts"
-      className="fixed inset-0 z-100 m-0 h-full max-h-none w-full max-w-none hidden open:flex items-start justify-center border-0 bg-transparent p-0 pt-[8vh] text-inherit backdrop:bg-transparent"
+      className="fixed inset-0 z-100 m-0 max-h-none size-full max-w-none hidden open:flex items-start justify-center border-0 bg-transparent p-0 pt-[8vh] text-inherit backdrop:bg-transparent"
       onCancel={(event) => {
         event.preventDefault();
         setOpen(false);

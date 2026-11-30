@@ -712,7 +712,7 @@ export default function KnowledgeMap({
           ref={canvasRef}
           role="img"
           aria-label={`${filtered.length} entries arranged by topic`}
-          className="block h-full w-full"
+          className="block size-full"
           style={{ background: "transparent" }}
         />
         <div className="absolute bottom-3 right-3 z-10">

@@ -165,7 +165,7 @@ export default function SearchExplorer({
               fill="none"
               stroke="currentColor"
               strokeWidth="1.5"
-              className="h-4 w-4"
+              className="size-4"
             >
               <path d="m6 6 12 12M6 18 18 6" />
             </svg>

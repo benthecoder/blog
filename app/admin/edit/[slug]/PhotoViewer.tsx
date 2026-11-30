@@ -260,7 +260,7 @@ export function PhotoViewer({
                 <img
                   src={placeholder}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-contain"
+                  className="absolute inset-0 size-full object-contain"
                 />
               )}
               {ready && (
@@ -269,7 +269,7 @@ export function PhotoViewer({
                   key={ready.key}
                   src={ready.url}
                   alt={photo.name}
-                  className="absolute inset-0 h-full w-full object-contain transition-opacity duration-150 starting:opacity-0"
+                  className="absolute inset-0 size-full object-contain transition-opacity duration-150 starting:opacity-0"
                 />
               )}
             </div>

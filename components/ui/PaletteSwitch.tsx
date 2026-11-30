@@ -43,7 +43,7 @@ const PaletteSwitch = () => {
           drawing tints with the palette it switches to. */}
       <SketchIcon
         src="/icons/palette.svg"
-        className="w-6 h-6 md:w-12 md:h-12 transition-opacity duration-200 opacity-80 hover:opacity-100"
+        className="size-6 md:size-12 transition-opacity duration-200 opacity-80 hover:opacity-100"
       />
     </button>
   );
