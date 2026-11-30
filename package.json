@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "oxlint",
     "lint:design": "tsx scripts/checkDesignTokens.ts",
+    "typecheck:strict": "tsx scripts/checkStrictTypes.ts",
     "test": "vitest run",
     "test:browser": "playwright test",
     "test:watch": "vitest",
@@ -32,8 +33,7 @@
     "photos:build": "sh scripts/photokit/build.sh",
     "photos:sync": "tsx scripts/syncPhotoCollections.ts",
     "check:unused": "knip",
-    "typecheck": "tsc --noEmit",
-    "typecheck:strict": "tsx scripts/checkStrictTypes.ts"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1162.0",
