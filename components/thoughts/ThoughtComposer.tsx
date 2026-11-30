@@ -1,9 +1,18 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { THOUGHT_MAX_LENGTH } from "@/config/constants";
+import { Button } from "@/components/ui/Button";
+import { linkHost } from "@/utils/tweets/link";
+import type { CuriusHit } from "@/utils/curiusSearch";
 
 const fieldClass =
   "w-full rounded-sm border border-line bg-transparent px-3 py-3 text-base text-primary placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -16,14 +25,100 @@ type PublishState =
   | { kind: "signed-out" }
   | { kind: "signing-out" };
 
-export default function ThoughtComposer() {
+type Mention = { start: number; query: string };
+
+function mentionAt(note: string, caret: number): Mention | null {
+  const until = note.slice(0, caret);
+  const at = until.lastIndexOf("@");
+  if (at < 0) return null;
+  if (at > 0 && /[\w]/.test(until[at - 1] ?? "")) return null;
+  const query = until.slice(at + 1);
+  if (query.includes("\n") || query.length > 48) return null;
+  if (/\s/.test(query)) return null;
+  return { start: at, query };
+}
+
+export default function ThoughtComposer({
+  initialUrl = "",
+  initialTitle = "",
+  initialBody = "",
+}: {
+  initialUrl?: string;
+  initialTitle?: string;
+  initialBody?: string;
+}) {
   const router = useRouter();
-  const [note, setNote] = useState("");
-  const [link, setLink] = useState("");
-  const [title, setTitle] = useState("");
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [note, setNote] = useState(initialBody);
+  const [link, setLink] = useState(initialUrl);
+  const [title, setTitle] = useState(initialTitle);
+  const [offer, setOffer] = useState<string | null>(null);
+  const [caret, setCaret] = useState(initialBody.length);
+  const [results, setResults] = useState<CuriusHit[]>([]);
+  const [active, setActive] = useState(0);
   const [state, setState] = useState<PublishState>({ kind: "idle" });
   const pending = useRef(false);
+  const searchId = useRef(0);
   const busy = state.kind === "publishing" || state.kind === "signing-out";
+  const mention = mentionAt(note, caret) ?? mentionAt(note, note.length);
+  const host = link.trim() ? linkHost(link) : "";
+
+  useEffect(() => {
+    if (!mention) {
+      setResults([]);
+      return;
+    }
+    const id = ++searchId.current;
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams();
+      if (mention.query) params.set("q", mention.query);
+      void fetch(`/api/curius/search?${params}`)
+        .then((response) => response.json())
+        .then((body: { hits?: CuriusHit[] }) => {
+          if (id !== searchId.current) return;
+          setResults((body.hits ?? []).slice(0, 8));
+          setActive(0);
+        })
+        .catch(() => {
+          if (id !== searchId.current) return;
+          setResults([]);
+        });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [mention?.query, mention?.start]);
+
+  function attach(hit: CuriusHit) {
+    const current = mentionAt(note, caret);
+    const nextNote = current
+      ? note.slice(0, current.start) + note.slice(caret)
+      : note;
+    setNote(nextNote.trimStart());
+    setLink(hit.url);
+    setTitle(hit.title);
+    setOffer(
+      hit.snippetKind === "highlight" || hit.snippetKind === "note"
+        ? hit.snippet
+        : null
+    );
+    setResults([]);
+    setActive(0);
+    setState({ kind: "idle" });
+    area.current?.focus();
+  }
+
+  function useOffer() {
+    if (!offer) return;
+    const quote = offer;
+    setNote((current) => (current.trim() ? `${quote}\n\n${current}` : quote));
+    setOffer(null);
+    area.current?.focus();
+  }
+
+  function clearLink() {
+    setLink("");
+    setTitle("");
+    setOffer(null);
+  }
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,6 +148,7 @@ export default function ThoughtComposer() {
       setNote("");
       setLink("");
       setTitle("");
+      setOffer(null);
       setState({ kind: "published" });
       router.refresh();
     } catch {
@@ -82,9 +178,64 @@ export default function ThoughtComposer() {
     }
   }
 
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (!mention || results.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive((value) => (value + 1) % results.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((value) => (value - 1 + results.length) % results.length);
+    } else if (event.key === "Enter" || event.key === "Tab") {
+      event.preventDefault();
+      const hit = results[active] ?? results[0];
+      if (hit) attach(hit);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setResults([]);
+    }
+  }
+
+  const attached = Boolean(link.trim());
+
   return (
     <form onSubmit={publish} className="space-y-6">
-      <div>
+      {attached ? (
+        <div className="thought-citation">
+          <p className="thought-citation-line">
+            <a
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="curius-find-title"
+            >
+              {title.trim() || host || link}
+            </a>
+            {host ? <span className="curius-find-host"> {host}</span> : null}
+            <Button
+              type="button"
+              variant="quiet"
+              size="sm"
+              className="thought-citation-drop"
+              onClick={clearLink}
+            >
+              drop
+            </Button>
+          </p>
+          {offer ? (
+            <Button
+              type="button"
+              variant="quiet"
+              className="thought-quote-offer"
+              onClick={useOffer}
+            >
+              <span className="thought-quote-text">{offer}</span>
+              <span className="thought-quote-action">quote</span>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="thought-compose-field">
         <label
           htmlFor="thought-note"
           className="mb-2 block text-sm text-primary"
@@ -93,48 +244,78 @@ export default function ThoughtComposer() {
         </label>
         <textarea
           id="thought-note"
+          ref={area}
           name="body"
           rows={6}
           maxLength={THOUGHT_MAX_LENGTH}
           value={note}
           onChange={(event) => {
             setNote(event.target.value);
+            setCaret(event.target.selectionStart);
             setState({ kind: "idle" });
           }}
-          placeholder="start anywhere…"
+          onClick={(event) => setCaret(event.currentTarget.selectionStart)}
+          onKeyUp={(event) => setCaret(event.currentTarget.selectionStart)}
+          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+          onKeyDown={onKeyDown}
           disabled={busy}
           className={`${fieldClass} min-h-52 resize-y leading-relaxed`}
         />
+        {mention && results.length > 0 ? (
+          <div className="thought-mention" role="listbox">
+            {results.map((hit, index) => (
+              <Button
+                key={hit.id}
+                type="button"
+                variant="quiet"
+                role="option"
+                aria-selected={index === active}
+                className="thought-mention-row"
+                data-active={index === active ? "true" : "false"}
+                onClick={() => attach(hit)}
+              >
+                <span className="thought-mention-title">{hit.title}</span>
+                {hit.host ? (
+                  <span className="thought-mention-host">{hit.host}</span>
+                ) : null}
+              </Button>
+            ))}
+          </div>
+        ) : null}
         <p className="mt-2 text-right text-xs tabular-nums text-muted">
           {note.length.toLocaleString()} / {THOUGHT_MAX_LENGTH.toLocaleString()}
         </p>
       </div>
-      <div>
-        <label
-          htmlFor="thought-link"
-          className="mb-2 block text-sm text-primary"
-        >
-          link <span className="text-muted">(optional)</span>
-        </label>
-        <input
-          id="thought-link"
-          name="link"
-          type="url"
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-          maxLength={2048}
-          value={link}
-          onChange={(event) => {
-            setLink(event.target.value);
-            setState({ kind: "idle" });
-          }}
-          placeholder="https://…"
-          disabled={busy}
-          className={fieldClass}
-        />
-      </div>
-      {link.trim() && (
+      {!attached ? (
+        <div>
+          <label
+            htmlFor="thought-link"
+            className="mb-2 block text-sm text-primary"
+          >
+            link{" "}
+            <span className="text-muted">
+              (optional, or type @ in the note)
+            </span>
+          </label>
+          <input
+            id="thought-link"
+            name="link"
+            type="url"
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            maxLength={2048}
+            value={link}
+            onChange={(event) => {
+              setLink(event.target.value);
+              setState({ kind: "idle" });
+            }}
+            disabled={busy}
+            className={fieldClass}
+          />
+        </div>
+      ) : null}
+      {attached && !title.trim() ? (
         <div>
           <label
             htmlFor="thought-title"
@@ -155,20 +336,21 @@ export default function ThoughtComposer() {
             className={fieldClass}
           />
         </div>
-      )}
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
         <p className="text-xs text-muted">publishes to your public stream.</p>
-        <button
+        <Button
           type="submit"
+          variant="solid"
           disabled={
             busy ||
             (!note.trim() && !link.trim()) ||
             state.kind === "signed-out"
           }
-          className="min-h-11 rounded-sm bg-ink px-5 py-2 text-sm text-paper dark:bg-chalk dark:text-night disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="min-h-11 rounded-sm bg-ink px-5 py-2 text-sm text-paper dark:bg-chalk dark:text-night disabled:opacity-40"
         >
           {state.kind === "publishing" ? "publishing…" : "publish thought"}
-        </button>
+        </Button>
       </div>
       {state.kind === "error" && (
         <p role="alert" className="text-sm text-primary">
@@ -187,13 +369,14 @@ export default function ThoughtComposer() {
             Sign in in a new tab
           </Link>
           , then{" "}
-          <button
+          <Button
             type="button"
+            variant="quiet"
             className="underline"
             onClick={() => setState({ kind: "idle" })}
           >
             try publishing again
-          </button>
+          </Button>
           . Your writing stays here.
         </p>
       )}
@@ -205,14 +388,15 @@ export default function ThoughtComposer() {
           </Link>
         </p>
       )}
-      <button
+      <Button
         type="button"
+        variant="quiet"
         onClick={() => void signOut()}
         disabled={busy}
         className="min-h-11 text-xs text-muted underline underline-offset-4 hover:text-accent disabled:opacity-40"
       >
         {state.kind === "signing-out" ? "signing out…" : "sign out"}
-      </button>
+      </Button>
     </form>
   );
 }

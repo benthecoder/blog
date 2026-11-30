@@ -24,7 +24,6 @@
     "components/search/SearchExplorer.tsx": 5,
     "components/search/SearchFilters.tsx": 4,
     "components/syllabus/CurriculumMap.tsx": 2,
-    "components/thoughts/ThoughtComposer.tsx": 3,
     "components/visualizations/KnowledgeMap.tsx": 7,
     "components/visualizations/Timeline.tsx": 1
   }
