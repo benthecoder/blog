@@ -1,23 +1,24 @@
-import { searchCuriusLibrary } from "@/utils/curiusLibrary";
+import { loadCuriusSave, searchCuriusLibrary } from "@/utils/curiusLibrary";
 import CuriusSearch from "@/components/curius/CuriusSearch";
-
-export const revalidate = 3600;
 
 export default async function CuriusPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; tag?: string }>;
+  searchParams: Promise<{ q?: string; tag?: string; open?: string }>;
 }) {
   const params = await searchParams;
   const query = (params.q ?? "").trim();
   const tag = (params.tag ?? "").trim();
+  const openId = (params.open ?? "").trim();
   let hits: Awaited<ReturnType<typeof searchCuriusLibrary>>["hits"] = [];
   let tags: Awaited<ReturnType<typeof searchCuriusLibrary>>["tags"] = [];
+  let initialSave = null;
   let failed = false;
   try {
     const result = await searchCuriusLibrary(query, tag, 30);
     hits = result.hits;
     tags = result.tags;
+    if (openId) initialSave = await loadCuriusSave(openId);
   } catch {
     failed = true;
   }
@@ -41,6 +42,8 @@ export default async function CuriusPage({
           initialQuery={query}
           initialTag={tag}
           initialHits={hits}
+          initialOpenId={openId}
+          initialSave={initialSave}
           tags={tags}
         />
       )}

@@ -10,6 +10,21 @@ export type CuriusRecord = {
   comments: string[];
 };
 
+export type CuriusPassage = {
+  text: string;
+  comments: string[];
+};
+
+type CuriusThoughtLink = {
+  id: number;
+  content: string;
+};
+
+export type CuriusSave = CuriusRecord & {
+  passages: CuriusPassage[];
+  thoughts: CuriusThoughtLink[];
+};
+
 type CuriusSnippetKind = "highlight" | "note" | "comment";
 
 export type CuriusHit = {

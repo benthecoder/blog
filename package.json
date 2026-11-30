@@ -32,7 +32,10 @@
     "photos:build": "sh scripts/photokit/build.sh",
     "photos:sync": "tsx scripts/syncPhotoCollections.ts",
     "check:unused": "knip",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "curius:sync": "tsx scripts/syncCuriusLibrary.ts",
+    "curius:sync:incremental": "tsx scripts/syncCuriusLibrary.ts --incremental",
+    "curius:export": "tsx scripts/syncCuriusLibrary.ts --export-only --export"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1162.0",

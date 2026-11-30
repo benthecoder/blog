@@ -1759,7 +1759,20 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
 }
 
 .curius-find-title {
+  display: inline;
+  width: auto;
+  max-width: 100%;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  margin: 0;
+  padding: 0 0 0.05rem !important;
+  border: 0 !important;
+  border-radius: 0;
+  background-color: transparent !important;
   color: var(--color-ink);
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
   text-decoration: none;
   background-image: var(--link-underline, url("../public/underline.svg"));
   background-size: 100% 4px;
@@ -1767,8 +1780,10 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
   background-repeat: no-repeat;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  padding-bottom: 0.05rem;
   line-height: 1.4;
+  cursor: pointer;
+  transform: none !important;
+  justify-content: flex-start;
 }
 
 .curius-find-hit[data-active="true"] .curius-find-title,
@@ -1816,6 +1831,107 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
 .curius-find-empty {
   margin: 1.75rem 0 0;
   color: var(--color-muted);
+}
+
+.curius-find-title mark,
+.curius-find-snippet mark,
+.curius-find-note mark,
+.curius-find-highlight mark,
+.curius-find-comment mark {
+  background: color-mix(in oklab, var(--color-ink) 14%, transparent);
+  color: inherit;
+  padding: 0 0.05em;
+}
+
+.dark .curius-find-title mark,
+.dark .curius-find-snippet mark,
+.dark .curius-find-note mark,
+.dark .curius-find-highlight mark,
+.dark .curius-find-comment mark {
+  background: color-mix(in oklab, var(--color-chalk) 22%, transparent);
+}
+
+.curius-find-detail {
+  margin: 0.7rem 0 0;
+  max-width: 36rem;
+}
+
+.curius-find-detail-meta,
+.curius-find-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.7rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.curius-find-detail-tags {
+  margin-top: 0.45rem;
+}
+
+.curius-find-original {
+  color: var(--color-ink);
+  text-decoration: none;
+  background-image: var(--link-underline, url("../public/underline.svg"));
+  background-size: 100% 4px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+
+.dark .curius-find-original {
+  color: var(--color-chalk);
+  background-image: var(--link-underline-dark, url("../public/underline.svg"));
+}
+
+.curius-find-note,
+.curius-find-highlight,
+.curius-find-comment,
+.curius-find-thought {
+  margin: 0.7rem 0 0;
+  font-size: 0.975rem;
+  line-height: 1.45;
+  color: var(--color-ink);
+}
+
+.dark .curius-find-note,
+.dark .curius-find-highlight,
+.dark .curius-find-comment,
+.dark .curius-find-thought {
+  color: var(--color-chalk);
+}
+
+.curius-find-highlight,
+.curius-find-note {
+  font-style: italic;
+}
+
+.curius-find-passage + .curius-find-passage .curius-find-highlight {
+  margin-top: 0.85rem;
+}
+
+.curius-find-comment,
+.curius-find-thought {
+  font-style: normal;
+  color: var(--color-muted);
+}
+
+.dark .curius-find-comment,
+.dark .curius-find-thought {
+  color: var(--color-chalk);
+  opacity: 0.8;
+}
+
+.curius-find-comment {
+  padding-left: 0.9rem;
+}
+
+.curius-find-thought a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .thought-compose-field {
