@@ -9,9 +9,6 @@ export const CURIUS_PAGES_MAX = 60;
 export const CURIUS_PAGE_TIMEOUT_MS = 12_000;
 export const CURIUS_UPSERT_ROWS_PER_BATCH = 80;
 export const CURIUS_FULL_SYNC_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
-export const CURIUS_EXPORT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
-// One missed weekly export is tolerated; two is an alert.
-export const CURIUS_EXPORT_AGE_MS_MAX = 8 * 24 * 60 * 60 * 1000;
 // A full sync may soft-delete at most max(25, 1%) of live saves unless the
 // caller passes allowMassDelete. Curius returning a short list must never
 // look like Benedict deleting his library.
@@ -83,19 +80,6 @@ export function planSoftDeletes({
     );
   }
   return deleteIds;
-}
-
-export function exportIsDue(lastExportAt: Date | null, nowMs: number): boolean {
-  if (!lastExportAt) return true;
-  return nowMs - lastExportAt.getTime() >= CURIUS_EXPORT_INTERVAL_MS;
-}
-
-export function exportIsStale(
-  lastExportAt: Date | null,
-  nowMs: number
-): boolean {
-  if (!lastExportAt) return true;
-  return nowMs - lastExportAt.getTime() > CURIUS_EXPORT_AGE_MS_MAX;
 }
 
 function assert(condition: unknown, message: string): asserts condition {

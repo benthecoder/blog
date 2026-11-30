@@ -22,9 +22,6 @@ const ok = {
   deleted: 0,
   restored: 0,
   counts: {},
-  exportKey: null,
-  exportError: null,
-  exportStale: false,
 };
 
 function request(token?: string) {
@@ -62,28 +59,19 @@ it("runs with explicit options and reports success", async () => {
   const response = await GET(request("s3cret"));
   expect(response.status).toBe(200);
   expect(mocks.syncCuriusLibrary).toHaveBeenCalledWith("incremental", {
-    export: "due",
     allowMassDelete: false,
     deadlineMs: CURIUS_CRON_DEADLINE_MS,
   });
 });
 
-it("fails the cron when the export fails", async () => {
-  mocks.syncCuriusLibrary.mockResolvedValue({
-    ...ok,
-    exportError: "AccessDenied",
-  });
+it("never uploads a backup from the cron", async () => {
   const response = await GET(request("s3cret"));
-  expect(response.status).toBe(500);
-  expect(await response.json()).toMatchObject({
-    ok: false,
-    exportError: "AccessDenied",
-  });
-});
-
-it("fails the cron when the last export is over eight days old", async () => {
-  mocks.syncCuriusLibrary.mockResolvedValue({ ...ok, exportStale: true });
-  expect((await GET(request("s3cret"))).status).toBe(500);
+  expect(await response.json()).toMatchObject({ ok: true });
+  const [, options] = mocks.syncCuriusLibrary.mock.calls[0];
+  expect(Object.keys(options).sort()).toEqual([
+    "allowMassDelete",
+    "deadlineMs",
+  ]);
 });
 
 it("fails the cron when a guard refuses the sync", async () => {

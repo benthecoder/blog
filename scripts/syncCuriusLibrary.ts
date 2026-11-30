@@ -55,7 +55,6 @@ async function main() {
   } else {
     const mode = hasFlag("--incremental") ? "incremental" : "full";
     const result = await syncCuriusLibrary(mode, {
-      export: hasFlag("--r2") ? "always" : "never",
       allowMassDelete: hasFlag("--allow-mass-delete"),
       deadlineMs: CURIUS_CLI_DEADLINE_MS,
     });
@@ -69,8 +68,6 @@ async function main() {
           unchanged: result.unchanged,
           deleted: result.deleted,
           restored: result.restored,
-          exportKey: result.exportKey,
-          exportError: result.exportError,
           counts,
           measured: {
             saves: 3202,
@@ -85,7 +82,6 @@ async function main() {
         2
       )
     );
-    if (result.exportError) process.exitCode = 1;
   }
   if (wantExport) {
     const body = await exportCuriusSnapshot();

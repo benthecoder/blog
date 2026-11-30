@@ -1,5 +1,4 @@
 import { gzipSync } from "node:zlib";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
 import {
   contentHashOf,
   countParts,
@@ -28,16 +27,12 @@ import {
   assertCuriusSave,
   assertFetchCoversLive,
   assertSaveCounts,
-  exportIsDue,
-  exportIsStale,
   planSoftDeletes,
 } from "@/utils/curiusInvariants";
 
 export type SyncMode = "full" | "incremental";
 
 export type SyncOptions = {
-  /** "due" exports when the last export is a week old or missing. */
-  export: "always" | "due" | "never";
   allowMassDelete: boolean;
   /** One deadline shared by every Curius fetch and every query. */
   deadlineMs: number;
@@ -51,10 +46,6 @@ export type SyncResult = {
   deleted: number;
   restored: number;
   counts: CuriusCounts;
-  exportKey: string | null;
-  exportError: string | null;
-  /** True when no export has succeeded within CURIUS_EXPORT_AGE_MS_MAX. */
-  exportStale: boolean;
 };
 
 type PreparedSave = {
@@ -252,25 +243,6 @@ async function syncFull(
   return { ...tally, fetched: bookmarks.length, deleted };
 }
 
-async function runExport(
-  sql: Sql,
-  wanted: SyncOptions["export"],
-  lastExportAt: Date | null,
-  deadline: AbortSignal
-): Promise<{ key: string | null; error: string | null }> {
-  const due =
-    wanted === "always" ||
-    (wanted === "due" && exportIsDue(lastExportAt, Date.now()));
-  if (!due) return { key: null, error: null };
-  try {
-    return { key: await exportCuriusLibraryToR2(sql, deadline), error: null };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error("curius export failed:", message);
-    return { key: null, error: message };
-  }
-}
-
 export async function syncCuriusLibrary(
   mode: SyncMode,
   options: SyncOptions
@@ -285,16 +257,7 @@ export async function syncCuriusLibrary(
       : { ...(await syncIncremental(sql, hashes, deadline)), deleted: 0 };
 
   const counts = await countCuriusLibrary(sql);
-  const before = await loadSyncState(sql);
-  const exported = await runExport(
-    sql,
-    options.export,
-    before.lastExportAt,
-    deadline
-  );
-  const now = new Date();
-  await recordSyncState(sql, { mode, now, counts, exported });
-  const lastExportAt = exported.key ? now : before.lastExportAt;
+  await recordSyncState(sql, { mode, now: new Date(), counts });
   return {
     mode,
     fetched: synced.fetched,
@@ -303,9 +266,6 @@ export async function syncCuriusLibrary(
     deleted: synced.deleted,
     restored: synced.restored,
     counts,
-    exportKey: exported.key,
-    exportError: exported.error,
-    exportStale: exportIsStale(lastExportAt, now.getTime()),
   };
 }
 
@@ -315,12 +275,10 @@ async function recordSyncState(
     mode,
     now,
     counts,
-    exported,
   }: {
     mode: SyncMode;
     now: Date;
     counts: CuriusCounts;
-    exported: { key: string | null; error: string | null };
   }
 ): Promise<void> {
   const nowIso = now.toISOString();
@@ -329,12 +287,6 @@ async function recordSyncState(
     UPDATE curius_sync_state
     SET last_full_at = COALESCE(${fullAt}::timestamptz, last_full_at),
         last_incremental_at = ${nowIso}::timestamptz,
-        last_export_at = CASE WHEN ${exported.key}::text IS NULL THEN last_export_at ELSE ${nowIso}::timestamptz END,
-        last_export_key = COALESCE(${exported.key}, last_export_key),
-        last_export_error = CASE
-          WHEN ${exported.key}::text IS NOT NULL THEN NULL
-          ELSE COALESCE(${exported.error}, last_export_error)
-        END,
         last_counts = ${JSON.stringify(counts)}::jsonb
     WHERE id = 1
   `;
@@ -348,6 +300,11 @@ export async function shouldRunFullSync(
   return Date.now() - lastFullAt.getTime() >= CURIUS_FULL_SYNC_INTERVAL_MS;
 }
 
+// The snapshot is only ever written to a local, gitignored file by
+// `pnpm curius:export`. The blog's R2 bucket is publicly readable through
+// R2_PUBLIC_URL (public access covers every key, "private/" included), so the
+// cron must never upload this there. A separate bucket with public access off
+// (R2_PRIVATE_BUCKET) could bring back an automatic weekly upload.
 export async function exportCuriusSnapshot(
   sql: Sql = curiusSql()
 ): Promise<Buffer> {
@@ -362,26 +319,4 @@ export async function exportCuriusSnapshot(
     rows.map((row) => JSON.stringify(row)).join("\n") +
     (rows.length ? "\n" : "");
   return gzipSync(Buffer.from(lines, "utf8"));
-}
-
-async function exportCuriusLibraryToR2(
-  sql: Sql,
-  deadline: AbortSignal
-): Promise<string> {
-  const { getR2Client, r2Bucket } = await import("@/utils/r2");
-  const body = await exportCuriusSnapshot(sql);
-  const day = new Date().toISOString().slice(0, 10);
-  const key = `private/curius/curius-saves-${day}.jsonl.gz`;
-  await getR2Client().send(
-    new PutObjectCommand({
-      Bucket: r2Bucket(),
-      Key: key,
-      Body: body,
-      ContentType: "application/gzip",
-      ContentEncoding: "gzip",
-      CacheControl: "private, no-store",
-    }),
-    { abortSignal: deadline }
-  );
-  return key;
 }

@@ -11,13 +11,9 @@ import {
 } from "./curiusParse";
 import {
   CURIUS_DELETE_COUNT_FLOOR,
-  CURIUS_EXPORT_AGE_MS_MAX,
-  CURIUS_EXPORT_INTERVAL_MS,
   CuriusSyncError,
   assertCuriusSave,
   assertFetchCoversLive,
-  exportIsDue,
-  exportIsStale,
   planSoftDeletes,
   softDeleteLimit,
 } from "./curiusInvariants";
@@ -228,22 +224,6 @@ describe("soft-delete guard", () => {
         allowMassDelete: true,
       })
     ).not.toThrow();
-  });
-});
-
-describe("export schedule", () => {
-  const now = Date.parse("2026-11-30T11:00:00Z");
-  it("is due weekly and stale after eight days", () => {
-    expect(CURIUS_EXPORT_AGE_MS_MAX).toBeGreaterThan(CURIUS_EXPORT_INTERVAL_MS);
-    expect(exportIsDue(null, now)).toBe(true);
-    expect(exportIsStale(null, now)).toBe(true);
-    const sixDays = new Date(now - 6 * 864e5);
-    const sevenDays = new Date(now - 7 * 864e5);
-    const nineDays = new Date(now - 9 * 864e5);
-    expect(exportIsDue(sixDays, now)).toBe(false);
-    expect(exportIsDue(sevenDays, now)).toBe(true);
-    expect(exportIsStale(sevenDays, now)).toBe(false);
-    expect(exportIsStale(nineDays, now)).toBe(true);
   });
 });
 

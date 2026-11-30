@@ -218,8 +218,6 @@ export type HashRow = { hash: string; deleted: boolean };
 
 export type SyncState = {
   lastFullAt: Date | null;
-  lastExportAt: Date | null;
-  lastExportError: string | null;
 };
 
 function asDate(value: Date | string | null | undefined): Date | null {
@@ -237,18 +235,9 @@ export async function loadSyncState(
   sql: Sql = curiusSql()
 ): Promise<SyncState> {
   const [row] = (await sql`
-    SELECT last_full_at, last_export_at, last_export_error
-    FROM curius_sync_state WHERE id = 1
-  `) as {
-    last_full_at: Date | string | null;
-    last_export_at: Date | string | null;
-    last_export_error: string | null;
-  }[];
-  return {
-    lastFullAt: asDate(row?.last_full_at),
-    lastExportAt: asDate(row?.last_export_at),
-    lastExportError: row?.last_export_error ?? null,
-  };
+    SELECT last_full_at FROM curius_sync_state WHERE id = 1
+  `) as { last_full_at: Date | string | null }[];
+  return { lastFullAt: asDate(row?.last_full_at) };
 }
 
 export async function loadHashes(

@@ -23,20 +23,11 @@ export async function GET(request: Request) {
   try {
     const full = await shouldRunFullSync();
     const result = await syncCuriusLibrary(full ? "full" : "incremental", {
-      export: "due",
       allowMassDelete: false,
       deadlineMs: CURIUS_CRON_DEADLINE_MS,
     });
-    // A failed or overdue backup fails the cron so Vercel shows it red,
-    // instead of a warning nobody reads.
-    const ok = result.exportError === null && !result.exportStale;
-    if (!ok) {
-      console.error("curius cron: export failed or stale", {
-        exportError: result.exportError,
-        exportStale: result.exportStale,
-      });
-    }
-    return Response.json({ ok, ...result }, { status: ok ? 200 : 500 });
+    // No backup upload here: see exportCuriusSnapshot in utils/curiusSync.ts.
+    return Response.json({ ok: true, ...result });
   } catch (error) {
     console.error("curius cron failed:", error);
     const message = error instanceof Error ? error.message : "sync failed";
