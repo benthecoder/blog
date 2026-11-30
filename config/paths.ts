@@ -12,6 +12,13 @@ export const PAPERS_ROUTE = "/papers";
 export const ESSAYS_DIR = path.join(ROOT_DIR, "essays");
 export const ESSAY_DRAFTS_DIR = path.join(ESSAYS_DIR, "drafts");
 export const RECIPES_DIR = path.join(ROOT_DIR, "recipes");
+// Directories the site cannot exist without. A missing one is a broken
+// checkout or a wrong cwd, never "no content": scans throw instead of
+// returning an empty list. Wiki, essays, and drafts may legitimately be absent.
+export const REQUIRED_CONTENT_DIRS: ReadonlySet<string> = new Set([
+  POSTS_DIR,
+  RECIPES_DIR,
+]);
 
 // Local-only helper + cache for the admin "photos from this day" panel.
 export const PHOTOKIT_BIN = path.join(ROOT_DIR, ".cache", "bin", "photokit");

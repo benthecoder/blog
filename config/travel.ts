@@ -261,8 +261,16 @@ for (const place of PLACE_DEFINITIONS) {
     seen.add(current.id);
     current = current.parentId ? byId.get(current.parentId) : undefined;
   }
-  for (const name of [place.label, ...(place.aliases ?? [])])
-    byName.set(name.trim().toLowerCase(), place);
+  for (const name of [place.label, ...(place.aliases ?? [])]) {
+    const key = name.trim().toLowerCase();
+    const existing = byName.get(key);
+    // Two places sharing a name would resolve to whichever came last.
+    if (existing && existing.id !== place.id)
+      throw Error(
+        `Place name "${name}" is used by ${existing.id} and ${place.id}`
+      );
+    byName.set(key, place);
+  }
 }
 export function placeById(id: string): PlaceDefinition | undefined {
   return byId.get(id);
