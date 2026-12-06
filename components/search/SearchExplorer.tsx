@@ -121,66 +121,72 @@ export default function SearchExplorer({
   const error = local ? indexError : remote.error;
 
   return (
-    <div className="min-w-0 wrap-anywhere text-primary">
-      <div className="flex items-baseline gap-3 border-b border-line focus-within:border-primary">
-        <input
-          ref={inputRef}
-          // Focus is intentional for the user-invoked search dialog.
-          autoFocus
-          maxLength={500}
-          type="text"
-          inputMode="search"
-          role="combobox"
-          aria-label="Search posts"
-          aria-autocomplete="list"
-          aria-expanded={results.length > 0}
-          aria-controls={`${id}-results`}
-          aria-activedescendant={
-            selected ? `${id}-${selectedIndex}` : undefined
-          }
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActive(0);
-          }}
-          onKeyDown={onKeyDown}
-          placeholder="search anything…"
-          className="w-full min-w-0 bg-transparent py-3 text-base text-primary outline-hidden placeholder:text-meta md:text-lg"
-        />
-        <span aria-hidden="true" className="shrink-0 text-caption text-meta">
-          esc
-        </span>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col wrap-anywhere text-primary">
+      <div className="flex items-stretch">
+        <span aria-hidden="true" className="w-3 shrink-0" />
+        <div className="flex min-w-0 flex-1 items-baseline gap-3 border-b border-line focus-within:border-primary">
+          <input
+            ref={inputRef}
+            // Focus is intentional for the user-invoked search dialog.
+            autoFocus
+            maxLength={500}
+            type="text"
+            inputMode="search"
+            role="combobox"
+            aria-label="Search posts"
+            aria-autocomplete="list"
+            aria-expanded={results.length > 0}
+            aria-controls={`${id}-results`}
+            aria-activedescendant={
+              selected ? `${id}-${selectedIndex}` : undefined
+            }
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onKeyDown}
+            placeholder="search anything…"
+            className="w-full min-w-0 bg-transparent py-3 text-base text-primary outline-hidden placeholder:text-meta md:text-lg"
+          />
+          <span aria-hidden="true" className="shrink-0 text-xs text-meta">
+            esc
+          </span>
+        </div>
       </div>
-      <div className="flex items-baseline justify-between gap-3 py-2 text-caption text-meta">
-        <span role="status" aria-live="polite">
-          {loading
-            ? "loading search…"
-            : query.trim()
-              ? `${results.length === 30 ? "top " : ""}${results.length} ${results.length === 1 ? "result" : "results"}`
-              : "search posts, ideas, or #tags"}
-        </span>
-        <details className="relative">
-          <summary className="focus-ring min-h-11 min-w-11 cursor-pointer list-none content-center touch-manipulation hover:text-primary sm:pointer-fine:min-h-6 sm:pointer-fine:min-w-6 [&::-webkit-details-marker]:hidden">
-            {local ? "options" : `${searchType} · options`}
-          </summary>
-          <div className="absolute right-0 top-full z-10 mt-2 w-72 border border-line bg-surface p-4">
-            <SearchFilters
-              searchType={searchType}
-              selectedChunkType={chunkType}
-              onSearchTypeChange={(type) => {
-                cancel();
-                setSearchType(type);
-                setActive(0);
-              }}
-              onChunkTypeChange={(type) => {
-                cancel();
-                setChunkType(type);
-                setActive(0);
-              }}
-              onClearFilters={() => setChunkType("")}
-            />
-          </div>
-        </details>
+      <div className="flex shrink-0 items-baseline">
+        <span aria-hidden="true" className="w-3 shrink-0" />
+        <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3 py-2 text-xs text-meta">
+          <span role="status" aria-live="polite">
+            {loading
+              ? "loading search…"
+              : query.trim()
+                ? `${results.length === 30 ? "top " : ""}${results.length} ${results.length === 1 ? "result" : "results"}`
+                : "search posts, ideas, or #tags"}
+          </span>
+          <details className="relative">
+            <summary className="focus-ring min-h-11 min-w-11 cursor-pointer list-none content-center touch-manipulation hover:text-primary sm:pointer-fine:min-h-6 sm:pointer-fine:min-w-6 [&::-webkit-details-marker]:hidden">
+              {local ? "options" : `${searchType} · options`}
+            </summary>
+            <div className="absolute right-0 top-full z-10 mt-2 w-72 border border-line bg-surface p-4">
+              <SearchFilters
+                searchType={searchType}
+                selectedChunkType={chunkType}
+                onSearchTypeChange={(type) => {
+                  cancel();
+                  setSearchType(type);
+                  setActive(0);
+                }}
+                onChunkTypeChange={(type) => {
+                  cancel();
+                  setChunkType(type);
+                  setActive(0);
+                }}
+                onClearFilters={() => setChunkType("")}
+              />
+            </div>
+          </details>
+        </div>
       </div>
       {error ? (
         <p role="alert" className="py-5 text-sm text-meta">
@@ -198,7 +204,7 @@ export default function SearchExplorer({
           </button>
         </p>
       ) : results.length > 0 ? (
-        <div className="grid h-[60vh] min-w-0 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.65fr)]">
+        <div className="grid min-h-0 min-w-0 flex-1 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.65fr)]">
           {/* Combobox pattern: focus stays in the input, which points here via
               aria-activedescendant, so the listbox itself is not focusable. */}
           {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus */}
@@ -208,7 +214,7 @@ export default function SearchExplorer({
             role="listbox"
             aria-label="Search results"
             id={`${id}-results`}
-            className="min-w-0 overflow-y-auto overscroll-contain md:border-r md:border-line"
+            className="search-pane min-w-0 overflow-y-auto overscroll-contain"
           >
             {results.map((result, index) => (
               // Each option is named by its button's text content.
@@ -218,23 +224,33 @@ export default function SearchExplorer({
                 id={`${id}-${index}`}
                 role="option"
                 aria-selected={selectedIndex === index}
-                className={`border-b border-l-2 border-line last:border-b-0 ${selectedIndex === index ? "border-l-primary" : "border-l-transparent"}`}
+                className="border-b border-line last:border-b-0"
               >
                 <button
-                  className="block w-full p-4 text-left focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
+                  className="flex w-full py-3 text-left focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
                   onFocus={() => setActive(index)}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => navigate(result)}
                 >
-                  <h2 className="text-base leading-snug break-words">
-                    {highlightText(result.post_title, matcher)}
-                  </h2>
-                  <p className="mt-1 text-caption text-meta leading-relaxed line-clamp-2">
-                    {highlightText(
-                      getSnippet(result.content, matcher, 120),
-                      matcher
-                    )}
-                  </p>
+                  {selectedIndex === index ? (
+                    <span
+                      aria-hidden="true"
+                      className="my-1 w-3 shrink-0 border-l border-primary"
+                    />
+                  ) : (
+                    <span aria-hidden="true" className="w-3 shrink-0" />
+                  )}
+                  <span className="min-w-0 flex-1 md:pr-6">
+                    <h2 className="text-base leading-snug break-words">
+                      {highlightText(result.post_title, matcher)}
+                    </h2>
+                    <p className="mt-1 text-xs text-meta leading-relaxed line-clamp-2">
+                      {highlightText(
+                        getSnippet(result.content, matcher, 120),
+                        matcher
+                      )}
+                    </p>
+                  </span>
                 </button>
               </div>
             ))}
@@ -243,13 +259,13 @@ export default function SearchExplorer({
             <article
               ref={previewRef}
               aria-label="Post preview"
-              className="hidden min-w-0 overflow-y-auto overscroll-contain p-6 md:block lg:px-8"
+              className="search-pane hidden min-w-0 overflow-y-auto overscroll-contain md:block md:border-l md:border-line md:pl-8"
             >
               <h2 className="text-2xl leading-tight break-words">
                 {highlightText(selected.post_title, matcher)}
               </h2>
               {selected.published_date && (
-                <p className="mt-2 text-caption text-meta">
+                <p className="mt-2 text-xs text-meta">
                   {new Date(selected.published_date).toLocaleDateString(
                     "en-US",
                     {
@@ -262,7 +278,7 @@ export default function SearchExplorer({
                 </p>
               )}
               {selected.tags.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-caption text-meta">
+                <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-meta">
                   {selected.tags.map((tag) => (
                     <span key={tag}>#{tag}</span>
                   ))}

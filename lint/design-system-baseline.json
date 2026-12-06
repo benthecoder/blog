@@ -71,7 +71,6 @@
     "components/posts/PostImage.tsx": 3,
     "components/posts/PostLinkPreview.tsx": 1,
     "components/posts/RenderPost.tsx": 1,
-    "components/search/SearchExplorer.tsx": 1,
     "components/syllabus/CourseRow.tsx": 2,
     "components/syllabus/CurriculumMap.tsx": 3,
     "components/thoughts/ThoughtComposer.tsx": 1,

@@ -82,16 +82,15 @@ export default function SearchModal() {
     <dialog
       ref={dialogRef}
       aria-label="Search posts"
-      className="fixed inset-0 z-100 m-0 max-h-none size-full max-w-none hidden open:flex items-start justify-center border-0 bg-transparent p-0 pt-[8vh] text-inherit backdrop:bg-transparent"
+      className="fixed inset-0 z-100 m-0 hidden size-full max-h-none max-w-none flex-col items-center border-0 bg-surface p-0 pt-[8vh] pb-10 text-inherit backdrop:bg-transparent open:flex"
       onCancel={(event) => {
         event.preventDefault();
         setOpen(false);
       }}
       onClick={() => setOpen(false)}
     >
-      <div className="absolute inset-0 bg-surface/80 backdrop-blur-xs" />
       <div
-        className="relative mx-3 w-full min-w-0 max-w-5xl text-primary"
+        className="relative mx-3 flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col text-primary"
         onClick={(event) => event.stopPropagation()}
       >
         {open && <SearchExplorer onNavigate={() => setOpen(false)} />}
