@@ -90,7 +90,7 @@ export default function SearchModal() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="relative mx-3 flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col text-primary"
+        className="relative mx-auto flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col px-2 text-primary"
         onClick={(event) => event.stopPropagation()}
       >
         {open && <SearchExplorer onNavigate={() => setOpen(false)} />}

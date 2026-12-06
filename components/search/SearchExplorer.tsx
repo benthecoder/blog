@@ -11,6 +11,7 @@ import type { ChunkType } from "@/types/chunks";
 import { getSnippet, highlightText } from "@/components/search/searchHelpers";
 import { highlightMatcher, searchTerms } from "@/utils/searchTerms";
 import SearchFilters from "@/components/search/SearchFilters";
+import { Button } from "@/components/ui/Button";
 import { textFragment } from "@/utils/searchTextFragment";
 
 export default function SearchExplorer({
@@ -149,9 +150,20 @@ export default function SearchExplorer({
             placeholder="search anything…"
             className="w-full min-w-0 bg-transparent py-3 text-base text-primary outline-hidden placeholder:text-meta md:text-lg"
           />
-          <span aria-hidden="true" className="shrink-0 text-xs text-meta">
+          <span
+            aria-hidden="true"
+            className="hidden shrink-0 text-xs text-meta pointer-fine:inline"
+          >
             esc
           </span>
+          <Button
+            variant="quiet"
+            size="inline"
+            onClick={onNavigate}
+            className="pointer-fine:hidden min-w-11 shrink-0 justify-end self-center text-meta hover:text-primary"
+          >
+            close
+          </Button>
         </div>
       </div>
       <div className="flex shrink-0 items-baseline">
@@ -214,7 +226,7 @@ export default function SearchExplorer({
             role="listbox"
             aria-label="Search results"
             id={`${id}-results`}
-            className="search-pane min-w-0 overflow-y-auto overscroll-contain"
+            className="search-pane min-w-0 overflow-y-auto overscroll-contain pb-16"
           >
             {results.map((result, index) => (
               // Each option is named by its button's text content.
@@ -259,7 +271,7 @@ export default function SearchExplorer({
             <article
               ref={previewRef}
               aria-label="Post preview"
-              className="search-pane hidden min-w-0 overflow-y-auto overscroll-contain md:block md:border-l md:border-line md:pl-8"
+              className="search-pane hidden min-w-0 overflow-y-auto overscroll-contain pb-16 md:block md:border-l md:border-line md:pl-8"
             >
               <h2 className="text-2xl leading-tight break-words">
                 {highlightText(selected.post_title, matcher)}
