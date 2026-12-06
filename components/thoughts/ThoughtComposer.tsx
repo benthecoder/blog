@@ -461,7 +461,6 @@ export default function ThoughtComposer({
             (!note.trim() && !link.trim()) ||
             state.kind === "signed-out"
           }
-          className="min-h-11 rounded-sm bg-ink px-5 py-2 text-sm text-paper dark:bg-chalk dark:text-night disabled:opacity-40"
         >
           {state.kind === "publishing" ? "publishing…" : "publish thought"}
         </Button>

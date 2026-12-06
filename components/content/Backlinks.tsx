@@ -19,7 +19,7 @@ export default function Backlinks({ contentRef }: { contentRef: ContentRef }) {
           <li key={entry.href}>
             <Link
               href={entry.href}
-              className="text-sm text-ink dark:text-chalk-soft hover:underline underline-offset-2"
+              className="text-sm text-link hover:underline underline-offset-2"
             >
               {entry.title}
             </Link>

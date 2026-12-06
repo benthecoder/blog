@@ -72,7 +72,7 @@ export function EditorPopover({
         <span
           className={
             plain
-              ? "min-w-9 text-center text-ink-soft dark:text-chalk-muted hover:text-accent"
+              ? "min-w-9 text-center text-meta hover:text-accent"
               : "decoration-accent/25 underline underline-offset-4 decoration-dotted hover:decoration-solid"
           }
         >

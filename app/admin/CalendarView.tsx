@@ -135,7 +135,7 @@ export default function CalendarView({ posts }: CalendarViewProps) {
           <p className="text-xl text-accent tabular-nums">
             {drafts.length} drafts left
           </p>
-          <p className="mt-1 text-xs text-ink-soft dark:text-chalk-muted">
+          <p className="mt-1 text-xs text-meta">
             {monthDrafts.length} this month · {monthPublished} published
           </p>
         </div>
@@ -155,7 +155,7 @@ export default function CalendarView({ posts }: CalendarViewProps) {
               value={monthPublished}
               className="block h-1.5 w-full accent-accent"
             />
-            <p className="mt-2 text-xs text-ink-soft dark:text-chalk-muted">
+            <p className="mt-2 text-xs text-meta">
               {monthPublished} of {datedPosts.length} entries published this
               month
             </p>
@@ -187,7 +187,7 @@ export default function CalendarView({ posts }: CalendarViewProps) {
         {dayNames.map((day) => (
           <div
             key={day}
-            className="text-center text-xs font-light tracking-wider text-ink-soft dark:text-chalk-muted pb-3 uppercase"
+            className="text-center text-xs font-light tracking-wider text-meta pb-3 uppercase"
           >
             {day}
           </div>
@@ -225,7 +225,7 @@ export default function CalendarView({ posts }: CalendarViewProps) {
                       ? "text-accent font-medium"
                       : post
                         ? "text-accent"
-                        : "text-ink-soft dark:text-chalk-muted"
+                        : "text-meta"
                   }`}
                 >
                   {day}
@@ -236,9 +236,7 @@ export default function CalendarView({ posts }: CalendarViewProps) {
                   </span>
                 )}
                 {!post && (
-                  <span className="text-ink-soft dark:text-chalk-muted text-xs opacity-60">
-                    +
-                  </span>
+                  <span className="text-meta text-xs opacity-60">+</span>
                 )}
               </div>
 
