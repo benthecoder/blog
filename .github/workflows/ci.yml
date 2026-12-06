@@ -45,7 +45,7 @@ jobs:
 
       - run: pnpm exec playwright install --with-deps chromium webkit
 
-      - run: pnpm test:browser -- --repeat-each=3
+      - run: pnpm exec playwright test --repeat-each=3
 
       - uses: actions/upload-artifact@v7
         if: failure()

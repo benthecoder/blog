@@ -104,12 +104,12 @@ test("article images open by keyboard and return focus after Escape", async ({
   const trigger = page.getByRole("button", {
     name: "Expand image: Golden Dragon",
   });
-  await trigger.focus();
-  await page.keyboard.press("Enter");
+  await trigger.press("Enter");
   const dialog = page.getByRole("dialog", {
     name: "Golden Dragon",
     exact: true,
   });
+  await expect(dialog).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Close expanded image" })
   ).toBeFocused();

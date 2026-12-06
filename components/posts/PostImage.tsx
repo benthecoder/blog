@@ -71,15 +71,21 @@ export default function PostImage({
     const plate = imgRef.current;
     const shown = plate?.currentSrc || src;
     setViewSrc(shown);
-    if (!plate || !canLift()) {
+    // Lift only when the print already has pixels. A missing or still-loading
+    // photo can leave Image.decode() pending, and the viewer would never open.
+    if (!plate || !canLift() || plate.naturalWidth === 0) {
       setExpanded(true);
       return;
     }
-    // Decode first so the viewer's snapshot isn't blank. The photo is
-    // already cached, so this resolves within a frame.
     const ready = new window.Image();
     ready.src = shown;
-    await ready.decode().catch(() => {});
+    try {
+      await ready.decode();
+    } catch (error) {
+      console.error("couldn't decode the photo before lifting it", error);
+      setExpanded(true);
+      return;
+    }
     plate.style.viewTransitionName = LIFT;
     document.startViewTransition(() => {
       plate.style.viewTransitionName = "";
