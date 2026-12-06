@@ -122,7 +122,7 @@ export default function SearchExplorer({
 
   return (
     <div className="min-w-0 wrap-anywhere text-primary">
-      <div className="flex items-center gap-3 border border-line bg-surface px-4 focus-within:border-accent">
+      <div className="flex items-baseline gap-3 border-b border-line focus-within:border-primary">
         <input
           ref={inputRef}
           // Focus is intentional for the user-invoked search dialog.
@@ -145,41 +145,13 @@ export default function SearchExplorer({
           }}
           onKeyDown={onKeyDown}
           placeholder="search anything…"
-          className="w-full min-w-0 bg-transparent py-3 text-base md:text-lg outline-hidden placeholder:text-muted"
+          className="w-full min-w-0 bg-transparent py-3 text-base text-primary outline-hidden placeholder:text-meta md:text-lg"
         />
-        {query && (
-          <button
-            type="button"
-            aria-label="Clear search"
-            onClick={() => {
-              cancel();
-              setQuery("");
-              setActive(0);
-              inputRef.current?.focus();
-            }}
-            className="focus-ring flex min-h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center p-2 text-muted hover:text-accent"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              className="size-4"
-            >
-              <path d="m6 6 12 12M6 18 18 6" />
-            </svg>
-          </button>
-        )}
-        <button
-          onClick={onNavigate}
-          aria-label="Close search"
-          className="focus-ring min-h-11 min-w-11 shrink-0 touch-manipulation p-2 text-xs text-muted hover:text-accent"
-        >
+        <span aria-hidden="true" className="shrink-0 text-caption text-meta">
           esc
-        </button>
+        </span>
       </div>
-      <div className="flex items-center justify-between gap-3 py-3 text-xs text-muted">
+      <div className="flex items-baseline justify-between gap-3 py-2 text-caption text-meta">
         <span role="status" aria-live="polite">
           {loading
             ? "loading search…"
@@ -188,10 +160,10 @@ export default function SearchExplorer({
               : "search posts, ideas, or #tags"}
         </span>
         <details className="relative">
-          <summary className="focus-ring min-h-11 cursor-pointer content-center touch-manipulation hover:text-accent sm:pointer-fine:min-h-6">
-            {local ? "search options" : `${searchType} · options`}
+          <summary className="focus-ring min-h-11 min-w-11 cursor-pointer list-none content-center touch-manipulation hover:text-primary sm:pointer-fine:min-h-6 sm:pointer-fine:min-w-6 [&::-webkit-details-marker]:hidden">
+            {local ? "options" : `${searchType} · options`}
           </summary>
-          <div className="absolute right-0 top-full z-10 mt-2 w-72 border border-line bg-raised p-4 shadow-lg">
+          <div className="absolute right-0 top-full z-10 mt-2 w-72 border border-line bg-surface p-4">
             <SearchFilters
               searchType={searchType}
               selectedChunkType={chunkType}
@@ -211,10 +183,10 @@ export default function SearchExplorer({
         </details>
       </div>
       {error ? (
-        <div role="alert" className="border border-line p-5 text-sm">
+        <p role="alert" className="py-5 text-sm text-meta">
           Search unavailable.{" "}
           <button
-            className="focus-ring inline-flex min-h-11 items-center touch-manipulation text-accent underline"
+            className="focus-ring inline-flex min-h-11 items-center touch-manipulation text-link underline underline-offset-2"
             onClick={() => {
               if (local) {
                 setIndexError(false);
@@ -224,9 +196,9 @@ export default function SearchExplorer({
           >
             try again
           </button>
-        </div>
+        </p>
       ) : results.length > 0 ? (
-        <div className="grid h-[60vh] min-w-0 border border-line bg-surface md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.65fr)]">
+        <div className="grid h-[60vh] min-w-0 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.65fr)]">
           {/* Combobox pattern: focus stays in the input, which points here via
               aria-activedescendant, so the listbox itself is not focusable. */}
           {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus */}
@@ -246,7 +218,7 @@ export default function SearchExplorer({
                 id={`${id}-${index}`}
                 role="option"
                 aria-selected={selectedIndex === index}
-                className={`border-b border-line last:border-b-0 ${selectedIndex === index ? "bg-accent/10" : ""}`}
+                className={`border-b border-l-2 border-line last:border-b-0 ${selectedIndex === index ? "border-l-primary" : "border-l-transparent"}`}
               >
                 <button
                   className="block w-full p-4 text-left focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
@@ -254,10 +226,10 @@ export default function SearchExplorer({
                   onMouseEnter={() => setActive(index)}
                   onClick={() => navigate(result)}
                 >
-                  <h2 className="text-base font-bold leading-snug break-words">
+                  <h2 className="text-base leading-snug break-words">
                     {highlightText(result.post_title, matcher)}
                   </h2>
-                  <p className="mt-2 text-xs text-muted leading-relaxed line-clamp-2">
+                  <p className="mt-1 text-caption text-meta leading-relaxed line-clamp-2">
                     {highlightText(
                       getSnippet(result.content, matcher, 120),
                       matcher
@@ -271,13 +243,13 @@ export default function SearchExplorer({
             <article
               ref={previewRef}
               aria-label="Post preview"
-              className="hidden min-w-0 overflow-y-auto overscroll-contain p-6 md:block lg:p-8"
+              className="hidden min-w-0 overflow-y-auto overscroll-contain p-6 md:block lg:px-8"
             >
-              <h2 className="text-3xl font-bold leading-tight break-words">
+              <h2 className="text-2xl leading-tight break-words">
                 {highlightText(selected.post_title, matcher)}
               </h2>
               {selected.published_date && (
-                <p className="mt-2 text-xs text-muted">
+                <p className="mt-2 text-caption text-meta">
                   {new Date(selected.published_date).toLocaleDateString(
                     "en-US",
                     {
@@ -289,12 +261,14 @@ export default function SearchExplorer({
                   )}
                 </p>
               )}
-              <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-xs text-accent">
-                {selected.tags.map((tag) => (
-                  <span key={tag}>#{tag}</span>
-                ))}
-              </div>
-              <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-relaxed">
+              {selected.tags.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-caption text-meta">
+                  {selected.tags.map((tag) => (
+                    <span key={tag}>#{tag}</span>
+                  ))}
+                </div>
+              )}
+              <div className="mt-5 whitespace-pre-wrap break-words text-sm leading-relaxed">
                 {highlightText(
                   getSnippet(selected.content, matcher, 5000),
                   matcher
@@ -302,7 +276,7 @@ export default function SearchExplorer({
               </div>
               <button
                 onClick={() => navigate()}
-                className="focus-ring mt-6 min-h-11 touch-manipulation text-sm text-accent hover:underline"
+                className="focus-ring mt-6 min-h-11 touch-manipulation text-sm text-link hover:underline"
               >
                 read post →
               </button>
@@ -310,13 +284,8 @@ export default function SearchExplorer({
           )}
         </div>
       ) : !loading && query.trim() ? (
-        <p className="border border-line p-6 text-sm text-muted">
-          no posts found for “{query}”
-        </p>
+        <p className="py-6 text-sm text-meta">no posts found for “{query}”</p>
       ) : null}
-      <p className="mt-3 text-2xs text-muted">
-        ↑↓ navigate · enter to open · esc to close
-      </p>
     </div>
   );
 }

@@ -7,10 +7,7 @@ const SearchExplorer = dynamic(
   () => import("@/components/search/SearchExplorer"),
   {
     loading: () => (
-      <p
-        role="status"
-        className="border border-line bg-surface p-6 text-sm text-muted"
-      >
+      <p role="status" className="py-6 text-sm text-meta">
         loading search…
       </p>
     ),

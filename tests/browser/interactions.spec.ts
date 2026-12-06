@@ -58,10 +58,11 @@ test("search supports arrow keys, Escape, focus return and a fresh reopen", asyn
       ? "Alt+Tab"
       : "Tab"
   );
-  const close = dialog.getByRole("button", { name: "Close search" });
-  await expect(close).toBeFocused();
-  await expect(close).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("Enter");
+  const optionsToggle = dialog.locator("summary");
+  await expect(optionsToggle).toBeFocused();
+  await expect(optionsToggle).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
 
@@ -129,7 +130,7 @@ test("search announces loading, recovers from failure and explains empty results
       )
     )
     .toBeLessThanOrEqual(1);
-  await dialog.getByRole("button", { name: "Clear search" }).click();
+  await input.fill("");
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("");
 });

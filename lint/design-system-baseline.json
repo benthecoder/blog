@@ -44,7 +44,7 @@
     "components/photos/PhotoNav.tsx": 1,
     "components/photos/PhotoStream.tsx": 1,
     "components/posts/PostImage.tsx": 2,
-    "components/search/SearchExplorer.tsx": 5,
+    "components/search/SearchExplorer.tsx": 3,
     "components/search/SearchFilters.tsx": 4,
     "components/syllabus/CurriculumMap.tsx": 2,
     "components/visualizations/KnowledgeMap.tsx": 7,
