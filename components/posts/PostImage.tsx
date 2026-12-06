@@ -129,7 +129,9 @@ export default function PostImage({
     full
       .decode()
       .then(() => live && setViewSrc(src))
-      .catch(() => {});
+      .catch((error) => {
+        if (live) console.error("couldn't decode the full photo", error);
+      });
     return () => {
       live = false;
     };

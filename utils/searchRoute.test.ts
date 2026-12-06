@@ -124,9 +124,13 @@ describe("search request boundary", () => {
 
 describe("parameterized search filters", () => {
   const tags = ["music", "O'Reilly'); DROP TABLE content_chunks; --"];
-  it.each(["keyword", "hybrid", "semantic"])(
+  it.each([
+    ["keyword", 0],
+    ["hybrid", 1],
+    ["semantic", 1],
+  ] as const)(
     "binds literal tags and chunk type in %s search",
-    async (searchType) => {
+    async (searchType, embeds) => {
       const response = await POST(
         request({ query: "jazz piano", searchType, tags, chunkType: "section" })
       );
@@ -142,8 +146,8 @@ describe("parameterized search filters", () => {
       expect(statement).not.toContain("jazz piano");
       expect(statement).toContain("jsonb_array_elements_text");
       expect(parameters.slice(-2)).toEqual([JSON.stringify(tags), "section"]);
-      if (searchType === "keyword") expect(mocks.client).not.toHaveBeenCalled();
-      else expect(mocks.embed).toHaveBeenCalledOnce();
+      expect(mocks.embed).toHaveBeenCalledTimes(embeds);
+      expect(mocks.client).toHaveBeenCalledTimes(embeds);
     }
   );
   it("keeps filters in semantic fallback results", async () => {

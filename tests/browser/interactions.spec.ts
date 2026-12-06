@@ -1,4 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function waitForSearchShortcut(page: Page) {
+  await expect(
+    page.locator("dialog[aria-label='Search posts']")
+  ).toHaveAttribute("data-search-ready", "");
+}
 
 const documents = [
   {
@@ -25,6 +31,7 @@ test("search supports arrow keys, Escape, focus return and a fresh reopen", asyn
     route.fulfill({ json: documents })
   );
   await page.goto("/design");
+  await waitForSearchShortcut(page);
   const trigger = page
     .getByRole("button", { name: "quiet", exact: true })
     .first();
@@ -74,9 +81,12 @@ test("search announces loading, recovers from failure and explains empty results
     } else await route.fulfill({ json: documents });
   });
   await page.goto("/design");
+  await waitForSearchShortcut(page);
   await page.keyboard.press("ControlOrMeta+k");
   const dialog = page.getByRole("dialog", { name: "Search posts" });
   const input = dialog.getByRole("combobox");
+  await expect(dialog).toBeVisible();
+  await expect(input).toBeFocused();
   await input.fill("ask");
   await expect(dialog.getByRole("status")).toHaveText("loading search…");
   release();
@@ -212,26 +222,32 @@ test("photo swipe has equivalent button controls", async ({ page }) => {
   ).toBeDisabled();
 });
 
+test("shared controls meet the 44px target in a landscape phone viewport", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "landscape squeeze is a phone layout");
+  await page.goto("/design");
+  await page.setViewportSize({ width: 844, height: 390 });
+  const controls = page.locator("[data-ui]:not(:disabled)");
+  const touchSizes = await controls.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { width, height } = element.getBoundingClientRect();
+      return { width, height };
+    })
+  );
+  for (const size of touchSizes) {
+    expect(size.width).toBeGreaterThanOrEqual(44);
+    expect(size.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test("shared controls meet target sizes in every theme without overlapping", async ({
   page,
   isMobile,
 }) => {
   await page.goto("/design");
   const controls = page.locator("[data-ui]:not(:disabled)");
-  if (isMobile) {
-    await page.setViewportSize({ width: 844, height: 390 });
-    const touchSizes = await controls.evaluateAll((elements) =>
-      elements.map((element) => {
-        const { width, height } = element.getBoundingClientRect();
-        return { width, height };
-      })
-    );
-    for (const size of touchSizes) {
-      expect(size.width).toBeGreaterThanOrEqual(44);
-      expect(size.height).toBeGreaterThanOrEqual(44);
-    }
-    await page.setViewportSize({ width: 390, height: 844 });
-  }
   const sizes = await controls.evaluateAll((elements) =>
     elements.map((element) => {
       const rect = element.getBoundingClientRect();

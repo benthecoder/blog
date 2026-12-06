@@ -40,11 +40,14 @@ export default function SearchModal() {
       }
     };
     const onOpen = () => openFresh();
+    const dialog = dialogRef.current;
     document.addEventListener("keydown", onKey);
     document.addEventListener("openSearch", onOpen);
+    dialog?.setAttribute("data-search-ready", "");
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("openSearch", onOpen);
+      dialog?.removeAttribute("data-search-ready");
     };
   }, []);
 

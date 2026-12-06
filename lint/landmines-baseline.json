@@ -23,26 +23,15 @@
     "utils/imageCommand.test.ts": 7
   },
   "no-conditional-expect": {
-    "tests/browser/interactions.spec.ts": 2,
     "utils/chunking/mapLabels.test.ts": 1,
     "utils/content/contentInvariants.test.ts": 3,
-    "utils/content/travel.test.ts": 1,
-    "utils/searchRoute.test.ts": 2
-  },
-  "no-fixed-sleep": {
-    "tests/browser/previews.spec.ts": 1
+    "utils/content/travel.test.ts": 1
   },
   "no-flake-masking": {
     "utils/curiusInvariants.test.ts": 1
   },
   "no-parameter-branch": {
     "utils/urlRendering.test.ts": 1
-  },
-  "no-silent-catch": {
-    "app/admin/edit/[slug]/PhotoViewer.tsx": 2,
-    "components/curius/CuriusList.tsx": 2,
-    "components/curius/SundayCopy.tsx": 1,
-    "components/posts/PostImage.tsx": 1
   },
   "no-test-doubles": {
     "utils/adminAuth.test.ts": 1,

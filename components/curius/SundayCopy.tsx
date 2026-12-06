@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 
 export default function SundayCopy({ markdown }: { markdown: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
   if (!markdown) return null;
   return (
     <p className="curius-sunday-copy">
@@ -15,14 +15,22 @@ export default function SundayCopy({ markdown }: { markdown: string }) {
         onClick={() => {
           void navigator.clipboard.writeText(markdown).then(
             () => {
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1500);
+              setCopied("copied");
+              window.setTimeout(() => setCopied("idle"), 1500);
             },
-            () => {}
+            (error) => {
+              console.error("couldn't copy the sunday draft", error);
+              setCopied("failed");
+              window.setTimeout(() => setCopied("idle"), 1500);
+            }
           );
         }}
       >
-        {copied ? "copied" : "copy draft"}
+        {copied === "copied"
+          ? "copied"
+          : copied === "failed"
+            ? "couldn't copy"
+            : "copy draft"}
       </Button>
     </p>
   );
