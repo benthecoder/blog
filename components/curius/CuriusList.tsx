@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import CuriusNote from "@/components/curius/CuriusNote";
@@ -30,6 +30,7 @@ export default function CuriusList({
   const [weeks, setWeeks] = useState(initialWeeks);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [saves, setSaves] = useState<Record<string, CuriusSave>>(() =>
     initialSave ? { [initialSave.id]: initialSave } : {}
   );
@@ -55,12 +56,19 @@ export default function CuriusList({
     if (saves[id]) return;
     const req = ++openRequest.current;
     void fetch(`/api/curius/save?id=${encodeURIComponent(id)}`)
-      .then((response) => response.json())
-      .then((body: { save?: CuriusSave }) => {
-        if (req !== openRequest.current || !body.save) return;
+      .then((response) => {
+        if (!response.ok) throw new Error(`save ${response.status}`);
+        return response.json() as Promise<{ save?: CuriusSave }>;
+      })
+      .then((body) => {
+        if (req !== openRequest.current) return;
+        if (!body.save) throw new Error("save missing");
         setSaves((current) => ({ ...current, [body.save!.id]: body.save! }));
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (req !== openRequest.current) return;
+        console.error("couldn't load the curius save", error);
+      });
   }
 
   function closeSave() {
@@ -99,33 +107,46 @@ export default function CuriusList({
     node?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [openId]);
 
+  const loadMore = useCallback(() => {
+    const before = weeks[weeks.length - 1]?.id;
+    if (!before || loadingMore) return;
+    setLoadingMore(true);
+    setLoadError(false);
+    void fetch(`/api/curius/weeks?before=${encodeURIComponent(before)}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`weeks ${response.status}`);
+        return response.json() as Promise<{
+          weeks?: ReadingWeek[];
+          hasMore?: boolean;
+        }>;
+      })
+      .then((body) => {
+        const next = body.weeks ?? [];
+        setWeeks((current) => {
+          const seen = new Set(current.map((week) => week.id));
+          return [...current, ...next.filter((week) => !seen.has(week.id))];
+        });
+        setHasMore(Boolean(body.hasMore));
+      })
+      .catch((error) => {
+        console.error("couldn't load more curius weeks", error);
+        setLoadError(true);
+      })
+      .finally(() => setLoadingMore(false));
+  }, [loadingMore, weeks]);
+
   useEffect(() => {
     const node = sentinel.current;
-    if (!node || !hasMore || loadingMore) return;
+    if (!node || !hasMore || loadingMore || loadError) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        const before = weeks[weeks.length - 1]?.id;
-        if (!before) return;
-        setLoadingMore(true);
-        void fetch(`/api/curius/weeks?before=${encodeURIComponent(before)}`)
-          .then((response) => response.json())
-          .then((body: { weeks?: ReadingWeek[]; hasMore?: boolean }) => {
-            const next = body.weeks ?? [];
-            setWeeks((current) => {
-              const seen = new Set(current.map((week) => week.id));
-              return [...current, ...next.filter((week) => !seen.has(week.id))];
-            });
-            setHasMore(Boolean(body.hasMore));
-          })
-          .catch(() => {})
-          .finally(() => setLoadingMore(false));
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
       },
       { rootMargin: "800px 0px" }
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, loadingMore, weeks]);
+  }, [hasMore, loadingMore, loadError, loadMore, weeks]);
 
   const noteId = openId || exitId;
   const openSaveData = noteId ? (saves[noteId] ?? null) : null;
@@ -183,7 +204,18 @@ export default function CuriusList({
           </ol>
         </section>
       ))}
-      {hasMore ? (
+      {hasMore && loadError ? (
+        <p className="mt-8">
+          <Button
+            type="button"
+            variant="quiet"
+            className="text-meta underline underline-offset-2"
+            onClick={loadMore}
+          >
+            try again
+          </Button>
+        </p>
+      ) : hasMore ? (
         <div
           ref={sentinel}
           className="curius-week-sentinel"

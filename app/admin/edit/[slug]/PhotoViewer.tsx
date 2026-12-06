@@ -139,7 +139,10 @@ export function PhotoViewer({
       if (next && "id" in next.source)
         void fetch(photoFileUrl(next.source.id, "full"), {
           signal: controller.signal,
-        }).catch(() => {});
+        }).catch((error) => {
+          if (!controller.signal.aborted)
+            console.error("couldn't warm the next photo", error);
+        });
     }
     return () => controller.abort();
     // Only once the current photo is in.
@@ -170,8 +173,7 @@ export function PhotoViewer({
     );
     void dialog
       .animate([{ opacity: 1 }, { opacity: 0 }], timing)
-      .finished.catch(() => {})
-      .then(onClose);
+      .finished.then(onClose, onClose);
   };
 
   const go = (to: number) => {

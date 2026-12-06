@@ -55,6 +55,10 @@ export default function PostImage({
   // begin at once, then swaps in the full picture when it has loaded.
   const [viewSrc, setViewSrc] = useState(src);
   const [width, height] = filmFor(size);
+  // Only close with a view transition if we opened with one. A missing
+  // print skips the lift on the way in; starting one on the way out can
+  // leave the dialog on screen in WebKit.
+  const lifted = useRef(false);
 
   // A cached image can finish loading before React attaches onLoad, which
   // would strand the fade at opacity-0 and leave a blank frame. Catch that
@@ -71,15 +75,24 @@ export default function PostImage({
     const plate = imgRef.current;
     const shown = plate?.currentSrc || src;
     setViewSrc(shown);
-    if (!plate || !canLift()) {
+    // Lift only when the print already has pixels. A missing or still-loading
+    // photo can leave Image.decode() pending, and the viewer would never open.
+    if (!plate || !canLift() || plate.naturalWidth === 0) {
+      lifted.current = false;
       setExpanded(true);
       return;
     }
-    // Decode first so the viewer's snapshot isn't blank. The photo is
-    // already cached, so this resolves within a frame.
     const ready = new window.Image();
     ready.src = shown;
-    await ready.decode().catch(() => {});
+    try {
+      await ready.decode();
+    } catch (error) {
+      console.error("couldn't decode the photo before lifting it", error);
+      lifted.current = false;
+      setExpanded(true);
+      return;
+    }
+    lifted.current = true;
     plate.style.viewTransitionName = LIFT;
     document.startViewTransition(() => {
       plate.style.viewTransitionName = "";
@@ -105,7 +118,7 @@ export default function PostImage({
       triggerRef.current?.setAttribute("data-quiet", "");
       triggerRef.current?.focus({ preventScroll: true });
     };
-    if (plate && viewImgRef.current && canLift()) {
+    if (plate && viewImgRef.current && canLift() && lifted.current) {
       const lift = document.startViewTransition(() => {
         shut();
         plate.style.viewTransitionName = LIFT;
@@ -113,9 +126,11 @@ export default function PostImage({
       // A skipped transition rejects; clear the name either way.
       const clear = () => {
         plate.style.viewTransitionName = "";
+        lifted.current = false;
       };
       lift.finished.then(clear, clear);
     } else {
+      lifted.current = false;
       shut();
     }
   }, []);
@@ -129,7 +144,9 @@ export default function PostImage({
     full
       .decode()
       .then(() => live && setViewSrc(src))
-      .catch(() => {});
+      .catch((error) => {
+        if (live) console.error("couldn't decode the full photo", error);
+      });
     return () => {
       live = false;
     };

@@ -80,8 +80,7 @@ test("only one preview is open at a time", async ({ page, isMobile }) => {
   for (const index of order) {
     const box = (await links.nth(index).boundingBox())!;
     await page.mouse.move(box.x + 12, box.y + box.height / 2, { steps: 6 });
-    await page.waitForTimeout(400);
-    expect(await tooltips.count()).toBeLessThanOrEqual(1);
+    await expect(tooltips).toHaveCount(1);
   }
 });
 

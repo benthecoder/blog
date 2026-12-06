@@ -1,6 +1,8 @@
 import { defineConfig } from "oxlint";
 import { withBaseline } from "outtrue";
 import baseline from "./lint/design-system-baseline.json" with { type: "json" };
+import landminesBaseline from "./lint/landmines-baseline.json" with { type: "json" };
+import recommendedLandmines from "@interfere/landmines/configs/recommended.json" with { type: "json" };
 
 /**
  * Design-system rules from outtrue (https://jakub.kr/outtrue). Only the ones
@@ -12,9 +14,13 @@ import baseline from "./lint/design-system-baseline.json" with { type: "json" };
  * layout-only-classname) stay off, and so does known-tokens: it only knows
  * numbered steps, and paper/ink/chalk are named.
  *
- * Existing violations live in lint/design-system-baseline.json. A file that
- * goes over its count fails, and so does one under it, so the file only
- * shrinks. Rewrite it with `pnpm lint:baseline` after fixing some.
+ * Existing design-system violations live in lint/design-system-baseline.json.
+ * Landmines (https://github.com/interfere-inc/landmines) recommended rules
+ * — correctness and suspicious — are on as well; restriction and pedantic
+ * stay off (they ban comments and a scripts/ folder). Existing landmines
+ * hits live in lint/landmines-baseline.json. A file that goes over its
+ * count fails, and so does one under it, so both files only shrink.
+ * Rewrite them with `pnpm lint:baseline` after fixing some.
  */
 const designSystem = {
   // tokens and palette
@@ -47,106 +53,157 @@ const designSystem = {
   ],
 } as const;
 
+/** Rules in the recommended set that accept a per-file `allow` count. */
+const LANDMINES_ALLOW = new Set([
+  "no-cold-import-in-test",
+  "no-cold-start-in-test",
+  "no-conditional-expect",
+  "no-fixed-sleep",
+  "no-flake-masking",
+  "no-imported-mutation",
+  "no-parameter-branch",
+  "no-shared-signal",
+  "no-silent-catch",
+  "no-styling-class-assertion",
+  "no-unsignaled-poll",
+  "strict-msw",
+]);
+
+/**
+ * Apply landmines allow lists, and turn no-test-doubles off on already
+ * baselined files (that rule has no allow option). Counts for it are
+ * ratcheted by scripts/checkLandmines.ts.
+ */
+function withLandminesBaseline(
+  config: { rules: Record<string, unknown>; overrides?: unknown[] },
+  counts: Record<string, Record<string, number>>
+) {
+  const rules = { ...config.rules };
+  for (const [rule, files] of Object.entries(counts)) {
+    if (!LANDMINES_ALLOW.has(rule)) continue;
+    const name = `landmines/${rule}`;
+    const entry = rules[name];
+    const [severity, options] = Array.isArray(entry) ? entry : [entry];
+    if (severity !== undefined && severity !== "off") {
+      rules[name] = [severity, { ...(options as object), allow: files }];
+    }
+  }
+  const doubles = counts["no-test-doubles"];
+  const overrides = [...(config.overrides ?? [])];
+  if (doubles && Object.keys(doubles).length > 0) {
+    overrides.push({
+      files: Object.keys(doubles),
+      rules: { "landmines/no-test-doubles": "off" },
+    });
+  }
+  return { ...config, rules, overrides };
+}
+
 export default defineConfig(
-  withBaseline(
-    {
-      plugins: [
-        "typescript",
-        "unicorn",
-        "oxc",
-        "react",
-        "nextjs",
-        "jsx-a11y",
-        "import",
-        "promise",
-      ],
-      categories: { correctness: "error" },
-      options: { typeAware: true },
-      rules: {
-        "react/rules-of-hooks": "error",
-        "react/exhaustive-deps": "warn",
-        "react/set-state-in-effect": "warn",
-        "react/refs": "warn",
-        "react/purity": "warn",
-        "react/immutability": "warn",
-        "react/unsupported-syntax": "warn",
-        "react/display-name": "error",
-        "react/jsx-no-comment-textnodes": "error",
-        "react/no-unescaped-entities": "error",
-        "react/require-render-return": "error",
-
-        "no-unused-vars": [
-          "error",
-          { ignoreRestSiblings: true, argsIgnorePattern: "^_" },
+  withLandminesBaseline(
+    withBaseline(
+      {
+        plugins: [
+          "typescript",
+          "unicorn",
+          "oxc",
+          "react",
+          "nextjs",
+          "jsx-a11y",
+          "import",
+          "promise",
         ],
-        "no-var": "error",
-        "no-empty": ["error", { allowEmptyCatch: false }],
-        "prefer-const": "error",
-        "prefer-rest-params": "error",
-        "prefer-spread": "error",
-        "no-array-constructor": "error",
+        categories: { correctness: "error" },
+        options: { typeAware: true },
+        rules: {
+          "react/rules-of-hooks": "error",
+          "react/exhaustive-deps": "warn",
+          "react/set-state-in-effect": "warn",
+          "react/refs": "warn",
+          "react/purity": "warn",
+          "react/immutability": "warn",
+          "react/unsupported-syntax": "warn",
+          "react/display-name": "error",
+          "react/jsx-no-comment-textnodes": "error",
+          "react/no-unescaped-entities": "error",
+          "react/require-render-return": "error",
 
-        "typescript/ban-ts-comment": "error",
-        "typescript/no-empty-object-type": "error",
-        "typescript/no-explicit-any": "error",
-        "typescript/no-namespace": "error",
-        "typescript/no-require-imports": "error",
-        "typescript/no-unnecessary-type-constraint": "error",
-        "typescript/no-unsafe-function-type": "error",
+          "no-unused-vars": [
+            "error",
+            { ignoreRestSiblings: true, argsIgnorePattern: "^_" },
+          ],
+          "no-var": "error",
+          "no-empty": ["error", { allowEmptyCatch: false }],
+          "prefer-const": "error",
+          "prefer-rest-params": "error",
+          "prefer-spread": "error",
+          "no-array-constructor": "error",
 
-        "typescript/no-floating-promises": "error",
-        "typescript/no-base-to-string": "error",
-        "typescript/restrict-template-expressions": "error",
-        "typescript/unbound-method": "error",
-        "typescript/require-array-sort-compare": "error",
-        "typescript/no-meaningless-void-operator": "error",
+          "typescript/ban-ts-comment": "error",
+          "typescript/no-empty-object-type": "error",
+          "typescript/no-explicit-any": "error",
+          "typescript/no-namespace": "error",
+          "typescript/no-require-imports": "error",
+          "typescript/no-unnecessary-type-constraint": "error",
+          "typescript/no-unsafe-function-type": "error",
 
-        "import/no-anonymous-default-export": "error",
+          "typescript/no-floating-promises": "error",
+          "typescript/no-base-to-string": "error",
+          "typescript/restrict-template-expressions": "error",
+          "typescript/unbound-method": "error",
+          "typescript/require-array-sort-compare": "error",
+          "typescript/no-meaningless-void-operator": "error",
 
-        "jsx-a11y/click-events-have-key-events": "off",
-        "jsx-a11y/no-static-element-interactions": "off",
-        "jsx-a11y/no-noninteractive-element-interactions": "off",
-        "jsx-a11y/prefer-tag-over-role": "off",
-        "jsx-a11y/label-has-associated-control": "off",
-        "jsx-a11y/no-autofocus": "off",
-        "shadcn/no-raw-colors": "error",
+          "import/no-anonymous-default-export": "error",
 
-        ...designSystem,
-      },
-      overrides: [
-        {
-          files: ["scripts/**", "utils/chunking/**"],
-          rules: {
-            "typescript/no-explicit-any": "warn",
-            "typescript/no-require-imports": "off",
+          "jsx-a11y/click-events-have-key-events": "off",
+          "jsx-a11y/no-static-element-interactions": "off",
+          "jsx-a11y/no-noninteractive-element-interactions": "off",
+          "jsx-a11y/prefer-tag-over-role": "off",
+          "jsx-a11y/label-has-associated-control": "off",
+          "jsx-a11y/no-autofocus": "off",
+          "shadcn/no-raw-colors": "error",
+
+          ...designSystem,
+          ...(recommendedLandmines.rules as Record<string, "error">),
+        },
+        overrides: [
+          {
+            files: ["scripts/**", "utils/chunking/**"],
+            rules: {
+              "typescript/no-explicit-any": "warn",
+              "typescript/no-require-imports": "off",
+            },
+          },
+        ],
+        env: { builtin: true, browser: true, node: true },
+        ignorePatterns: [
+          ".next",
+          ".claude",
+          "node_modules",
+          "public",
+          "next-env.d.ts",
+          "next-sitemap.config.js",
+        ],
+        jsPlugins: [
+          "@shadcn/lint",
+          { name: "design-system", specifier: "outtrue" },
+          { name: "landmines", specifier: "@interfere/landmines" },
+        ],
+        settings: {
+          shadcn: {
+            componentImports: ["^@/components/"],
+            note: "Use role tokens from app/globals.css (text-primary, bg-surface, border-line).",
+          },
+          "design-system": {
+            alias: { "@/": "" },
+            primitives: "components/ui",
+            functions: ["cx"],
           },
         },
-      ],
-      env: { builtin: true, browser: true, node: true },
-      ignorePatterns: [
-        ".next",
-        ".claude",
-        "node_modules",
-        "public",
-        "next-env.d.ts",
-        "next-sitemap.config.js",
-      ],
-      jsPlugins: [
-        "@shadcn/lint",
-        { name: "design-system", specifier: "outtrue" },
-      ],
-      settings: {
-        shadcn: {
-          componentImports: ["^@/components/"],
-          note: "Use role tokens from app/globals.css (text-primary, bg-surface, border-line).",
-        },
-        "design-system": {
-          alias: { "@/": "" },
-          primitives: "components/ui",
-          functions: ["cx"],
-        },
       },
-    },
-    baseline
+      baseline
+    ),
+    landminesBaseline
   )
 );
