@@ -7,8 +7,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "oxlint",
-    "lint:baseline": "OUTTRUE_BASELINE=off oxlint -f json . | outtrue-baseline lint/design-system-baseline.json",
+    "lint": "oxlint && tsx scripts/checkLandmines.ts",
+    "lint:baseline": "OUTTRUE_BASELINE=off oxlint -f json . | outtrue-baseline lint/design-system-baseline.json && tsx scripts/writeLandminesBaseline.ts",
     "lint:design": "tsx scripts/checkDesignTokens.ts",
     "typecheck:strict": "tsx scripts/checkStrictTypes.ts",
     "test": "vitest run",
@@ -92,6 +92,7 @@
   "devDependencies": {
     "@ai-sdk/google": "^4.0.112",
     "@huggingface/transformers": "^4.3.2",
+    "@interfere/landmines": "0.4.0",
     "@playwright/test": "^1.65.0",
     "@shadcn/lint": "^0.2.5",
     "@tailwindcss/postcss": "^4.3.4",

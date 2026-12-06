@@ -1,0 +1,14 @@
+{
+  "extends": ["../node_modules/@interfere/landmines/configs/recommended.json"],
+  "categories": {
+    "correctness": "off"
+  },
+  "ignorePatterns": [
+    ".next",
+    ".claude",
+    "node_modules",
+    "public",
+    "next-env.d.ts",
+    "next-sitemap.config.js"
+  ]
+}
