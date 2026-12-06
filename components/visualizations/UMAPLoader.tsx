@@ -31,7 +31,7 @@ export default function UMAPLoader({ className = "" }: { className?: string }) {
         ))}
       </svg>
 
-      <div className="absolute bottom-4 left-4 z-10 bg-surface/90 px-3 py-1 rounded-sm border border-line text-xs text-ink-soft dark:text-chalk-muted">
+      <div className="absolute bottom-4 left-4 z-10 bg-surface/90 px-3 py-1 rounded-sm border border-line text-xs text-meta">
         loading knowledge map...
       </div>
     </div>

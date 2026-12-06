@@ -57,7 +57,7 @@ export function DraftNavigation({
   return (
     <nav
       aria-label="Draft progress"
-      className="flex w-full items-center justify-between gap-4 text-xs text-ink-soft dark:text-chalk-muted"
+      className="flex w-full items-center justify-between gap-4 text-xs text-meta"
     >
       {words}
       <div className="shrink-0 flex items-center gap-3">

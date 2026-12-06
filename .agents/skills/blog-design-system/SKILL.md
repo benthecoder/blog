@@ -46,9 +46,11 @@ Values shown are the steel baseline. Other palettes are indigo, olive, gold, ver
 | Role | Light → dark | Use |
 | --- | --- | --- |
 | `primary` | ink-strong → chalk-strong | body copy, titles |
-| `accent` | ink → chalk | links, marks, index rows |
+| `accent` | ink → chalk | marks, emphasis links, index rows |
 | `secondary` | ink-soft → chalk-soft | hover, emphasis |
-| `muted` | ink-muted → chalk-muted | dates, captions, meta |
+| `muted` | ink-muted → chalk-muted | quietest text, quotes, markers |
+| `meta` | ink-soft → chalk-muted | dates, captions, timestamps, quiet chrome |
+| `link` | ink → chalk-soft | in-content links (softer than accent in the dark) |
 | `surface` / `raised` | paper → night, paper-raised → night-raised | page, cards and overlays |
 | `line` | rule → night-rule | rules, borders |
 | `danger` | #b23b2e → #e0806f | errors, destructive actions |

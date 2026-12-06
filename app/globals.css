@@ -100,6 +100,8 @@
   --role-accent: var(--color-ink);
   --role-secondary: var(--color-ink-soft);
   --role-muted: var(--color-ink-muted);
+  --role-meta: var(--color-ink-soft);
+  --role-link: var(--color-ink);
   --role-surface: var(--color-paper);
   --role-raised: var(--color-paper-raised);
   --role-line: var(--color-rule);
@@ -126,6 +128,8 @@
   --role-accent: var(--color-chalk);
   --role-secondary: var(--color-chalk-soft);
   --role-muted: var(--color-chalk-muted);
+  --role-meta: var(--color-chalk-muted);
+  --role-link: var(--color-chalk-soft);
   --role-surface: var(--color-night);
   --role-raised: var(--color-night-raised);
   --role-line: var(--color-night-rule);
@@ -133,9 +137,13 @@
 
 @theme inline {
   --color-primary: var(--role-primary); /* body copy, titles */
-  --color-accent: var(--role-accent); /* links, marks */
+  --color-accent: var(--role-accent); /* marks, emphasis links */
   --color-secondary: var(--role-secondary); /* hover, emphasis */
-  --color-muted: var(--role-muted); /* dates, captions, meta */
+  --color-muted: var(--role-muted); /* quietest text, quotes, markers */
+  /* dates, captions, timestamps, quiet chrome */
+  --color-meta: var(--role-meta);
+  /* in-content links; a step softer than accent in the dark */
+  --color-link: var(--role-link);
   --color-surface: var(--role-surface); /* page */
   --color-raised: var(--role-raised); /* cards, overlays */
   --color-line: var(--role-line); /* rules, borders */
@@ -273,6 +281,8 @@
   --role-accent: var(--map-accent);
   --role-secondary: var(--map-ink);
   --role-muted: var(--map-muted);
+  --role-meta: var(--map-muted);
+  --role-link: var(--map-accent);
   --font-body: var(--map-font);
   --font-display: var(--map-font);
   --font-ui: var(--map-font);

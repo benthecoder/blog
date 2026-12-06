@@ -524,14 +524,14 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
             <Link
               ref={calendarLinkRef}
               href={backHref}
-              className="text-ink-soft dark:text-chalk-muted hover:text-accent transition-colors"
+              className="text-meta hover:text-accent transition-colors"
               title={`${isEssay ? "Back to essays" : "Back to calendar"} (⌘.)`}
               aria-label={isEssay ? "Back to essays" : "Back to calendar"}
             >
               {isEssay ? <ArrowLeft size={18} /> : <Calendar size={18} />}
             </Link>
             {!isNew && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-ink-soft dark:text-chalk-muted">
+              <span className="inline-flex items-center gap-1.5 text-xs text-meta">
                 <span
                   aria-hidden="true"
                   className={`h-1.5 w-1.5 rounded-full ${draft.isDraft ? "bg-muted" : "bg-success"}`}
@@ -795,7 +795,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
         {/* One footer: word count and save status, then the one primary action. */}
         <div
           inert={focusMode}
-          className={`${chrome} shrink-0 min-h-14 border-t border-line px-4 sm:px-6 py-1.5 flex items-center justify-between gap-4 text-xs text-ink-soft dark:text-chalk-muted`}
+          className={`${chrome} shrink-0 min-h-14 border-t border-line px-4 sm:px-6 py-1.5 flex items-center justify-between gap-4 text-xs text-meta`}
         >
           {!isEssay && !isNew ? (
             <DraftNavigation
@@ -906,7 +906,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
         <button
           type="button"
           onClick={() => setFocus(false)}
-          className="focus-ring fixed bottom-3 left-3 z-20 min-h-9 px-3 text-xs text-ink-soft dark:text-chalk-muted opacity-40 hover:opacity-100 focus-visible:opacity-100 bg-surface rounded-xs"
+          className="focus-ring fixed bottom-3 left-3 z-20 min-h-9 px-3 text-xs text-meta opacity-40 hover:opacity-100 focus-visible:opacity-100 bg-surface rounded-xs"
           title="Exit focus mode (Esc)"
         >
           exit focus · esc

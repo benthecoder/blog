@@ -78,11 +78,7 @@ const RenderPost = ({
       )}
       <header className="mb-10">
         {slug ? <Link href={`/posts/${slug}`}>{heading}</Link> : heading}
-        {meta && (
-          <p className="mt-2 text-sm text-ink-soft dark:text-chalk-muted">
-            {meta}
-          </p>
-        )}
+        {meta && <p className="mt-2 text-sm text-meta">{meta}</p>}
       </header>
 
       {hero && (

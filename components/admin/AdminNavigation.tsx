@@ -23,7 +23,7 @@ export default function AdminNavigation({
           className={
             section === id
               ? "font-medium text-primary"
-              : "text-ink-soft dark:text-chalk-muted hover:text-primary"
+              : "text-meta hover:text-primary"
           }
         >
           {label}

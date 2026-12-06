@@ -15,6 +15,8 @@
   --role-accent: var(--ph-accent);
   --role-secondary: var(--ph-text);
   --role-muted: var(--ph-muted);
+  --role-meta: var(--ph-muted);
+  --role-link: var(--ph-accent);
   --font-body: var(--font-photo-sans);
   --font-display: var(--font-photo-sans);
   --font-ui: var(--font-photo-sans);

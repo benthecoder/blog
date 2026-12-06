@@ -21,6 +21,8 @@ const roles = [
   ["accent", "bg-accent"],
   ["secondary", "bg-secondary"],
   ["muted", "bg-muted"],
+  ["meta", "bg-meta"],
+  ["link", "bg-link"],
   ["surface", "bg-surface"],
   ["raised", "bg-raised"],
   ["line", "bg-line"],

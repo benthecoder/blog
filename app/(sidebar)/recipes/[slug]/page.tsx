@@ -10,8 +10,7 @@ export const dynamic = "force-static";
 
 type Params = Promise<{ slug: string }>;
 
-const linkClasses =
-  "text-sm underline underline-offset-2 hover:text-ink dark:hover:text-chalk-soft";
+const linkClasses = "text-sm underline underline-offset-2 hover:text-link";
 
 export async function generateMetadata({
   params,
@@ -60,7 +59,7 @@ const RecipePage = async ({ params }: { params: Params }) => {
         </div>
       )}
 
-      <article className="prose prose-sm dark:prose-invert max-w-none prose-h2:mt-6 prose-h2:mb-2 prose-h2:text-sm prose-headings:font-bold prose-headings:lowercase prose-headings:text-primary prose-a:text-ink dark:prose-a:text-chalk-soft">
+      <article className="prose prose-sm dark:prose-invert max-w-none prose-h2:mt-6 prose-h2:mb-2 prose-h2:text-sm prose-headings:font-bold prose-headings:lowercase prose-headings:text-primary prose-a:text-link">
         <MarkdownContent content={content.content} />
       </article>
 

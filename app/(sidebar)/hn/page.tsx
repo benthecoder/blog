@@ -55,7 +55,7 @@ export default function HackerNewsPage() {
                   href={story.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-accent hover:text-ink-soft dark:hover:text-chalk-muted transition-colors"
+                  className="text-accent hover:text-meta transition-colors"
                 >
                   {story.title.toLowerCase()}
                 </a>
@@ -78,7 +78,7 @@ export default function HackerNewsPage() {
         {currentPage > 0 && (
           <button
             onClick={handleBackPage}
-            className="focus-ring text-accent hover:text-ink-soft dark:hover:text-chalk-muted transition-colors"
+            className="focus-ring text-accent hover:text-meta transition-colors"
           >
             back
           </button>
@@ -86,7 +86,7 @@ export default function HackerNewsPage() {
         {currentPage < MAX_PAGES - 1 && (
           <button
             onClick={handleNextPage}
-            className="focus-ring text-accent hover:text-ink-soft dark:hover:text-chalk-muted transition-colors"
+            className="focus-ring text-accent hover:text-meta transition-colors"
           >
             next
           </button>

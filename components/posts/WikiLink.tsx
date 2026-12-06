@@ -26,7 +26,7 @@ export default function WikiLink({
     <Link
       href={entry.href}
       tabIndex={tabIndex}
-      className="text-ink dark:text-chalk-soft no-underline hover:underline underline-offset-2"
+      className="text-link no-underline hover:underline underline-offset-2"
     >
       {children}
     </Link>

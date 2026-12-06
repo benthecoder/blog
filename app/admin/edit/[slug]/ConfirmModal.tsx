@@ -48,10 +48,7 @@ export function ConfirmModal({
       >
         {config.title}
       </h2>
-      <p
-        id={descriptionId}
-        className="text-sm text-ink-soft dark:text-chalk-muted mb-8"
-      >
+      <p id={descriptionId} className="text-sm text-meta mb-8">
         {config.message}
       </p>
       <div className="flex gap-3 justify-end">
