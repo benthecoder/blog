@@ -30,11 +30,8 @@ export function PhotoLightbox({ photos, index, onIndex }: Props) {
         : null;
     const element = dialog.current;
     element?.showModal();
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     return () => {
       element?.close();
-      document.body.style.overflow = previous;
       if (triggerRef.current?.isConnected) {
         triggerRef.current?.focus({ preventScroll: true });
       }
