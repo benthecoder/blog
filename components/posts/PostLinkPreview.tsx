@@ -176,6 +176,9 @@ export function PostPreviewHost() {
 
     const update = () => {
       const rect = tooltip.getBoundingClientRect();
+      // The rail clamps its top in CSS against the card's own height, which
+      // CSS cannot read by itself, so publish it as a custom property.
+      tooltip.style.setProperty("--post-preview-height", `${rect.height}px`);
       const anchor = snapshot.target.element.getBoundingClientRect();
       if (mode === "css") {
         setPlacement(
@@ -200,9 +203,13 @@ export function PostPreviewHost() {
     };
 
     update();
+    // Excerpt length changes the card's height without a snapshot change.
+    const observer = new ResizeObserver(update);
+    observer.observe(tooltip);
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     return () => {
+      observer.disconnect();
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
