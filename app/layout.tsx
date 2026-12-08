@@ -12,6 +12,7 @@ import PaletteSwitch from "@/components/ui/PaletteSwitch";
 import SearchModal from "@/components/ui/SearchModal";
 import { FloatingControls } from "@/components/layout/FloatingControls";
 import { RandomPostListener } from "@/components/layout/RandomPostListener";
+import { ZenMode } from "@/components/layout/ZenMode";
 import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
@@ -125,6 +126,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="relative antialiased text-primary">
         <Providers>
+          <ZenMode />
           <SearchModal />
           <RandomPostListener />
           {children}

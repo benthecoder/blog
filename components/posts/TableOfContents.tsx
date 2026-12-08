@@ -60,6 +60,7 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
       {/* Desktop: rail in the whitespace right of the post column. */}
       <nav
         aria-label="Table of contents"
+        data-chrome
         className="hidden xl:block absolute left-full top-0 bottom-0 ml-12 w-52"
       >
         {/* The wrapper, not the scrolling list, holds the tick: the list clips
@@ -109,7 +110,11 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
       </nav>
 
       {/* Mobile/tablet: collapsed block between title and body. */}
-      <details data-toc className="xl:hidden mb-8 text-sm text-meta">
+      <details
+        data-toc
+        data-chrome
+        className="xl:hidden mb-8 text-sm text-meta"
+      >
         <summary className="cursor-pointer select-none w-fit hover:text-accent transition-colors duration-150">
           Contents
         </summary>

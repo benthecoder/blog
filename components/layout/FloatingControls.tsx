@@ -11,7 +11,10 @@ export function FloatingControls({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   if (pathname?.startsWith("/admin")) return null;
   return (
-    <div className="floating-controls absolute top-4 right-4 z-50 flex items-center gap-0.5 sm:gap-3 lg:fixed">
+    <div
+      data-chrome
+      className="floating-controls absolute top-4 right-4 z-50 flex items-center gap-0.5 sm:gap-3 lg:fixed"
+    >
       {children}
     </div>
   );
