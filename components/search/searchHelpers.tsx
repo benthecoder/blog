@@ -30,10 +30,7 @@ export const highlightText = (
     if (match.index > lastIndex)
       parts.push(text.substring(lastIndex, match.index));
     parts.push(
-      <mark
-        key={match.index}
-        className="bg-accent text-surface font-medium px-1 py-0.5 rounded-sm"
-      >
+      <mark key={match.index} className="bg-accent/20 text-inherit">
         {match[0]}
       </mark>
     );

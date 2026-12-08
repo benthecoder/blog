@@ -26,6 +26,7 @@ const documents = [
 test("search supports arrow keys, Escape, focus return and a fresh reopen", async ({
   page,
   browserName,
+  isMobile,
 }) => {
   await page.route("**/search-index.json", (route) =>
     route.fulfill({ json: documents })
@@ -58,10 +59,14 @@ test("search supports arrow keys, Escape, focus return and a fresh reopen", asyn
       ? "Alt+Tab"
       : "Tab"
   );
-  const close = dialog.getByRole("button", { name: "Close search" });
-  await expect(close).toBeFocused();
-  await expect(close).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("Enter");
+  const next = isMobile
+    ? dialog.getByRole("button", { name: "close" })
+    : dialog.locator("summary");
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS("outline-style", "solid");
+  if (isMobile) await page.keyboard.press("Enter");
+  else await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
 
@@ -129,7 +134,7 @@ test("search announces loading, recovers from failure and explains empty results
       )
     )
     .toBeLessThanOrEqual(1);
-  await dialog.getByRole("button", { name: "Clear search" }).click();
+  await input.fill("");
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("");
 });

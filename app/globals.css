@@ -2388,3 +2388,20 @@ button.curius-note-close:hover {
 .thought-mention-row:hover .thought-mention-host {
   color: var(--color-ink);
 }
+
+/* Search results and preview: the pane has a fixed bottom, and
+   overflow fades into the paper instead of clipping mid-line. */
+.search-pane {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 4rem),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 4rem),
+    transparent 100%
+  );
+}

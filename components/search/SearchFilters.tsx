@@ -26,7 +26,7 @@ export default function SearchFilters({
   onClearFilters,
 }: SearchFiltersProps) {
   return (
-    <div className="mb-8 space-y-2 text-sm">
+    <div className="space-y-2 text-sm">
       <div
         role="group"
         aria-label="Search type"

@@ -10,7 +10,7 @@ import { cx } from "./cx";
  * unlayered `button { border: 0; padding: 0 }` resets would beat utilities.
  */
 type ButtonVariant = "quiet" | "outline" | "solid";
-type ButtonSize = "sm" | "md";
+type ButtonSize = "sm" | "md" | "inline";
 type ButtonTone = "default" | "danger";
 
 type StyleOptions = {
@@ -26,6 +26,8 @@ const base =
 const sizes: Record<ButtonSize, string> = {
   sm: "min-h-11 px-3 text-xs sm:pointer-fine:min-h-9",
   md: "min-h-11 px-4 text-sm",
+  // Text in a toolbar row. No x-padding, so the label lines up with nearby meta.
+  inline: "min-h-11 px-0 text-xs sm:pointer-fine:min-h-9",
 };
 
 const variants: Record<ButtonTone, Record<ButtonVariant, string>> = {
