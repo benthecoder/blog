@@ -1545,9 +1545,11 @@ body {
     margin: 0.4em 0;
   }
 
-  .prose
+  html:not([data-zen])
+    .prose
     section[data-footnotes].has-sidenotes:not(:focus-within):not(:has(:target)),
-  .essay-prose
+  html:not([data-zen])
+    .essay-prose
     section[data-footnotes].has-sidenotes:not(:focus-within):not(
       :has(:target)
     ) {
@@ -2436,4 +2438,35 @@ button.curius-note-close:hover {
     #000 calc(100% - 4rem),
     transparent 100%
   );
+}
+
+/* ==========================================================================
+   ZEN MODE
+
+   `z` on a post sets data-zen on <html> (utils/zen.ts). Everything around
+   the article fades out and drops out of the tab order; the article itself
+   never moves, because the sidebar, rail and controls are all fixed or
+   absolute and the column is already centred. Sidenotes fade too, and the
+   endnotes they were hiding come back at the foot of the post so no note is
+   lost. Below lg the sidebar sits in the flow, so zen does nothing there.
+   ========================================================================== */
+@media (min-width: 64rem) {
+  html[data-zen] :is([data-chrome], .prose aside.sidenote) {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Visibility switches off after the fade, and on again at once, so the
+   chrome is never focusable while it is not there. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  :where([data-chrome], .prose aside.sidenote) {
+    transition: opacity 280ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  html[data-zen] :is([data-chrome], .prose aside.sidenote) {
+    transition:
+      opacity 280ms cubic-bezier(0.33, 1, 0.68, 1),
+      visibility 0s linear 280ms;
+  }
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
-import { useRouter } from "next/navigation";
+import type { KeyboardEvent, ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useLatestSearch } from "@/components/hooks/useLatestSearch";
 import { loadLocalSearch } from "@/utils/loadLocalSearch";
 import type { LocalSearch } from "@/utils/localSearch";
@@ -12,7 +12,49 @@ import { getSnippet, highlightText } from "@/components/search/searchHelpers";
 import { highlightMatcher, searchTerms } from "@/utils/searchTerms";
 import SearchFilters from "@/components/search/SearchFilters";
 import { Button } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
 import { textFragment } from "@/utils/searchTextFragment";
+import { isZen, matchesZenQuery, toggleZen, zenAvailable } from "@/utils/zen";
+
+// One row of the listbox: the marker sits in a reserved gutter so the text
+// never shifts when the selection moves.
+function Option({
+  id,
+  selected,
+  onActivate,
+  onClick,
+  className,
+  children,
+}: {
+  id: string;
+  selected: boolean;
+  onActivate: () => void;
+  onClick: () => void;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    // Each option is named by its button's text content.
+    // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+    <div id={id} role="option" aria-selected={selected} className={className}>
+      <button
+        className="flex w-full py-3 text-left focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
+        onFocus={onActivate}
+        onMouseEnter={onActivate}
+        onClick={onClick}
+      >
+        <span
+          aria-hidden="true"
+          className={cx(
+            "w-3 shrink-0",
+            selected && "my-1 border-l border-primary"
+          )}
+        />
+        <span className="min-w-0 flex-1 md:pr-6">{children}</span>
+      </button>
+    </div>
+  );
+}
 
 export default function SearchExplorer({
   onNavigate,
@@ -32,6 +74,7 @@ export default function SearchExplorer({
   const inputRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLElement>(null);
   const router = useRouter();
+  const pathname = usePathname();
   const id = useId();
   const local = searchType === "keyword" && !chunkType;
   const keywords = searchTerms(query);
@@ -74,8 +117,14 @@ export default function SearchExplorer({
         index
     );
   }, [local, engine, query, remote.results]);
-  const selected = results[Math.min(active, results.length - 1)];
-  const selectedIndex = selected ? results.indexOf(selected) : -1;
+  // "Zen mode" is listed above the posts once you type its name, on a post
+  // wide enough for it to do anything. It is a row like any other, so the
+  // arrows and Enter already know how to reach it.
+  const zenRow = zenAvailable(pathname) && matchesZenQuery(query) ? 1 : 0;
+  const rowCount = zenRow + results.length;
+  const selectedIndex = rowCount ? Math.min(active, rowCount - 1) : -1;
+  const zenSelected = zenRow === 1 && selectedIndex === 0;
+  const selected = zenSelected ? undefined : results[selectedIndex - zenRow];
 
   useEffect(() => {
     listRef.current
@@ -84,6 +133,11 @@ export default function SearchExplorer({
     if (previewRef.current) previewRef.current.scrollTop = 0;
   }, [selectedIndex, query]);
 
+  const zenTitle = zenRow && isZen() ? "Exit zen mode" : "Zen mode";
+  const toggleZenMode = () => {
+    onNavigate?.();
+    toggleZen();
+  };
   const navigate = (result = selected) => {
     if (!result) return;
     onNavigate?.();
@@ -108,13 +162,14 @@ export default function SearchExplorer({
           0,
           Math.min(
             selectedIndex + (event.key === "ArrowDown" ? 1 : -1),
-            results.length - 1
+            rowCount - 1
           )
         )
       );
-    } else if (event.key === "Enter" && selected) {
+    } else if (event.key === "Enter" && (zenSelected || selected)) {
       event.preventDefault();
-      navigate();
+      if (zenSelected) toggleZenMode();
+      else navigate();
     }
   };
   const loading =
@@ -136,10 +191,10 @@ export default function SearchExplorer({
             role="combobox"
             aria-label="Search posts"
             aria-autocomplete="list"
-            aria-expanded={results.length > 0}
+            aria-expanded={rowCount > 0}
             aria-controls={`${id}-results`}
             aria-activedescendant={
-              selected ? `${id}-${selectedIndex}` : undefined
+              selectedIndex >= 0 ? `${id}-${selectedIndex}` : undefined
             }
             value={query}
             onChange={(event) => {
@@ -215,7 +270,7 @@ export default function SearchExplorer({
             try again
           </button>
         </p>
-      ) : results.length > 0 ? (
+      ) : rowCount > 0 ? (
         <div className="grid min-h-0 min-w-0 flex-1 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.65fr)]">
           {/* Combobox pattern: focus stays in the input, which points here via
               aria-activedescendant, so the listbox itself is not focusable. */}
@@ -228,45 +283,55 @@ export default function SearchExplorer({
             id={`${id}-results`}
             className="search-pane min-w-0 overflow-y-auto overscroll-contain pb-16"
           >
-            {results.map((result, index) => (
-              // Each option is named by its button's text content.
-              // oxlint-disable-next-line jsx-a11y/control-has-associated-label
-              <div
-                key={result.post_slug}
-                id={`${id}-${index}`}
-                role="option"
-                aria-selected={selectedIndex === index}
-                className="border-b border-line last:border-b-0"
+            {zenRow === 1 && (
+              <Option
+                id={`${id}-0`}
+                selected={zenSelected}
+                onActivate={() => setActive(0)}
+                onClick={toggleZenMode}
+                className="border-b border-line"
               >
-                <button
-                  className="flex w-full py-3 text-left focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
-                  onFocus={() => setActive(index)}
-                  onMouseEnter={() => setActive(index)}
+                <h2 className="text-base leading-snug">{zenTitle}</h2>
+              </Option>
+            )}
+            {results.map((result, resultIndex) => {
+              const index = resultIndex + zenRow;
+              return (
+                <Option
+                  key={result.post_slug}
+                  id={`${id}-${index}`}
+                  selected={selectedIndex === index}
+                  onActivate={() => setActive(index)}
                   onClick={() => navigate(result)}
+                  className="border-b border-line last:border-b-0"
                 >
-                  {selectedIndex === index ? (
-                    <span
-                      aria-hidden="true"
-                      className="my-1 w-3 shrink-0 border-l border-primary"
-                    />
-                  ) : (
-                    <span aria-hidden="true" className="w-3 shrink-0" />
-                  )}
-                  <span className="min-w-0 flex-1 md:pr-6">
-                    <h2 className="text-base leading-snug break-words">
-                      {highlightText(result.post_title, matcher)}
-                    </h2>
-                    <p className="mt-1 text-xs text-meta leading-relaxed line-clamp-2">
-                      {highlightText(
-                        getSnippet(result.content, matcher, 120),
-                        matcher
-                      )}
-                    </p>
-                  </span>
-                </button>
-              </div>
-            ))}
+                  <h2 className="text-base leading-snug break-words">
+                    {highlightText(result.post_title, matcher)}
+                  </h2>
+                  <p className="mt-1 text-xs text-meta leading-relaxed line-clamp-2">
+                    {highlightText(
+                      getSnippet(result.content, matcher, 120),
+                      matcher
+                    )}
+                  </p>
+                </Option>
+              );
+            })}
           </div>
+          {zenSelected && (
+            <article
+              ref={previewRef}
+              aria-label="Zen mode"
+              className="search-pane hidden min-w-0 overflow-y-auto overscroll-contain pb-16 md:block md:border-l md:border-line md:pl-8"
+            >
+              <h2 className="text-2xl leading-tight">{zenTitle}</h2>
+              <p className="mt-5 text-sm leading-relaxed">
+                hides the sidebar, the contents and the margin notes, so only
+                the post is left. press z to switch it on or off, or esc to
+                leave.
+              </p>
+            </article>
+          )}
           {selected && (
             <article
               ref={previewRef}

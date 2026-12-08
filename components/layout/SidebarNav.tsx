@@ -145,6 +145,7 @@ export function SidebarNav() {
           icons would otherwise overflow. */}
       <nav
         aria-label="Site navigation"
+        data-chrome
         className="flex w-full flex-row flex-nowrap justify-center gap-[clamp(0.25rem,calc((100%-16rem)/7),1.25rem)] sm:gap-2 lg:w-auto lg:flex-col lg:flex-nowrap lg:gap-2 lg:fixed lg:top-[max(50%,24.5rem)] lg:-translate-y-1/2 lg:left-10 mb-12 lg:mb-0"
       >
         {links.map(({ path, text, icon }) => (
