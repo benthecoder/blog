@@ -3,6 +3,7 @@ import {
   navAnchorName,
   postPreviewAnchorName,
   supportsCssAnchorPositioning,
+  tocAnchorName,
 } from "./cssAnchor";
 
 describe("supportsCssAnchorPositioning", () => {
@@ -34,5 +35,12 @@ describe("postPreviewAnchorName", () => {
 
   it("falls back when every character is stripped", () => {
     expect(postPreviewAnchorName(":::")).toBe("--post-preview-x");
+  });
+});
+
+describe("tocAnchorName", () => {
+  it("returns a distinct dashed ident per entry position", () => {
+    expect(tocAnchorName(0)).toBe("--toc-0");
+    expect(tocAnchorName(12)).toBe("--toc-12");
   });
 });

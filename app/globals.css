@@ -1116,6 +1116,52 @@ body {
   }
 }
 
+/* Table of contents tick. One ink mark on the rail's rule, pinned to the
+   active entry; --toc-anchor changes per active item and the mark glides
+   there, like a pencil following your place. Browsers without anchor
+   positioning keep the bold active line from TableOfContents.tsx.
+   Inset anchors (top/bottom), not a transform, are what interpolate.
+   @see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning */
+@supports (anchor-name: --a) {
+  .toc-item {
+    anchor-name: var(--toc-name);
+  }
+
+  /* The tick is the weight now; colour still separates active from idle. */
+  .toc-link[aria-current] {
+    font-weight: inherit;
+  }
+
+  [data-toc-rail]::after {
+    content: "";
+    position: absolute;
+    position-anchor: var(--toc-anchor);
+    position-visibility: anchors-visible;
+    /* 2px centred on the 1px rule, a hair short of the line box at each end. */
+    left: -0.5px;
+    width: 2px;
+    border-radius: 1px;
+    top: calc(anchor(top) + 1px);
+    bottom: calc(anchor(bottom) + 1px);
+    background: var(--color-accent);
+    opacity: 1;
+    pointer-events: none;
+  }
+
+  [data-toc-rail][data-idle]::after {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-toc-rail][data-glide]::after {
+      transition:
+        top 320ms cubic-bezier(0.23, 1, 0.32, 1),
+        bottom 320ms cubic-bezier(0.23, 1, 0.32, 1),
+        opacity 200ms ease-out;
+    }
+  }
+}
+
 /* ==========================================================================
    ANIMATIONS
    ========================================================================== */
