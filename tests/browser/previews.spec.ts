@@ -239,3 +239,65 @@ for (const theme of ["light", "dark"]) {
     }
   });
 }
+
+for (const height of [700, 900, 1200]) {
+  test(`a rail preview follows the row after a low row, never clipped, at ${height}px tall`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(
+      isMobile,
+      "The rail needs a wide gutter; phones fall back to a floating card."
+    );
+    await page.setViewportSize({ width: 1440, height });
+    await page.goto("/posts");
+    const rows = page.locator(
+      "main a.post-preview-link[data-preview-context='row']"
+    );
+    const tooltip = page.getByRole("tooltip");
+    const viewport = page.viewportSize()!;
+
+    // The lowest row that is fully on screen, so the card has to be clamped.
+    const visible = await rows.evaluateAll((links, bottom) => {
+      return links.map((link) => {
+        const rect = link.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= bottom;
+      });
+    }, viewport.height);
+    const low = visible.lastIndexOf(true);
+    expect(low, "at least one archive row is fully on screen").toBeGreaterThan(
+      1
+    );
+    const middle = Math.floor(low / 2);
+
+    const hoverAndCheck = async (index: number) => {
+      const row = rows.nth(index);
+      const box = (await row.boundingBox())!;
+      await page.mouse.move(box.x + 16, box.y + box.height / 2, { steps: 4 });
+      const title = (await row.locator("span").first().textContent()) ?? "";
+      await expect(tooltip.locator("p").first()).toHaveText(title.trim());
+      await expect(tooltip).toHaveAttribute("data-layout", "rail");
+      // Settled means the card stops gliding and sits next to its row.
+      await expect
+        .poll(async () => {
+          const card = (await tooltip.boundingBox())!;
+          const inView =
+            card.y >= 0 && card.y + card.height <= viewport.height + 0.5;
+          const touchesRow =
+            card.y <= box.y + 1 &&
+            card.y + card.height >= box.y + box.height - 1;
+          const startsAtRow = Math.abs(card.y - box.y) <= 1;
+          const roomBelow = box.y + card.height + 8 <= viewport.height;
+          return inView && touchesRow && (roomBelow ? startsAtRow : true);
+        })
+        .toBe(true);
+    };
+
+    await hoverAndCheck(low);
+    await hoverAndCheck(middle);
+    await hoverAndCheck(low);
+
+    await page.mouse.move(viewport.width / 2, 4, { steps: 6 });
+    await expect(tooltip).toHaveCount(0);
+  });
+}

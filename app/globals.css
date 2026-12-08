@@ -1266,15 +1266,25 @@ body {
     position-try-fallbacks: --post-preview-below;
   }
 
+  /* The rail card lines up with the row's top, clamped so it stays inside the
+     viewport. --post-preview-height is the card's own height, published by
+     PostPreviewHost. A clamp rather than a position-try fallback: browsers
+     keep the last fallback that fit until it overflows, so the old
+     bottom-pinned fallback, once picked on a low row, stayed for every row
+     hovered after it. */
   .post-preview-tooltip[data-layout="rail"] {
     position-area: right;
-    top: anchor(start);
+    top: clamp(
+      0.5rem,
+      anchor(start),
+      100% - var(--post-preview-height, 0px) - 0.5rem
+    );
     left: calc(anchor(--preview-content right) + 0.5rem);
     right: auto;
     bottom: auto;
     width: 15rem;
     translate: none;
-    position-try-fallbacks: --post-preview-rail-up;
+    position-try-fallbacks: none;
   }
 
   @position-try --post-preview-below {
@@ -1282,13 +1292,6 @@ body {
     top: calc(anchor(bottom) + 1rem);
     bottom: auto;
     left: anchor(left);
-  }
-
-  @position-try --post-preview-rail-up {
-    position-area: right;
-    top: auto;
-    bottom: 0.5rem;
-    left: calc(anchor(--preview-content right) + 0.5rem);
   }
 
   @media (prefers-reduced-motion: no-preference) {
