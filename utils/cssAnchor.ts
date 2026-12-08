@@ -24,5 +24,13 @@ export function postPreviewAnchorName(id: string): `--${string}` {
   return `--post-preview-${safe}`;
 }
 
+/**
+ * Dashed ident for a table-of-contents entry. Keyed by position, not heading
+ * id: ids can be empty or collide once stripped to ident characters.
+ */
+export function tocAnchorName(index: number): `--${string}` {
+  return `--toc-${index}`;
+}
+
 /** Pause before hiding so a move to the next target can keep the same element mounted and glide. */
 export const ANCHOR_TOOLTIP_HIDE_MS = 120;

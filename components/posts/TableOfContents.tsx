@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { cx } from "@/components/ui/cx";
+import { tocAnchorName } from "@/utils/cssAnchor";
 import type { TocEntry } from "@/utils/content/toc";
 
 // Desktop-only rail rendered to the right of the post column. Scrollspy is
@@ -8,6 +10,11 @@ import type { TocEntry } from "@/utils/content/toc";
 // IntersectionObserver, so exactly one entry is active at all times.
 const TableOfContents = ({ items }: { items: TocEntry[] }) => {
   const [activeId, setActiveId] = useState<string | null>(null);
+  // The tick stays where it last was above the first heading (it fades out
+  // instead of gliding back), and `glide` switches the transition on only
+  // after the first placement so a deep link doesn't slide in from the top.
+  const [tickId, setTickId] = useState(items[0]?.id ?? null);
+  const [glide, setGlide] = useState(false);
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -26,15 +33,18 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
         }
       }
       setActiveId(current);
+      if (current) setTickId(current);
     };
     const onScroll = () => {
       if (frame === null) frame = requestAnimationFrame(update);
     };
 
     update();
+    const settle = requestAnimationFrame(() => setGlide(true));
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(settle);
       if (frame !== null) cancelAnimationFrame(frame);
     };
   }, [items]);
@@ -48,26 +58,50 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
         aria-label="Table of contents"
         className="hidden xl:block absolute left-full top-0 bottom-0 ml-12 w-52"
       >
-        <ul className="sticky top-24 max-h-[75vh] overflow-y-auto space-y-1.5 text-xs border-l border-line pl-4">
-          {items.map((item) => (
-            <li key={item.id} className={item.depth === 3 ? "pl-3" : ""}>
-              <a
-                href={`#${item.id}`}
-                // Active has to differ from idle by more than hue: `ink` and
-                // `ink-soft` are the same value in some palettes, so light
-                // mode leaned on a distinction that wasn't there. Weight plus
-                // a muted→strong jump reads in both modes.
-                className={`block transition-colors duration-150 ${
-                  activeId === item.id
-                    ? "font-medium text-primary"
-                    : "text-muted hover:text-ink-strong dark:hover:text-chalk"
-                }`}
+        {/* The wrapper, not the scrolling list, holds the tick: the list clips
+            at its padding edge, which would cut the tick off the rule. */}
+        <div
+          data-toc-rail
+          data-glide={glide || undefined}
+          data-idle={activeId === null || undefined}
+          className="sticky top-24"
+          style={
+            tickId
+              ? ({
+                  "--toc-anchor": tocAnchorName(
+                    items.findIndex((item) => item.id === tickId)
+                  ),
+                } as CSSProperties)
+              : undefined
+          }
+        >
+          <ul className="max-h-[75vh] overflow-y-auto space-y-1.5 text-xs border-l border-line pl-4">
+            {items.map((item, index) => (
+              <li
+                key={item.id}
+                className={cx("toc-item", item.depth === 3 && "pl-3")}
+                style={{ "--toc-name": tocAnchorName(index) } as CSSProperties}
               >
-                {item.text}
-              </a>
-            </li>
-          ))}
-        </ul>
+                <a
+                  href={`#${item.id}`}
+                  aria-current={activeId === item.id ? "location" : undefined}
+                  // Without anchor positioning the active line carries the
+                  // whole signal: weight plus a muted→strong jump (`ink` and
+                  // `ink-soft` are the same value in some palettes). With it,
+                  // the tick is the weight and globals.css drops the bold.
+                  className={cx(
+                    "toc-link block transition-colors duration-150",
+                    activeId === item.id
+                      ? "font-medium text-primary"
+                      : "text-muted hover:text-ink-strong dark:hover:text-chalk"
+                  )}
+                >
+                  {item.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
 
       {/* Mobile/tablet: collapsed block between title and body. */}
