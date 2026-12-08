@@ -160,13 +160,6 @@ export default function PostImage({
     const dialog = dialogRef.current;
     dialog?.showModal();
 
-    // Lock scroll behind the overlay, preserving the gutter so the page
-    // doesn't shift sideways as the scrollbar disappears.
-    const { overflow, paddingRight } = document.body.style;
-    const gutter = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = "hidden";
-    if (gutter > 0) document.body.style.paddingRight = `${gutter}px`;
-
     const raf = requestAnimationFrame(() => {
       setEntered(true);
       closeRef.current?.focus();
@@ -174,8 +167,6 @@ export default function PostImage({
 
     return () => {
       dialog?.close();
-      document.body.style.overflow = overflow;
-      document.body.style.paddingRight = paddingRight;
       cancelAnimationFrame(raf);
     };
   }, [expanded]);

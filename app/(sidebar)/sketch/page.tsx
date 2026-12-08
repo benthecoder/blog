@@ -24,15 +24,8 @@ export default function SketchPage() {
         : null;
     const dialog = dialogRef.current;
     dialog?.showModal();
-    const { overflow, paddingRight } = document.body.style;
-    const gutter = window.innerWidth - document.documentElement.clientWidth;
-    const padding = parseFloat(getComputedStyle(document.body).paddingRight);
-    document.body.style.overflow = "hidden";
-    if (gutter > 0) document.body.style.paddingRight = `${padding + gutter}px`;
     return () => {
       dialog?.close();
-      document.body.style.overflow = overflow;
-      document.body.style.paddingRight = paddingRight;
       if (triggerRef.current?.isConnected) {
         triggerRef.current?.focus({ preventScroll: true });
       }
