@@ -53,8 +53,13 @@ export default function CuriusNote({
       if (fits) {
         const pad = 8;
         const minHeight = 120;
-        const controls = document.querySelector(".floating-controls");
-        const controlsBottom = controls?.getBoundingClientRect().bottom ?? 0;
+        // Resting position, not the painted one: the controls slide away
+        // while you scroll, and the note should not follow them up.
+        const controls =
+          document.querySelector<HTMLElement>(".floating-controls");
+        const controlsBottom = controls
+          ? controls.offsetTop + controls.offsetHeight
+          : 0;
         const minTop = Math.max(pad, controlsBottom + pad);
         const top = Math.min(
           Math.max(minTop, itemBox.top),

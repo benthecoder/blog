@@ -1572,6 +1572,38 @@ body:has(.places-explorer:not([data-specimen])) .floating-controls {
   display: none;
 }
 
+/* On wide screens the controls are fixed in the margin the sidenotes use, so
+   they step out of the way while you read down a page and return the moment
+   you scroll back up (or tab to them). Where scroll-state queries are
+   missing they just stay put. Below lg they are absolute and scroll away on
+   their own. Reduced motion keeps them still. */
+html {
+  container-type: scroll-state;
+}
+
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .floating-controls {
+    translate: 0 0;
+    transition:
+      translate 320ms cubic-bezier(0.33, 1, 0.68, 1),
+      opacity 320ms cubic-bezier(0.33, 1, 0.68, 1);
+
+    /* Leaving waits a beat so a small stray scroll does not flicker them;
+       coming back is immediate. At the very top they always show, which
+       also covers Home and jump links that leave the direction stale. */
+    @container scroll-state(scrolled: bottom) and scroll-state(scrollable: top) {
+      translate: 0 calc(-100% - 1rem);
+      opacity: 0;
+      transition-delay: 100ms;
+    }
+
+    &:focus-within {
+      translate: 0 0;
+      opacity: 1;
+    }
+  }
+}
+
 /* ==========================================================================
    THOUGHTS STREAM
 
