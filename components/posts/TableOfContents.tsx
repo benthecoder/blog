@@ -51,6 +51,10 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
 
   if (items.length === 0) return null;
 
+  // Indent only real sub-sections: a post whose headings are all h3 would
+  // otherwise carry a dead indent on every entry and push the text off the rule.
+  const topDepth = Math.min(...items.map((item) => item.depth));
+
   return (
     <>
       {/* Desktop: rail in the whitespace right of the post column. */}
@@ -75,11 +79,11 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
               : undefined
           }
         >
-          <ul className="max-h-[75vh] overflow-y-auto space-y-1.5 text-xs border-l border-line pl-4">
+          <ul className="max-h-[75vh] overflow-y-auto flex flex-col gap-2 text-xs leading-snug text-pretty border-l border-line pl-3">
             {items.map((item, index) => (
               <li
                 key={item.id}
-                className={cx("toc-item", item.depth === 3 && "pl-3")}
+                className={cx("toc-item", item.depth > topDepth && "pl-3")}
                 style={{ "--toc-name": tocAnchorName(index) } as CSSProperties}
               >
                 <a
