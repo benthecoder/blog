@@ -1,78 +1,101 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ART_QUIZ_ARTISTS, artQuizWorks } from "@/config/artQuiz";
+import { ART_QUIZ_SCORING, artQuizWorks, MOVEMENTS } from "@/config/artQuiz";
 
-const artistOf = (src: string | null) => {
-  const work = artQuizWorks.find((w) => w.image === src);
-  const artist = ART_QUIZ_ARTISTS.find((a) => a.name === work?.artist);
-  if (!artist) throw new Error(`no artist for ${src}`);
-  return artist;
-};
-
-const names = (page: Page) => page.getByRole("list", { name: "Artists" });
+const plain = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 async function currentArtist(page: Page) {
-  return artistOf(
-    await page.locator("[data-art-quiz-image]").getAttribute("src")
-  );
+  const src = await page.locator("[data-art-quiz-image]").getAttribute("src");
+  const work = artQuizWorks.find((w) => w.image === src);
+  if (!work) throw new Error(`no work for ${src}`);
+  return work.artist;
 }
+
+const field = (page: Page) => page.getByRole("combobox", { name: "artist" });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/quiz/art");
 });
 
-test("every pick in the manifest belongs to a listed artist", () => {
-  const listed = new Set(ART_QUIZ_ARTISTS.map((a) => a.name));
-  const picks = ART_QUIZ_ARTISTS.flatMap((a) => a.picks).length;
-  expect(artQuizWorks).toHaveLength(picks);
-  for (const work of artQuizWorks) expect(listed).toContain(work.artist);
+test("the manifest is a capped, sourced canon", () => {
+  expect(artQuizWorks.length).toBeGreaterThanOrEqual(900);
+  expect(new Set(artQuizWorks.map((w) => w.id)).size).toBe(artQuizWorks.length);
+  const perArtist = new Map<string, number>();
+  for (const work of artQuizWorks) {
+    expect(MOVEMENTS).toContain(work.movement);
+    expect(work.image).toMatch(/^https:\/\//);
+    expect(work.sourceUrl).toMatch(/^https:\/\//);
+    perArtist.set(work.artist, (perArtist.get(work.artist) ?? 0) + 1);
+  }
+  expect(Math.max(...perArtist.values())).toBeLessThanOrEqual(
+    ART_QUIZ_SCORING.artistCap
+  );
 });
 
 test("start needs at least two artists", async ({ page }) => {
   const start = page.getByRole("button", { name: "start" });
   await page.getByRole("button", { name: "none" }).click();
   await expect(start).toBeDisabled();
-  await page.getByRole("button", { name: "all" }).click();
+  await page
+    .getByRole("list", { name: "Movements" })
+    .getByRole("button", { name: /^ukiyo-e/ })
+    .click();
   await expect(start).toBeEnabled();
 });
 
-test("a wrong guess is struck out, then the right one reveals the work", async ({
+test("a wrong pick from the suggestions is struck out, then the typed answer reveals the work", async ({
   page,
 }) => {
   await page.getByRole("button", { name: "start" }).click();
   await expect(page.getByText("1 of 10")).toBeVisible();
   const answer = await currentArtist(page);
-  const wrong = ART_QUIZ_ARTISTS.find((a) => a.name !== answer.name)!;
+  const wrong = artQuizWorks.find((w) => w.artist !== answer)!.artist;
 
-  await names(page)
-    .getByRole("button", { name: wrong.short, exact: true })
+  await field(page).fill(plain(wrong).toLowerCase());
+  await page
+    .getByRole("listbox", { name: "Matching artists" })
+    .getByRole("option", { name: wrong, exact: true })
     .click();
-  await expect(
-    names(page).getByRole("button", { name: wrong.short, exact: true })
-  ).toBeDisabled();
+  await expect(page.getByRole("list", { name: "Wrong guesses" })).toContainText(
+    wrong
+  );
   await expect(page.getByRole("button", { name: "show answer" })).toBeVisible();
 
-  await names(page)
-    .getByRole("button", { name: answer.short, exact: true })
-    .click();
+  await field(page).fill(plain(answer).toUpperCase());
+  await field(page).press("Enter");
   const reveal = page.getByRole("status", { name: "Answer" });
   await expect(reveal).toContainText("right, on try 2");
-  await expect(reveal).toContainText(answer.name);
-  await expect(reveal).toContainText(`you said ${wrong.short}`);
+  await expect(reveal).toContainText(answer);
+  await expect(reveal).toContainText(`you said ${wrong}`);
+});
+
+test("one movement keeps its artists on screen to click", async ({ page }) => {
+  await page.getByRole("button", { name: "none" }).click();
+  await page
+    .getByRole("list", { name: "Movements" })
+    .getByRole("button", { name: /^ukiyo-e/ })
+    .click();
+  await page.getByRole("button", { name: "start" }).click();
+  const answer = await currentArtist(page);
+  await page
+    .getByRole("list", { name: "Artists" })
+    .getByRole("button", { name: answer, exact: true })
+    .click();
+  await expect(page.getByRole("status", { name: "Answer" })).toContainText(
+    "right"
+  );
 });
 
 test("typed answers ignore case and accents, and ten rounds end on a score", async ({
   page,
 }) => {
   await page.getByRole("button", { name: "start" }).click();
+  await expect(page.getByRole("list", { name: "Artists" })).toHaveCount(0);
   for (let round = 1; round <= 10; round++) {
     await expect(page.getByText(`${round} of 10`)).toBeVisible();
     const answer = await currentArtist(page);
-    const typed = answer.short
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
-    await page.getByRole("textbox", { name: "artist" }).fill(typed);
-    await page.getByRole("button", { name: "answer" }).click();
+    await field(page).fill(plain(answer).toLowerCase());
+    await field(page).press("Enter");
     await expect(page.getByRole("status", { name: "Answer" })).toContainText(
       "right"
     );

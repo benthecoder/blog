@@ -1,365 +1,255 @@
 import manifest from "@/public/data/art-quiz.json";
 
-export type ArtMuseum = "aic" | "met" | "cma";
+/**
+ * The art quiz canon. `pnpm art:sync` ranks every attributed painting, print
+ * and drawing on Wikidata by these inputs, applies the overrides below, and
+ * writes public/data/art-quiz.json plus data/art-quiz-canon.csv (the ranked
+ * list, with the reason any high scorer was left out).
+ */
+
+export type ArtSource = "met" | "aic" | "cma" | "commons";
 
 export type ArtWork = {
+  /** Wikidata item, e.g. "Q12418". */
   id: string;
   title: string;
   artist: string;
   date: string;
-  museum: string;
-  url: string;
+  movement: string;
+  /** Where the work hangs, when Wikidata knows. */
+  collection: string;
+  /** Where the image came from, and the page that licenses it. */
+  source: ArtSource;
+  sourceUrl: string;
   image: string;
 };
 
-export type ArtQuizArtist = {
-  name: string;
-  /** How the answer list names them: what people call them. */
-  short: string;
-  movement: string;
-  picks: readonly `${ArtMuseum}:${string}`[];
+export const artQuizWorks: ArtWork[] = manifest as ArtWork[];
+
+export const ART_QUIZ_SCORING = {
+  target: 1000,
+  /** No artist gets more than this many works. */
+  artistCap: 12,
+  /** Works with fewer Wikipedia/Wikimedia sitelinks are not considered. */
+  sitelinkFloor: 4,
+  /** score = sitelinks + apBonus (on the AP list) + highlightBonus (museum highlight). */
+  apBonus: 25,
+  highlightBonus: 8,
+  /** Public domain: the artist died in or before this year... */
+  diedBy: 1955,
+  /** ...and the work was made by this year, unless a museum releases it as CC0. */
+  madeBy: 1930,
+  /** An artist with a single work in the list needs at least this score;
+   * otherwise their slot goes to an artist with more. Floored traditions are exempt. */
+  singleWorkScore: 20,
+  /** A Commons image must be at least this many pixels on its long side. */
+  minCommonsPx: 1200,
+} as const;
+
+/**
+ * The movements the setup screen offers, in the order it lists them. Each
+ * artist belongs to exactly one.
+ */
+export const MOVEMENTS = [
+  "Medieval",
+  "Early Renaissance",
+  "High Renaissance",
+  "Northern Renaissance",
+  "Baroque",
+  "Dutch Golden Age",
+  "Rococo",
+  "Neoclassicism",
+  "Romanticism",
+  "Realism",
+  "Impressionism",
+  "Post-Impressionism",
+  "Symbolism",
+  "Early Modern",
+  "Ukiyo-e",
+  "Japanese painting",
+  "Chinese painting",
+  "West & South Asian",
+] as const;
+
+export type Movement = (typeof MOVEMENTS)[number];
+
+/**
+ * Traditions that sitelink counts underrate. Each is filled to at least this
+ * many works from its own ranking before the rest of the list.
+ */
+export const MOVEMENT_FLOORS: Partial<Record<Movement, number>> = {
+  Medieval: 15,
+  "Ukiyo-e": 40,
+  "Japanese painting": 25,
+  "Chinese painting": 40,
+  "West & South Asian": 25,
 };
 
-// The answer list. Picks are museum object IDs, chosen by hand from
-// `pnpm art:sync --discover <name>`; `pnpm art:sync` hydrates them into
-// public/data/art-quiz.json. Every pick must be public domain (CC0).
-export const ART_QUIZ_ARTISTS: readonly ArtQuizArtist[] = [
-  {
-    name: "Reza Abbasi",
-    short: "Abbasi",
-    movement: "Safavid painting",
-    picks: ["met:451023", "cma:125567", "cma:124008"],
-  },
-  {
-    name: "Bada Shanren",
-    short: "Bada Shanren",
-    movement: "Qing painting",
-    picks: ["cma:130497", "cma:132908"],
-  },
-  {
-    name: "Sandro Botticelli",
-    short: "Botticelli",
-    movement: "Early Renaissance",
-    picks: ["met:435728", "met:459016", "aic:80526"],
-  },
-  {
-    name: "Pieter Bruegel the Elder",
-    short: "Bruegel",
-    movement: "Northern Renaissance",
-    picks: ["met:435809", "aic:25374"],
-  },
-  {
-    name: "Gustave Caillebotte",
-    short: "Caillebotte",
-    movement: "Impressionism",
-    picks: ["aic:20684", "aic:154121", "cma:91231"],
-  },
-  {
-    name: "Canaletto",
-    short: "Canaletto",
-    movement: "Rococo",
-    picks: ["met:435839", "aic:5292", "aic:5288"],
-  },
-  {
-    name: "Caravaggio",
-    short: "Caravaggio",
-    movement: "Baroque",
-    picks: ["met:435844", "cma:148758"],
-  },
-  {
-    name: "Mary Cassatt",
-    short: "Cassatt",
-    movement: "Impressionism",
-    picks: ["aic:111442", "aic:26650", "aic:13506"],
-  },
-  {
-    name: "Paul Cézanne",
-    short: "Cézanne",
-    movement: "Post-Impressionism",
-    picks: ["aic:111436", "met:435868", "aic:16487"],
-  },
-  {
-    name: "Jean Siméon Chardin",
-    short: "Chardin",
-    movement: "Rococo",
-    picks: ["met:435888", "aic:51577", "cma:147607"],
-  },
-  {
-    name: "John Constable",
-    short: "Constable",
-    movement: "Romanticism",
-    picks: ["aic:47582", "cma:147017", "aic:4758"],
-  },
-  {
-    name: "Camille Corot",
-    short: "Corot",
-    movement: "Barbizon",
-    picks: ["aic:81512", "met:435984", "met:459093"],
-  },
-  {
-    name: "Gustave Courbet",
-    short: "Courbet",
-    movement: "Realism",
-    picks: ["met:436002", "met:438820", "aic:3546"],
-  },
-  {
-    name: "Jacques-Louis David",
-    short: "David",
-    movement: "Neoclassicism",
-    picks: ["met:436105", "met:436106", "aic:27307"],
-  },
-  {
-    name: "Edgar Degas",
-    short: "Degas",
-    movement: "Impressionism",
-    picks: ["met:438817", "aic:14572", "met:436121"],
-  },
-  {
-    name: "Eugène Delacroix",
-    short: "Delacroix",
-    movement: "Romanticism",
-    picks: ["aic:110663", "met:438814", "met:336046"],
-  },
-  {
-    name: "Albrecht Dürer",
-    short: "Dürer",
-    movement: "Northern Renaissance",
-    picks: ["met:336222", "met:336228", "aic:23506"],
-  },
-  {
-    name: "Jean-Honoré Fragonard",
-    short: "Fragonard",
-    movement: "Rococo",
-    picks: ["aic:93900", "cma:122166", "aic:52736"],
-  },
-  {
-    name: "Paul Gauguin",
-    short: "Gauguin",
-    movement: "Post-Impressionism",
-    picks: ["aic:19339", "met:438821", "aic:27943"],
-  },
-  {
-    name: "Vincent van Gogh",
-    short: "Van Gogh",
-    movement: "Post-Impressionism",
-    picks: ["aic:28560", "met:436535", "met:436532"],
-  },
-  {
-    name: "Francisco Goya",
-    short: "Goya",
-    movement: "Romanticism",
-    picks: ["aic:111559", "met:436545", "met:334002"],
-  },
-  {
-    name: "El Greco",
-    short: "El Greco",
-    movement: "Mannerism",
-    picks: ["met:436575", "aic:87479", "met:436573"],
-  },
-  {
-    name: "Frans Hals",
-    short: "Hals",
-    movement: "Dutch Golden Age",
-    picks: ["met:436622", "aic:59894", "cma:160885"],
-  },
-  {
-    name: "Vilhelm Hammershøi",
-    short: "Hammershøi",
-    movement: "Symbolism",
-    picks: ["aic:270002", "cma:87891"],
-  },
-  {
-    name: "Utagawa Hiroshige",
-    short: "Hiroshige",
-    movement: "Ukiyo-e",
-    picks: ["aic:10926", "aic:4374", "cma:152431"],
-  },
-  {
-    name: "Katsushika Hokusai",
-    short: "Hokusai",
-    movement: "Ukiyo-e",
-    picks: ["aic:24645", "aic:21720", "cma:152435"],
-  },
-  {
-    name: "Hans Holbein the Younger",
-    short: "Holbein",
-    movement: "Northern Renaissance",
-    picks: ["met:459080", "met:436658", "aic:22220"],
-  },
-  {
-    name: "Winslow Homer",
-    short: "Homer",
-    movement: "Realism",
-    picks: ["met:11122", "aic:25865", "aic:44018"],
-  },
-  {
-    name: "Jean-Auguste-Dominique Ingres",
-    short: "Ingres",
-    movement: "Neoclassicism",
-    picks: ["met:459106", "aic:111317", "met:334710"],
-  },
-  {
-    name: "Wassily Kandinsky",
-    short: "Kandinsky",
-    movement: "Expressionism",
-    picks: ["aic:8991", "aic:129849", "aic:8987"],
-  },
-  {
-    name: "Utagawa Kuniyoshi",
-    short: "Kuniyoshi",
-    movement: "Ukiyo-e",
-    picks: ["aic:11229", "aic:13095", "aic:7691"],
-  },
-  {
-    name: "Édouard Manet",
-    short: "Manet",
-    movement: "Realism",
-    picks: ["met:436944", "met:436947", "aic:44892"],
-  },
-  {
-    name: "Henri Matisse",
-    short: "Matisse",
-    movement: "Fauvism",
-    picks: ["aic:27984", "aic:87045", "aic:64001"],
-  },
-  {
-    name: "Jean-François Millet",
-    short: "Millet",
-    movement: "Barbizon",
-    picks: ["met:437097", "aic:111648", "aic:4776"],
-  },
-  {
-    name: "Piet Mondrian",
-    short: "Mondrian",
-    movement: "De Stijl",
-    picks: ["aic:109819", "cma:143278", "aic:144467"],
-  },
-  {
-    name: "Claude Monet",
-    short: "Monet",
-    movement: "Impressionism",
-    picks: ["aic:64818", "aic:16568", "aic:16571"],
-  },
-  {
-    name: "Berthe Morisot",
-    short: "Morisot",
-    movement: "Impressionism",
-    picks: ["aic:11723", "aic:153798", "cma:128072"],
-  },
-  {
-    name: "Edvard Munch",
-    short: "Munch",
-    movement: "Expressionism",
-    picks: ["aic:154235", "aic:17229", "aic:111372"],
-  },
-  {
-    name: "Camille Pissarro",
-    short: "Pissarro",
-    movement: "Impressionism",
-    picks: ["met:437299", "aic:81551", "aic:110541"],
-  },
-  {
-    name: "Nicolas Poussin",
-    short: "Poussin",
-    movement: "Classicism",
-    picks: ["met:437326", "aic:5848", "cma:108555"],
-  },
-  {
-    name: "Odilon Redon",
-    short: "Redon",
-    movement: "Symbolism",
-    picks: ["aic:110982", "cma:154283", "aic:76395"],
-  },
-  {
-    name: "Rembrandt van Rijn",
-    short: "Rembrandt",
-    movement: "Dutch Golden Age",
-    picks: ["met:437394", "aic:95998", "met:437397"],
-  },
-  {
-    name: "Pierre-Auguste Renoir",
-    short: "Renoir",
-    movement: "Impressionism",
-    picks: ["aic:14655", "aic:81558", "met:459112"],
-  },
-  {
-    name: "Henri Rousseau",
-    short: "Rousseau",
-    movement: "Naïve art",
-    picks: ["met:438822", "cma:126769", "aic:68433"],
-  },
-  {
-    name: "Peter Paul Rubens",
-    short: "Rubens",
-    movement: "Baroque",
-    picks: ["aic:27310", "met:437532", "aic:8953"],
-  },
-  {
-    name: "John Singer Sargent",
-    short: "Sargent",
-    movement: "Realism",
-    picks: ["met:12127", "aic:69780", "met:12116"],
-  },
-  {
-    name: "Georges Seurat",
-    short: "Seurat",
-    movement: "Pointillism",
-    picks: ["aic:27992", "met:437654", "met:339751"],
-  },
-  {
-    name: "Shitao",
-    short: "Shitao",
-    movement: "Qing painting",
-    picks: ["cma:142579", "cma:130220", "cma:131335"],
-  },
-  {
-    name: "Titian",
-    short: "Titian",
-    movement: "Venetian Renaissance",
-    picks: ["met:437826", "aic:111872", "aic:110872"],
-  },
-  {
-    name: "Henri de Toulouse-Lautrec",
-    short: "Toulouse-Lautrec",
-    movement: "Post-Impressionism",
-    picks: ["aic:61128", "aic:16146", "met:333990"],
-  },
-  {
-    name: "J. M. W. Turner",
-    short: "Turner",
-    movement: "Romanticism",
-    picks: ["met:437854", "aic:109938", "cma:122351"],
-  },
-  {
-    name: "Kitagawa Utamaro",
-    short: "Utamaro",
-    movement: "Ukiyo-e",
-    picks: ["aic:13405", "aic:23868", "aic:19236"],
-  },
-  {
-    name: "Diego Velázquez",
-    short: "Velázquez",
-    movement: "Baroque",
-    picks: ["met:437869", "aic:21934", "cma:141549"],
-  },
-  {
-    name: "Johannes Vermeer",
-    short: "Vermeer",
-    movement: "Dutch Golden Age",
-    picks: ["met:437881", "met:437879"],
-  },
-  {
-    name: "Élisabeth Vigée Le Brun",
-    short: "Vigée Le Brun",
-    movement: "Neoclassicism",
-    picks: ["met:437900", "cma:169684"],
-  },
-  {
-    name: "James McNeill Whistler",
-    short: "Whistler",
-    movement: "Aestheticism",
-    picks: ["aic:56905", "aic:8958", "met:337702"],
-  },
+/**
+ * An artist's Wikidata movements (P135), matched in order. The first rule
+ * that matches any of their movement labels decides; artists with none fall
+ * back to country and birth year in the sync script.
+ */
+export const MOVEMENT_RULES: readonly [RegExp, Movement][] = [
+  [/ukiyo|utagawa|katsukawa|torii school/i, "Ukiyo-e"],
+  [/ukiyo/i, "Ukiyo-e"],
+  [
+    /rinpa|kano school|tosa school|yamato-e|maruyama|nanga|zen/i,
+    "Japanese painting",
+  ],
+  [
+    /wu school|zhe school|literati|orthodox school|individualist|shanshui|chinese/i,
+    "Chinese painting",
+  ],
+  [
+    /persian|safavid|timurid|mughal|rajput|pahari|ottoman/i,
+    "West & South Asian",
+  ],
+  [
+    /post-impression|neo-impression|pointill|synthetism|cloisonn|nabis/i,
+    "Post-Impressionism",
+  ],
+  [/impression/i, "Impressionism"],
+  [
+    /symbolis|art nouveau|secession|aesthetic movement|pre-raphael/i,
+    "Symbolism",
+  ],
+  [
+    /fauv|expressionis|cubis|futuris|de stijl|abstract|surreal|dada|bauhaus|suprematis|constructiv|orphism|blaue reiter|die brücke|modernism|precisionism|vorticism|rayonism/i,
+    "Early Modern",
+  ],
+  [
+    /realis|barbizon|academic|naturalism|hague school|peredvizhniki|ashcan|costumbrismo|biedermeier|tonalism|luminism/i,
+    "Realism",
+  ],
+  [/romantic|hudson river|düsseldorf|nazarene|orientalism/i, "Romanticism"],
+  [/neoclassic/i, "Neoclassicism"],
+  [/rococo/i, "Rococo"],
+  [/dutch golden age|utrecht caravagg/i, "Dutch Golden Age"],
+  [/baroque|caravagg|tenebris|flemish baroque|bolognese/i, "Baroque"],
+  [
+    /northern renaissance|early netherlandish|flemish primitives|danube school|german renaissance/i,
+    "Northern Renaissance",
+  ],
+  [
+    /high renaissance|mannerism|venetian school|venetian painting/i,
+    "High Renaissance",
+  ],
+  [/early renaissance|quattrocento|florentine/i, "Early Renaissance"],
+  [
+    /gothic|byzantine|proto-renaissance|sienese|romanesque|trecento/i,
+    "Medieval",
+  ],
 ];
 
-export const artQuizWorks: ArtWork[] = manifest;
+/** Artist QID → movement, when the rules above get an artist wrong. */
+export const ARTIST_MOVEMENTS: Record<string, Movement> = {};
+
+/**
+ * College Board AP Art History required works (2015 framework) that are 2D
+ * works by a named artist. Matched to Wikidata by title and artist; `qid`
+ * pins the item where the title alone is ambiguous.
+ */
+export const AP_ART_HISTORY: readonly {
+  n: number;
+  title: string;
+  artist: string;
+  qid?: string;
+}[] = [
+  { n: 63, title: "Lamentation", artist: "Giotto" },
+  { n: 68, title: "Arnolfini Portrait", artist: "Jan van Eyck" },
+  {
+    n: 71,
+    title: "Madonna and Child with Two Angels",
+    artist: "Filippo Lippi",
+  },
+  { n: 72, title: "The Birth of Venus", artist: "Botticelli" },
+  { n: 73, title: "The Last Supper", artist: "Leonardo da Vinci" },
+  { n: 74, title: "Adam and Eve", artist: "Dürer" },
+  { n: 75, title: "Sistine Chapel ceiling", artist: "Michelangelo" },
+  { n: 76, title: "The School of Athens", artist: "Raphael" },
+  { n: 77, title: "Isenheim Altarpiece", artist: "Grünewald" },
+  { n: 78, title: "Entombment", artist: "Pontormo" },
+  { n: 79, title: "Law and Grace", artist: "Cranach" },
+  { n: 80, title: "Venus of Urbino", artist: "Titian" },
+  { n: 83, title: "The Hunters in the Snow", artist: "Bruegel" },
+  { n: 85, title: "The Calling of Saint Matthew", artist: "Caravaggio" },
+  { n: 86, title: "Presentation of the Portrait", artist: "Rubens" },
+  { n: 87, title: "Self-Portrait with Saskia", artist: "Rembrandt" },
+  { n: 91, title: "Las Meninas", artist: "Velázquez" },
+  { n: 92, title: "Woman Holding a Balance", artist: "Vermeer" },
+  { n: 96, title: "Fruit and Insects", artist: "Ruysch" },
+  { n: 98, title: "Marriage A-la-Mode", artist: "Hogarth" },
+  { n: 99, title: "Juana Inés de la Cruz", artist: "Cabrera" },
+  { n: 100, title: "A Philosopher Lecturing on the Orrery", artist: "Wright" },
+  { n: 101, title: "The Swing", artist: "Fragonard" },
+  { n: 103, title: "Oath of the Horatii", artist: "David" },
+  { n: 105, title: "Self-Portrait in a Straw Hat", artist: "Vigée" },
+  { n: 106, title: "Y no hai remedio", artist: "Goya" },
+  { n: 107, title: "Grande Odalisque", artist: "Ingres" },
+  { n: 108, title: "Liberty Leading the People", artist: "Delacroix" },
+  { n: 109, title: "The Oxbow", artist: "Cole" },
+  { n: 111, title: "The Slave Ship", artist: "Turner" },
+  { n: 113, title: "The Stone Breakers", artist: "Courbet" },
+  { n: 114, title: "Nadar", artist: "Daumier" },
+  { n: 115, title: "Olympia", artist: "Manet" },
+  { n: 116, title: "Gare Saint-Lazare", artist: "Monet" },
+  { n: 118, title: "Valley of Mexico", artist: "Velasco" },
+  { n: 120, title: "The Starry Night", artist: "van Gogh" },
+  { n: 121, title: "The Coiffure", artist: "Cassatt" },
+  { n: 122, title: "The Scream", artist: "Munch" },
+  { n: 123, title: "Where Do We Come From", artist: "Gauguin" },
+  { n: 125, title: "Mont Sainte-Victoire", artist: "Cézanne" },
+  { n: 128, title: "The Kiss", artist: "Klimt" },
+  { n: 131, title: "Goldfish", artist: "Matisse" },
+  { n: 132, title: "Improvisation 28", artist: "Kandinsky" },
+  { n: 133, title: "Self-Portrait as a Soldier", artist: "Kirchner" },
+  { n: 134, title: "Memorial Sheet for Karl Liebknecht", artist: "Kollwitz" },
+  {
+    n: 136,
+    title: "Composition with Red, Blue and Yellow",
+    artist: "Mondrian",
+  },
+  { n: 190, title: "Court of Gayumars", artist: "Sultan Muhammad" },
+  {
+    n: 201,
+    title: "Travelers among Mountains and Streams",
+    artist: "Fan Kuan",
+  },
+  {
+    n: 208,
+    title: "Jahangir Preferring a Sufi Shaikh to Kings",
+    artist: "Bichitr",
+  },
+  { n: 210, title: "Red and White Plum Blossoms", artist: "Kōrin" },
+  { n: 211, title: "The Great Wave off Kanagawa", artist: "Hokusai" },
+  { n: 220, title: "Tamati Waka Nene", artist: "Lindauer" },
+];
+
+/** Works to include whatever their score, as Wikidata QIDs. */
+export const ADDS: readonly string[] = [];
+
+/** Works Wikidata credits to several people, credited to the one the quiz
+ * asks for: work QID → artist QID. */
+export const CREDITS: Record<string, string> = {
+  Q734834: "Q102272", // Ghent Altarpiece → Jan van Eyck (with Hubert)
+  Q500812: "Q8459", // Sleeping Venus → Giorgione (finished by Titian)
+  Q15008032: "Q17169", // The Feast of the Gods → Giovanni Bellini (finished by Titian)
+  Q1215604: "Q23380", // The Source → Ingres (assistants painted the background)
+  Q2666439: "Q193064", // Morning in a Pine Forest → Ivan Shishkin (bears by Savitsky)
+  Q644936: "Q5599", // The Rape of the Daughters of Leucippus → Rubens (landscape by Wildens)
+};
+
+/** English titles to use instead of the Wikidata label, by work QID. */
+export const TITLES: Record<string, string> = {
+  Q311243: "Wanderer above the Sea of Fog",
+  Q18222055: "Princesse de Broglie",
+  Q19912372: "Comtesse de la Châtre",
+  Q29383237: "Ink Landscapes with Poems",
+  Q3937669: "Tommaso and Maria Portinari",
+};
+
+/** Works to leave out whatever their score, with the reason. */
+export const CUTS: Record<string, string> = {
+  Q4478998: "Wikidata's image is a gallery photo of a study, not the painting",
+};

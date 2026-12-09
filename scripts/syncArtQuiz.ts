@@ -1,227 +1,455 @@
-// Regenerates public/data/art-quiz.json from the hand-picked works in
-// config/artQuiz.ts. Each pick is hydrated from its museum's open-access API,
-// so titles, dates and image URLs stay the museum's own.
+// Rebuilds the art quiz canon. Ranks every attributed artwork on Wikidata by
+// fame (sitelinks), the AP Art History list and museum highlight flags, then
+// takes the top works under the rules in config/artQuiz.ts, each with a
+// public-domain image: the museum's CC0 file first, a Commons PD file second.
 //
-//   pnpm art:sync                    rebuild the manifest
-//   pnpm art:sync --discover Vermeer list candidate works to pick from
+//   pnpm art:sync          rebuild (reuses cached API responses for a day)
+//   pnpm art:sync --fresh  refetch everything
+//
+// Writes public/data/art-quiz.json and data/art-quiz-canon.csv, and exits
+// non-zero if any chosen image fails to load.
 import fs from "node:fs";
-import { ART_QUIZ_JSON } from "../config/paths";
+import os from "node:os";
+import path from "node:path";
 import {
-  ART_QUIZ_ARTISTS,
-  type ArtMuseum,
+  ADDS,
+  ART_QUIZ_SCORING,
+  CUTS,
+  MOVEMENT_FLOORS,
+  MOVEMENTS,
+  CREDITS,
+  TITLES,
   type ArtWork,
 } from "../config/artQuiz";
+import { ART_QUIZ_CANON_CSV, ART_QUIZ_JSON } from "../config/paths";
+import {
+  isStudy,
+  movementOf,
+  score,
+  titleKey,
+  type Candidate,
+  type Rejection,
+} from "./artQuiz/canon";
+import {
+  fetchCommonsFiles,
+  fetchRepresentations,
+  type CommonsFile,
+} from "./artQuiz/commons";
+import { pool, USER_AGENT } from "./artQuiz/http";
+import { fetchHighlights, fetchMuseumImages } from "./artQuiz/museums";
+import { fetchCreators, fetchPool, fetchWorksBy } from "./artQuiz/wikidata";
 
-const AIC_FIELDS =
-  "id,title,artist_title,date_display,image_id,is_boosted,is_public_domain,artwork_type_title";
-const AIC_HEADERS = { "AIC-User-Agent": "bneo.xyz art quiz (bneo.xyz)" };
+const CACHE =
+  process.env.ART_QUIZ_CACHE ?? path.join(os.tmpdir(), "art-quiz-cache");
+// Commons refuses to thumbnail JPEGs that decode to more than 512 MiB.
+const MAX_THUMBNAIL_PIXELS = 150_000_000;
+const DAY = 24 * 60 * 60 * 1000;
+const fresh = process.argv.includes("--fresh");
 
-type AicRow = {
-  id: number;
-  title: string;
-  artist_title?: string;
-  date_display?: string;
-  image_id?: string;
-  is_boosted?: boolean;
-  is_public_domain?: boolean;
-  artwork_type_title?: string;
-};
-type MetRow = {
-  objectID: number;
-  title: string;
-  artistDisplayName?: string;
-  objectDate?: string;
-  objectURL: string;
-  primaryImageSmall?: string;
-  isPublicDomain?: boolean;
-  isHighlight?: boolean;
-  classification?: string;
-  objectName?: string;
-};
-type CmaRow = {
-  id: number;
-  title: string;
-  url: string;
-  creation_date?: string;
-  share_license_status?: string;
-  highlight?: boolean;
-  type?: string;
-  creators?: { description?: string }[];
-  images?: { web?: { url?: string } };
-};
+async function cached<T>(name: string, load: () => Promise<T>): Promise<T> {
+  const file = path.join(CACHE, `${name}.json`);
+  if (
+    !fresh &&
+    fs.existsSync(file) &&
+    Date.now() - fs.statSync(file).mtimeMs < DAY
+  )
+    return JSON.parse(fs.readFileSync(file, "utf8")) as T;
+  console.log(`fetching ${name}`);
+  const value = await load();
+  fs.mkdirSync(CACHE, { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value));
+  return value;
+}
 
-type Candidate = Omit<ArtWork, "artist"> & {
-  credited: string;
-  type: string;
-  highlight: boolean;
+type Accepted = Candidate & {
+  image: string;
+  source: ArtWork["source"];
+  sourceUrl: string;
 };
+type ImageResult =
+  Pick<Accepted, "image" | "source" | "sourceUrl"> | { reason: string };
 
-async function getJson(
-  url: string,
-  headers: Record<string, string> = {}
-  // oxlint-disable-next-line typescript/no-explicit-any -- museum JSON, typed by the row mappers
-): Promise<any> {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch(url, { headers });
-    if (res.ok) return res.json();
-    if (res.status === 404) return null;
-    await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+/** Drops the catalogue tails museums add to titles: series and manuscript
+ * names, sitters' life dates, and medium notes. */
+function shortTitle(title: string): string {
+  return title
+    .replace(
+      /,? (from the series|from|page from( a manuscript of)?|folio from)\b.*$/i,
+      ""
+    )
+    .replace(/: folio from\b.*$/i, "")
+    .replace(/,? a colou?r woodblock print$/i, "")
+    .replace(/ \([^()]*\d{4}[^()]*\)/g, "")
+    .trim();
+}
+
+async function main() {
+  const {
+    target,
+    artistCap,
+    sitelinkFloor,
+    madeBy,
+    minCommonsPx,
+    singleWorkScore,
+    diedBy,
+  } = ART_QUIZ_SCORING;
+  const highlights = await cached("highlights", fetchHighlights);
+  const famous = await cached("pool", () =>
+    fetchPool(sitelinkFloor, highlights)
+  );
+  const found = await cached("creators", () =>
+    fetchCreators([
+      ...new Set(famous.flatMap((w) => w.creators.map((c) => c.qid))),
+    ])
+  );
+  // Floored traditions also draw on their artists' less-linked works, since
+  // Wikipedia covers them thinly.
+  const floored = new Set<string>(Object.keys(MOVEMENT_FLOORS));
+  const traditionArtists = Object.values(found)
+    .filter(
+      (c) =>
+        c.human &&
+        c.died !== null &&
+        c.died <= diedBy &&
+        floored.has(movementOf(c))
+    )
+    .map((c) => c.qid);
+  const seen = new Set(famous.map((w) => w.qid));
+  const more = await cached("traditions", () =>
+    fetchWorksBy(traditionArtists, 1)
+  );
+  const works = [...famous, ...more.filter((w) => !seen.has(w.qid))];
+  for (const work of works) {
+    work.title = TITLES[work.qid] ?? shortTitle(work.title);
+    const credit = CREDITS[work.qid];
+    if (credit) work.creators = work.creators.filter((c) => c.qid === credit);
   }
-  throw new Error(`gave up on ${url}`);
-}
-
-function aic(row?: AicRow): Candidate | null {
-  if (!row?.image_id || !row.is_public_domain) return null;
-  return {
-    id: `aic-${row.id}`,
-    title: row.title,
-    date: row.date_display ?? "",
-    museum: "Art Institute of Chicago",
-    url: `https://www.artic.edu/artworks/${row.id}`,
-    image: `https://www.artic.edu/iiif/2/${row.image_id}/full/1686,/0/default.jpg`,
-    credited: row.artist_title ?? "",
-    type: row.artwork_type_title ?? "",
-    highlight: Boolean(row.is_boosted),
+  const creatorIds = [
+    ...new Set(works.flatMap((w) => w.creators.map((c) => c.qid))),
+  ];
+  const missing = creatorIds.filter((id) => !found[id]);
+  const creators = {
+    ...found,
+    ...(await cached("creators-more", () => fetchCreators(missing))),
   };
-}
-
-function met(row?: MetRow): Candidate | null {
-  if (!row?.primaryImageSmall || !row.isPublicDomain) return null;
-  return {
-    id: `met-${row.objectID}`,
-    title: row.title,
-    date: row.objectDate ?? "",
-    museum: "The Met",
-    url: row.objectURL,
-    image: row.primaryImageSmall,
-    credited: row.artistDisplayName ?? "",
-    type: row.classification || row.objectName || "",
-    highlight: Boolean(row.isHighlight),
-  };
-}
-
-function cma(row?: CmaRow): Candidate | null {
-  const web = row?.images?.web;
-  if (!row || !web?.url || row.share_license_status !== "CC0") return null;
-  return {
-    id: `cma-${row.id}`,
-    title: row.title,
-    date: row.creation_date ?? "",
-    museum: "Cleveland Museum of Art",
-    url: row.url,
-    image: web.url,
-    credited: row.creators?.[0]?.description?.split(" (")[0] ?? "",
-    type: row.type ?? "",
-    highlight: Boolean(row.highlight),
-  };
-}
-
-const fetchers: Record<ArtMuseum, (id: string) => Promise<Candidate | null>> = {
-  aic: async (id) =>
-    aic(
-      (
-        await getJson(
-          `https://api.artic.edu/api/v1/artworks/${id}?fields=${AIC_FIELDS}`,
-          AIC_HEADERS
-        )
-      )?.data
-    ),
-  met: async (id) =>
-    met(
-      await getJson(
-        `https://collectionapi.metmuseum.org/public/collection/v1/objects/${id}`
-      )
-    ),
-  cma: async (id) =>
-    cma(
-      (
-        await getJson(
-          `https://openaccess-api.clevelandart.org/api/artworks/${id}`
-        )
-      )?.data
-    ),
-};
-
-const fold = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-
-async function discover(query: string) {
-  const aicParams = encodeURIComponent(
-    JSON.stringify({
-      query: {
-        bool: {
-          must: [
-            { match: { artist_title: { query, operator: "and" } } },
-            { term: { is_public_domain: true } },
-          ],
-        },
-      },
-    })
+  console.log(
+    `${works.length} works, ${creatorIds.length} creators in the pool`
   );
-  const [aicRows, metIds, cmaRows] = await Promise.all([
-    getJson(
-      `https://api.artic.edu/api/v1/artworks/search?params=${aicParams}&fields=${AIC_FIELDS}&limit=60`,
-      AIC_HEADERS
-    ),
-    getJson(
-      `https://collectionapi.metmuseum.org/public/collection/v1.1/search?q=${encodeURIComponent(query)}&artistOrCulture=true&hasImages=true&isHighlight=true&limit=40`
-    ),
-    getJson(
-      `https://openaccess-api.clevelandart.org/api/artworks/?artists=${encodeURIComponent(query)}&cc0=1&has_image=1&limit=60`
-    ),
-  ]);
-  const metRows = [];
-  for (const id of (metIds?.objectIDs ?? []).slice(0, 25))
-    metRows.push(await fetchers.met(String(id)));
-  const all = [
-    ...(aicRows?.data ?? []).map(aic),
-    ...metRows,
-    ...(cmaRows?.data ?? []).map(cma),
-  ].filter(
-    (c): c is Candidate => c !== null && fold(c.credited).includes(fold(query))
-  );
-  all.sort((a, b) => Number(b.highlight) - Number(a.highlight));
-  for (const c of all)
-    console.log(
-      [
-        c.id,
-        c.highlight ? "*" : " ",
-        c.type,
-        c.date,
-        c.title.slice(0, 80),
-      ].join(" | ")
-    );
-}
 
-async function build() {
-  const works: ArtWork[] = [];
-  const missing: string[] = [];
-  for (const artist of ART_QUIZ_ARTISTS) {
-    for (const pick of artist.picks) {
-      const [museum, id] = pick.split(":") as [ArtMuseum, string];
-      const found = await fetchers[museum](id);
-      if (!found) {
-        missing.push(`${artist.name} ${pick}`);
-        continue;
-      }
-      const { credited: _c, type: _t, highlight: _h, ...work } = found;
-      works.push({ ...work, artist: artist.name });
+  const { candidates, rejected } = score(works, creators, highlights);
+  const reasons = new Map<string, Rejection>();
+  const accepted: Accepted[] = [];
+  const inQids = new Set<string>();
+  const perArtist = new Map<string, number>();
+  const perMovement = new Map<string, number>();
+  const seenTitles = new Set<string>();
+  const images = new Map<string, ImageResult>();
+  const lone = new Set<string>();
+  // Kept across runs: one Commons search per work is the slowest lookup.
+  const repFile = path.join(CACHE, "representations.json");
+  const repCache: Record<string, string[]> = fs.existsSync(repFile)
+    ? (JSON.parse(fs.readFileSync(repFile, "utf8")) as Record<string, string[]>)
+    : {};
+
+  // Images are looked up a batch at a time, only for works that could make the cut.
+  async function resolve(batch: Candidate[]) {
+    const need = batch.filter((c) => !images.has(c.qid));
+    if (!need.length) return;
+    const [museum, commons] = await Promise.all([
+      fetchMuseumImages({
+        met: need.flatMap((c) => (c.work.met ? [c.work.met] : [])),
+        aic: need.flatMap((c) => (c.work.aic ? [c.work.aic] : [])),
+        cma: need.flatMap((c) => (c.work.cma ? [c.work.cma] : [])),
+      }),
+      fetchCommonsFiles(
+        need.flatMap((c) => (c.work.file ? [c.work.file] : []))
+      ),
+    ]);
+    const usable = (file: CommonsFile | undefined): ImageResult =>
+      !file
+        ? { reason: "no image" }
+        : !file.publicDomain
+          ? { reason: `Commons licence: ${file.licence || "none"}` }
+          : file.width * file.height > MAX_THUMBNAIL_PIXELS
+            ? { reason: "Commons original too large to thumbnail" }
+            : Math.max(file.width, file.height) < minCommonsPx
+              ? { reason: `image too small (${file.width}×${file.height})` }
+              : { image: file.image, source: "commons", sourceUrl: file.page };
+    // When P18 can't be used, try the other Commons files that reproduce the work.
+    const fallback = need.filter((c) => {
+      const own =
+        museum[`met:${c.work.met}`] ||
+        museum[`aic:${c.work.aic}`] ||
+        museum[`cma:${c.work.cma}`];
+      return (
+        !own &&
+        "reason" in usable(c.work.file ? commons[c.work.file] : undefined)
+      );
+    });
+    const ask = fallback.map((c) => c.qid).filter((id) => !(id in repCache));
+    if (ask.length) {
+      Object.assign(repCache, await fetchRepresentations(ask));
+      fs.writeFileSync(repFile, JSON.stringify(repCache));
+    }
+    const reps = repCache;
+    const repFiles = await fetchCommonsFiles([
+      ...new Set(Object.values(reps).flat()),
+    ]);
+    const best = (c: Candidate): ImageResult => {
+      const first = usable(c.work.file ? commons[c.work.file] : undefined);
+      if (!("reason" in first)) return first;
+      // Tiles, details and studies show only part of the work, or another one.
+      const options = (reps[c.qid] ?? [])
+        .filter(
+          (name) =>
+            !/-x\d+-y\d+\.\w+$|detail|crop|[ée]tude|study|sketch/i.test(name)
+        )
+        .map((name) => repFiles[name])
+        .filter(
+          (file): file is CommonsFile => !!file && !("reason" in usable(file))
+        )
+        .sort((a, b) => b.width * b.height - a.width * a.height);
+      return options[0] ? usable(options[0]) : first;
+    };
+    for (const c of need) {
+      const own =
+        (c.work.met && museum[`met:${c.work.met}`]) ||
+        (c.work.aic && museum[`aic:${c.work.aic}`]) ||
+        (c.work.cma && museum[`cma:${c.work.cma}`]) ||
+        null;
+      images.set(
+        c.qid,
+        own ??
+          (c.year !== null && c.year > madeBy
+            ? {
+                reason: `made ${c.year}, after ${madeBy}, and no museum CC0 image`,
+              }
+            : best(c))
+      );
     }
   }
-  if (missing.length) {
-    console.error(
-      `not public domain, imageless or gone:\n${missing.join("\n")}`
-    );
-    process.exitCode = 1;
+
+  function take(c: Candidate): void {
+    if (inQids.has(c.qid)) return;
+    const reject = (reason: string) =>
+      reasons.set(c.qid, {
+        qid: c.qid,
+        title: c.title,
+        artist: c.artist.name,
+        score: c.score,
+        reason,
+      });
+    const cut = CUTS[c.qid];
+    if (cut) {
+      reject(`cut: ${cut}`);
+      return;
+    }
+    if (isStudy(c.title)) {
+      reject("study, sketch or copy");
+      return;
+    }
+    const key = `${c.artist.qid}|${titleKey(c.title)}`;
+    if (seenTitles.has(key)) {
+      reject("another version is already in");
+      return;
+    }
+    if (lone.has(c.artist.qid)) {
+      reject(`only work by its artist, scored under ${singleWorkScore}`);
+      return;
+    }
+    if ((perArtist.get(c.artist.qid) ?? 0) >= artistCap) {
+      reject(`artist cap (${artistCap})`);
+      return;
+    }
+    const image = images.get(c.qid);
+    if (!image || "reason" in image) {
+      reject(image?.reason ?? "no image");
+      return;
+    }
+    reasons.delete(c.qid);
+    accepted.push({ ...c, ...image });
+    inQids.add(c.qid);
+    seenTitles.add(key);
+    perArtist.set(c.artist.qid, (perArtist.get(c.artist.qid) ?? 0) + 1);
+    perMovement.set(c.movement, (perMovement.get(c.movement) ?? 0) + 1);
   }
-  fs.writeFileSync(ART_QUIZ_JSON, `${JSON.stringify(works, null, 2)}\n`);
-  console.log(
-    `wrote ${works.length} works by ${ART_QUIZ_ARTISTS.length} artists`
+
+  async function fill(list: Candidate[], done: () => boolean) {
+    for (let i = 0; i < list.length && !done(); i += 150) {
+      const batch = list.slice(i, i + 150);
+      await resolve(batch);
+      for (const c of batch) {
+        if (done()) break;
+        take(c);
+      }
+    }
+  }
+
+  const adds = new Set(ADDS);
+  await fill(
+    candidates.filter((c) => adds.has(c.qid)),
+    () => false
+  );
+  // Traditions that sitelinks underrate get their own best first.
+  for (const [movement, n] of Object.entries(MOVEMENT_FLOORS))
+    await fill(
+      candidates.filter((c) => c.movement === movement),
+      () => (perMovement.get(movement) ?? 0) >= (n ?? 0)
+    );
+  await fill(candidates, () => accepted.length >= target);
+  // An artist with one work needs a famous one; otherwise the slot goes to
+  // the next work, until the list settles.
+  for (let round = 0; round < 30; round++) {
+    const drop = accepted.filter(
+      (a) =>
+        perArtist.get(a.artist.qid) === 1 &&
+        a.score < singleWorkScore &&
+        !floored.has(a.movement) &&
+        !adds.has(a.qid)
+    );
+    if (!drop.length) break;
+    for (const a of drop) {
+      accepted.splice(accepted.indexOf(a), 1);
+      inQids.delete(a.qid);
+      seenTitles.delete(`${a.artist.qid}|${titleKey(a.title)}`);
+      perArtist.delete(a.artist.qid);
+      perMovement.set(a.movement, (perMovement.get(a.movement) ?? 1) - 1);
+      lone.add(a.artist.qid);
+      reasons.set(a.qid, {
+        qid: a.qid,
+        title: a.title,
+        artist: a.artist.name,
+        score: a.score,
+        reason: `only work by its artist, scored under ${singleWorkScore}`,
+      });
+    }
+    await fill(candidates, () => accepted.length >= target);
+  }
+  accepted.sort((a, b) => b.score - a.score || b.sitelinks - a.sitelinks);
+  console.log(`${images.size} images checked`);
+
+  await verifyImages(accepted);
+  writeOutputs(accepted, [...rejected, ...reasons.values()]);
+  report(accepted);
+}
+
+async function verifyImages(accepted: Accepted[]) {
+  const broken: string[] = [];
+  await pool(accepted, 4, async (work) => {
+    let res: Response | null = null;
+    for (let attempt = 0; attempt < 3 && !res?.ok; attempt++) {
+      if (attempt)
+        await new Promise((done) => setTimeout(done, 2000 * attempt));
+      res = await fetch(work.image, {
+        method: "HEAD",
+        headers: { "User-Agent": USER_AGENT },
+      }).catch(() => null);
+    }
+    const type = res?.headers.get("content-type") ?? "";
+    if (!res?.ok || !type.startsWith("image/"))
+      broken.push(
+        `${work.qid} ${work.title}: ${res?.status ?? "no response"} ${work.image}`
+      );
+  });
+  if (broken.length) {
+    console.error(
+      `${broken.length} images failed to load:\n${broken.join("\n")}`
+    );
+    process.exit(1);
+  }
+}
+
+const csvCell = (value: string | number | null) => {
+  const text = value === null ? "" : String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+function writeOutputs(accepted: Accepted[], rejected: Rejection[]) {
+  const manifest: ArtWork[] = accepted.map((w) => ({
+    id: w.qid,
+    title: w.title,
+    artist: w.artist.name,
+    date: w.year === null ? "" : w.year < 0 ? `${-w.year} BCE` : String(w.year),
+    movement: w.movement,
+    // "Department of Paintings of the Louvre" reads as "Louvre".
+    collection: w.collection.replace(/^Department of .+ of the /, ""),
+    source: w.source,
+    sourceUrl: w.sourceUrl,
+    image: w.image,
+  }));
+  fs.writeFileSync(ART_QUIZ_JSON, `${JSON.stringify(manifest, null, 1)}\n`);
+
+  const floor = Math.min(...accepted.map((w) => w.score));
+  const header = [
+    "rank",
+    "status",
+    "score",
+    "sitelinks",
+    "ap",
+    "highlight",
+    "title",
+    "artist",
+    "year",
+    "movement",
+    "collection",
+    "image",
+    "wikidata",
+  ];
+  const rows = accepted.map((w, i) => [
+    i + 1,
+    "in",
+    w.score,
+    w.sitelinks,
+    w.ap,
+    w.highlight ? "yes" : "",
+    w.title,
+    w.artist.name,
+    w.year,
+    w.movement,
+    w.collection,
+    w.source,
+    w.qid,
+  ]);
+  const out = rejected
+    .filter((r) => r.score >= floor && !accepted.some((a) => a.qid === r.qid))
+    .sort((a, b) => b.score - a.score)
+    .map((r) => [
+      "",
+      `out: ${r.reason}`,
+      r.score,
+      "",
+      "",
+      "",
+      r.title,
+      r.artist,
+      "",
+      "",
+      "",
+      "",
+      r.qid,
+    ]);
+  fs.writeFileSync(
+    ART_QUIZ_CANON_CSV,
+    [header, ...rows, ...out]
+      .map((row) => row.map(csvCell).join(","))
+      .join("\n") + "\n"
   );
 }
 
-const at = process.argv.indexOf("--discover");
-void (at > -1 ? discover(process.argv.slice(at + 1).join(" ")) : build());
+function report(accepted: Accepted[]) {
+  const count = (key: (w: Accepted) => string) => {
+    const m = new Map<string, number>();
+    for (const w of accepted) m.set(key(w), (m.get(key(w)) ?? 0) + 1);
+    return m;
+  };
+  const movements = count((w) => w.movement);
+  console.log(
+    `\n${accepted.length} works by ${count((w) => w.artist.qid).size} artists`
+  );
+  for (const m of MOVEMENTS) console.log(`  ${m}: ${movements.get(m) ?? 0}`);
+  console.log(
+    `  sources: ${[...count((w) => w.source)].map(([k, v]) => `${k} ${v}`).join(", ")}`
+  );
+}
+
+void main();

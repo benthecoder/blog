@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { cx } from "@/components/ui/cx";
-import type { ArtWork } from "@/config/artQuiz";
+import type { ArtSource, ArtWork } from "@/config/artQuiz";
 
-type Artist = { name: string; short: string };
+/** works: how many of theirs are in the quiz, which ranks suggestions. */
+export type Artist = { name: string; movement: string; works: number };
+export type MovementGroup = { name: string; works: number };
 
 type Round = {
   work: ArtWork;
@@ -21,25 +29,52 @@ type Game =
   | { phase: "done"; rounds: Round[] };
 
 const LENGTHS = [10, 25, 50] as const;
+/** Up to this many artists, the names stay on screen as a list to click. */
+const LIST_LIMIT = 36;
+const SUGGESTIONS = 8;
+
+const SOURCE_LABEL: Record<ArtSource, string> = {
+  met: "the Met",
+  aic: "Art Institute of Chicago",
+  cma: "Cleveland Museum of Art",
+  commons: "Wikimedia Commons",
+};
 
 const fold = (text: string) =>
   text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z]+/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
     .trim();
+
+/** Artists whose name matches what's typed, best match first: the whole
+ * name, then the start of any word in it, then anywhere in it; ties go to
+ * the artist with more works in the quiz, so "mon" offers Monet first. */
+function suggest(typed: string, artists: Artist[]): Artist[] {
+  const q = fold(typed);
+  if (!q) return [];
+  const rank = (artist: Artist) => {
+    const name = fold(artist.name);
+    if (name === q) return -1;
+    if (name.split(" ").some((word) => word.startsWith(q))) return 1;
+    if (q.length > 2 && name.includes(q)) return 2;
+    return 3;
+  };
+  return artists
+    .map((artist) => ({ artist, rank: rank(artist) }))
+    .filter((m) => m.rank < 3)
+    .sort((a, b) => a.rank - b.rank || b.artist.works - a.artist.works)
+    .map((m) => m.artist);
+}
 
 /** The artist a typed answer means, or null when it names none or several. */
 function resolve(typed: string, artists: Artist[]): Artist | null {
   const q = fold(typed);
-  if (!q) return null;
-  const exact = artists.find((a) => fold(a.short) === q || fold(a.name) === q);
+  const exact = artists.find((a) => fold(a.name) === q);
   if (exact) return exact;
-  const loose = artists.filter(
-    (a) => fold(a.short).startsWith(q) || fold(a.name).split(" ").includes(q)
-  );
-  return loose.length === 1 ? (loose[0] ?? null) : null;
+  const matches = suggest(typed, artists);
+  return matches.length === 1 ? (matches[0] ?? null) : null;
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -74,19 +109,21 @@ function deal(works: ArtWork[], count: number): Round[] {
 
 export function ArtQuiz({
   artists,
+  movements,
   works,
 }: {
   artists: Artist[];
+  movements: MovementGroup[];
   works: ArtWork[];
 }) {
   const [length, setLength] = useState<number>(LENGTHS[0]);
   const [chosen, setChosen] = useState(
-    () => new Set(artists.map((a) => a.name))
+    () => new Set(movements.map((m) => m.name))
   );
   const [game, setGame] = useState<Game>({ phase: "setup" });
 
-  const pool = works.filter((w) => chosen.has(w.artist));
-  const choices = artists.filter((a) => chosen.has(a.name));
+  const pool = works.filter((w) => chosen.has(w.movement));
+  const choices = artists.filter((a) => chosen.has(a.movement));
 
   const start = () =>
     setGame({ phase: "playing", rounds: deal(pool, length), at: 0 });
@@ -120,7 +157,6 @@ export function ArtQuiz({
     return (
       <Summary
         rounds={game.rounds}
-        artists={artists}
         onAgain={start}
         onSetup={() => setGame({ phase: "setup" })}
       />
@@ -148,10 +184,10 @@ export function ArtQuiz({
       </div>
 
       <div className="mt-8 flex items-center gap-3">
-        <h2 className="text-sm text-secondary">artists</h2>
+        <h2 className="text-sm text-secondary">movements</h2>
         <Button
           size="inline"
-          onClick={() => setChosen(new Set(artists.map((a) => a.name)))}
+          onClick={() => setChosen(new Set(movements.map((m) => m.name)))}
         >
           all
         </Button>
@@ -159,24 +195,28 @@ export function ArtQuiz({
           none
         </Button>
       </div>
-      <ul className="art-quiz-names mt-2 columns-2 gap-x-6 sm:columns-3 md:columns-4">
-        {artists.map((artist) => (
-          <li key={artist.name} className="break-inside-avoid">
-            <Button
-              size="inline"
-              aria-pressed={chosen.has(artist.name)}
-              onClick={() => toggle(artist.name)}
-              className={cx(
-                "text-sm",
-                chosen.has(artist.name)
-                  ? "text-primary"
-                  : "text-muted line-through"
-              )}
-            >
-              {artist.short}
-            </Button>
-          </li>
-        ))}
+      <ul
+        aria-label="Movements"
+        className="art-quiz-names mt-2 columns-1 gap-x-8 sm:columns-2 md:columns-3"
+      >
+        {movements.map((movement) => {
+          const on = chosen.has(movement.name);
+          return (
+            <li key={movement.name} className="break-inside-avoid">
+              <Button
+                size="inline"
+                aria-pressed={on}
+                onClick={() => toggle(movement.name)}
+                className={cx(
+                  "text-sm",
+                  on ? "text-primary" : "text-muted line-through"
+                )}
+              >
+                {movement.name.toLowerCase()}
+              </Button>
+            </li>
+          );
+        })}
       </ul>
 
       <div className="mt-10 flex items-center gap-4">
@@ -211,24 +251,40 @@ function Play({
   onNext: () => void;
 }) {
   const [typed, setTyped] = useState("");
+  const [active, setActive] = useState(0);
   const [unclear, setUnclear] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const next = useRef<HTMLButtonElement>(null);
+  const listId = useId();
   const { work, misses, outcome } = round;
   const open = outcome === "open";
+  const left = choices.filter((a) => !misses.includes(a.name));
+  const matches = suggest(typed, left).slice(0, SUGGESTIONS);
+  const showList = choices.length <= LIST_LIMIT;
 
   const guess = (artist: Artist) => {
     if (!open || misses.includes(artist.name)) return;
     if (artist.name === work.artist) onUpdate({ ...round, outcome: "solved" });
     else onUpdate({ ...round, misses: [...misses, artist.name] });
     setTyped("");
+    setActive(0);
+    input.current?.focus();
   };
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const artist = resolve(typed, choices);
-    setUnclear(!artist);
-    if (artist) guess(artist);
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!matches.length) return;
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive((i) => (i + step + matches.length) % matches.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const artist = matches[active] ?? resolve(typed, left);
+      setUnclear(!artist);
+      if (artist) guess(artist);
+    } else if (event.key === "Escape") {
+      setTyped("");
+    }
   };
 
   useEffect(() => {
@@ -255,8 +311,7 @@ function Play({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, round, onNext, onUpdate]);
 
-  const shortOf = (name: string) =>
-    choices.find((a) => a.name === name)?.short ?? name;
+  const expanded = open && matches.length > 0;
 
   return (
     <section
@@ -268,12 +323,12 @@ function Play({
           ← setup
         </Button>
         <a
-          href={open ? undefined : work.url}
+          href={open ? undefined : work.sourceUrl}
           target="_blank"
           rel="noreferrer"
           className="art-quiz-frame focus-ring relative block"
         >
-          {/* Served straight from the museum's IIIF server or CDN. The AIC's
+          {/* Hotlinked from the museum's CDN or Wikimedia Commons. The AIC's
               firewall turns away localhost and vercel.app referrers, so send
               none. */}
           <Image
@@ -297,52 +352,100 @@ function Play({
 
         {open ? (
           <>
-            <form onSubmit={submit} className="mt-4 flex gap-2">
-              <label className="flex-1">
+            <div className="relative mt-4">
+              <label>
                 <span className="sr-only">artist</span>
                 <input
                   ref={input}
+                  role="combobox"
+                  aria-expanded={expanded}
+                  aria-controls={listId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    expanded ? `${listId}-${active}` : undefined
+                  }
                   value={typed}
                   onChange={(e) => {
                     setTyped(e.target.value);
+                    setActive(0);
                     setUnclear(false);
                   }}
+                  onKeyDown={onKeyDown}
                   autoComplete="off"
                   spellCheck={false}
                   aria-invalid={unclear}
                   className="min-h-11 w-full rounded-xs border border-line bg-transparent px-3 text-base text-primary focus-visible:border-accent focus-visible:outline-none aria-invalid:border-danger sm:pointer-fine:min-h-9 sm:pointer-fine:text-sm"
                 />
               </label>
-              <Button type="submit" variant="outline" size="sm">
-                answer
-              </Button>
-            </form>
-            <ul
-              aria-label="Artists"
-              className="art-quiz-names mt-3 columns-2 gap-x-4 sm:columns-3 lg:columns-2 xl:columns-3"
-            >
-              {choices.map((artist) => {
-                const missed = misses.includes(artist.name);
-                return (
-                  <li key={artist.name} className="break-inside-avoid">
-                    <Button
-                      size="inline"
-                      tone={missed ? "danger" : "default"}
-                      disabled={missed}
-                      onClick={() => guess(artist)}
-                      className={cx(
-                        "text-sm",
-                        missed
-                          ? "line-through disabled:opacity-80"
-                          : "text-primary hover:text-accent"
-                      )}
-                    >
-                      {artist.short}
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
+              <div
+                id={listId}
+                role="listbox"
+                aria-label="Matching artists"
+                className={cx("mt-1", !expanded && "hidden")}
+              >
+                {matches.map((artist, i) => (
+                  <div
+                    key={artist.name}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={i === active}
+                    tabIndex={-1}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => guess(artist)}
+                    className={cx(
+                      "cursor-pointer px-3 py-1.5 text-sm",
+                      i === active
+                        ? "text-accent underline decoration-accent underline-offset-4"
+                        : "text-primary"
+                    )}
+                  >
+                    {artist.name}
+                  </div>
+                ))}
+              </div>
+            </div>
+            {showList ? (
+              <ul
+                aria-label="Artists"
+                className="art-quiz-names mt-3 columns-2 gap-x-4 sm:columns-3 lg:columns-2 xl:columns-3"
+              >
+                {choices.map((artist) => {
+                  const missed = misses.includes(artist.name);
+                  return (
+                    <li key={artist.name} className="break-inside-avoid">
+                      <Button
+                        size="inline"
+                        tone={missed ? "danger" : "default"}
+                        disabled={missed}
+                        onClick={() => guess(artist)}
+                        className={cx(
+                          "text-sm",
+                          missed
+                            ? "line-through disabled:opacity-80"
+                            : "text-primary hover:text-accent"
+                        )}
+                      >
+                        {artist.name}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              misses.length > 0 && (
+                <ul
+                  aria-label="Wrong guesses"
+                  className="mt-3 text-sm text-danger"
+                >
+                  {misses.map((name) => (
+                    <li key={name} className="line-through">
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              )
+            )}
             {misses.length > 0 && (
               <Button
                 tone="danger"
@@ -366,18 +469,20 @@ function Play({
             )}
             <p className="mt-1 text-2xl text-primary">{work.artist}</p>
             <p className="mt-3 text-sm text-secondary">{work.title}</p>
-            <p className="text-sm text-muted">{work.date}</p>
+            <p className="text-sm text-muted">
+              {[work.date, work.collection].filter(Boolean).join(", ")}
+            </p>
             <a
-              href={work.url}
+              href={work.sourceUrl}
               target="_blank"
               rel="noreferrer"
               className="focus-ring mt-3 inline-block text-xs text-link underline decoration-line underline-offset-4 hover:decoration-accent"
             >
-              {work.museum}
+              image: {SOURCE_LABEL[work.source]}
             </a>
             {misses.length > 0 && (
               <p className="mt-6 text-xs text-muted">
-                you said {misses.map(shortOf).join(", ")}
+                you said {misses.join(", ")}
               </p>
             )}
             <Button
@@ -398,20 +503,16 @@ function Play({
 
 function Summary({
   rounds,
-  artists,
   onAgain,
   onSetup,
 }: {
   rounds: Round[];
-  artists: Artist[];
   onAgain: () => void;
   onSetup: () => void;
 }) {
   const firstTry = (r: Round) =>
     r.outcome === "solved" && r.misses.length === 0;
   const right = rounds.filter(firstTry).length;
-  const shortOf = (name: string) =>
-    artists.find((a) => a.name === name)?.short ?? name;
   return (
     <section aria-label="Score">
       <p className="text-2xl text-primary tabular-nums">
@@ -421,13 +522,13 @@ function Summary({
         <Button variant="outline" onClick={onAgain}>
           again
         </Button>
-        <Button onClick={onSetup}>change artists</Button>
+        <Button onClick={onSetup}>change movements</Button>
       </div>
       <ol className="mt-12 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
         {rounds.map((round) => (
           <li key={round.work.id}>
             <a
-              href={round.work.url}
+              href={round.work.sourceUrl}
               target="_blank"
               rel="noreferrer"
               className="focus-ring group block"
@@ -443,14 +544,17 @@ function Summary({
                 />
               </span>
               <span className="mt-2 block text-sm text-primary group-hover:text-accent">
-                {shortOf(round.work.artist)}
+                {round.work.artist}
+              </span>
+              <span className="block text-xs text-muted">
+                {round.work.title}
               </span>
             </a>
             {!firstTry(round) && (
               <span className="block text-xs text-danger">
                 {round.misses[0] === undefined
                   ? "shown"
-                  : `you said ${shortOf(round.misses[0])}`}
+                  : `you said ${round.misses[0]}`}
               </span>
             )}
           </li>
