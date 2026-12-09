@@ -1,0 +1,24 @@
+/* The answer list is a key to read across, not a stack of buttons: rows
+   stay tight so the whole list sits beside the work. Touch rows keep 32px,
+   above the 24px WCAG minimum target. */
+.art-quiz-names [data-ui="button"] {
+  min-height: 2rem;
+}
+
+@media (pointer: fine) {
+  .art-quiz-names [data-ui="button"] {
+    min-height: 1.5rem;
+  }
+}
+
+/* The work gets the screen's height, never more, so the answer list stays
+   beside it without scrolling. */
+.art-quiz-frame {
+  height: min(72svh, 46rem);
+}
+
+@media (max-width: 1023px) {
+  .art-quiz-frame {
+    height: min(52svh, 30rem);
+  }
+}
