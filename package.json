@@ -33,6 +33,7 @@
     "promote-images": "tsx scripts/promoteStrandedImages.ts",
     "photos:build": "sh scripts/photokit/build.sh",
     "photos:sync": "tsx scripts/syncPhotoCollections.ts",
+    "art:sync": "tsx scripts/syncArtQuiz.ts",
     "check:unused": "knip",
     "typecheck": "tsc --noEmit",
     "curius:sync": "tsx scripts/syncCuriusLibrary.ts",
