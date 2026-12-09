@@ -390,6 +390,32 @@ export const READS_RIGHT_TO_LEFT: readonly string[] = [
   "Chinese painting",
 ];
 
+/** Where a handscroll's painted section begins, as a fraction of the image
+ * width from the end it is read from. Frontispiece calligraphy, colophons and
+ * seals sit before it and often name the artist, so a pan opens past them.
+ * Checked by eye against each scroll; 0 means it opens on painting. Any wide
+ * scroll missing here opens in the middle. */
+export const PAN_START: Record<string, number> = {
+  Q113180355: 0.145,
+  Q121363572: 0.165,
+  Q121408309: 0.11,
+  Q121543807: 0.01,
+  Q15938102: 0.05,
+  Q4997694: 0.04,
+  Q59168132: 0.2,
+  Q59198712: 0.255,
+  Q59208406: 0.19,
+  Q60992034: 0.065,
+  Q706846: 0.05,
+  Q7194972: 0.04,
+  Q838214: 0.01,
+  Q107045345: 0,
+  Q28096812: 0,
+  Q20982926: 0,
+  Q736832: 0,
+  Q29383336: 0,
+};
+
 /** Works to leave out whatever their score, with the reason. */
 export const CUTS: Record<string, string> = {
   Q4478998: "Wikidata's image is a gallery photo of a study, not the painting",

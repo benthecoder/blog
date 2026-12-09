@@ -1,8 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   ART_QUIZ_SCORING,
   artQuizWorks,
   MOVEMENTS,
+  PAN_START,
   WIDE_RATIO,
 } from "@/config/artQuiz";
 
@@ -16,10 +17,15 @@ async function currentArtist(page: Page) {
   return work.artist;
 }
 
-async function currentRatio(page: Page) {
+async function currentWork(page: Page) {
   const src = await page.locator("[data-art-quiz-image]").getAttribute("src");
-  return artQuizWorks.find((w) => w.image === src)?.ratio ?? 0;
+  const work = artQuizWorks.find((w) => w.image === src);
+  if (!work) throw new Error("no work for " + src);
+  return work;
 }
+
+const opacityOf = (button: Locator) =>
+  button.evaluate((el) => Number(getComputedStyle(el).opacity));
 
 const field = (page: Page) => page.getByRole("combobox", { name: "artist" });
 const movements = (page: Page) => page.getByRole("list", { name: "Movements" });
@@ -54,16 +60,27 @@ test("setup has no empty state: all by default, one tap narrows, the last tap re
   page,
 }) => {
   await expect(page.getByRole("button", { name: "none" })).toHaveCount(0);
-  const all = chip(page, "all");
+  // "all" sits beside the label, not inside the list of movements.
+  const all = page.getByRole("button", { name: "all", exact: true });
+  await expect(chip(page, "all")).toHaveCount(0);
   const ukiyo = chip(page, "ukiyo-e");
   const baroque = chip(page, "baroque");
   await expect(all).toHaveAttribute("aria-pressed", "true");
   await expect(ukiyo).toHaveAttribute("aria-pressed", "true");
 
+  expect(await opacityOf(ukiyo)).toBe(1);
+  expect(await opacityOf(baroque)).toBe(1);
+
   await ukiyo.click();
   await expect(all).toHaveAttribute("aria-pressed", "false");
   await expect(ukiyo).toHaveAttribute("aria-pressed", "true");
   await expect(baroque).toHaveAttribute("aria-pressed", "false");
+  // Selected is full ink; unselected is clearly faded.
+  await page.mouse.move(0, 0);
+  expect(await opacityOf(ukiyo)).toBe(1);
+  // The button eases to its faded ink, so wait for it to settle.
+  await expect.poll(() => opacityOf(baroque)).toBeLessThanOrEqual(0.4);
+  expect(await opacityOf(baroque)).toBeGreaterThanOrEqual(0.3);
 
   await baroque.click();
   await expect(baroque).toHaveAttribute("aria-pressed", "true");
@@ -76,6 +93,30 @@ test("setup has no empty state: all by default, one tap narrows, the last tap re
   await all.click();
   await expect(ukiyo).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "start" })).toBeEnabled();
+});
+
+test("the question count is what was chosen, capped by the pool", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "25" }).click();
+  await page.getByRole("button", { name: "start" }).click();
+  await expect(page.getByText("1 of 25")).toBeVisible();
+  await page.getByRole("button", { name: "← setup" }).click();
+
+  // A small movement has fewer works than 50: say so, and ask for all of them.
+  const small = MOVEMENTS.map((name) => ({
+    name,
+    count: artQuizWorks.filter((w) => w.movement === name).length,
+  })).sort((a, b) => a.count - b.count)[0]!;
+  await page.getByRole("button", { name: "50" }).click();
+  await chip(page, small.name.toLowerCase()).click();
+  await expect(
+    page.getByText(
+      small.count + " works here, so the quiz is all " + small.count
+    )
+  ).toBeVisible();
+  await page.getByRole("button", { name: "start" }).click();
+  await expect(page.getByText("1 of " + small.count)).toBeVisible();
 });
 
 test("a wrong pick from the suggestions is struck out, then the typed answer reveals the work", async ({
@@ -127,7 +168,7 @@ test("a handscroll opens at its reading end in a frame that pans", async ({
   // A true handscroll, several times wider than it is tall.
   const pan = page.locator("[data-art-quiz-pan]");
   const scroll = async () =>
-    (await pan.count()) > 0 && (await currentRatio(page)) > 4;
+    (await pan.count()) > 0 && (await currentWork(page)).ratio > 4;
   for (let i = 0; i < 50 && !(await scroll()); i++) {
     await field(page).fill(plain(await currentArtist(page)));
     await field(page).press("Enter");
@@ -139,11 +180,22 @@ test("a handscroll opens at its reading end in a frame that pans", async ({
 
   const room = await pan.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(room).toBeGreaterThan(200);
-  // Chinese handscrolls read right to left: open at the right, more to the left.
-  const start = await pan.evaluate((el) => el.scrollLeft);
-  expect(start).toBeGreaterThan(room - 4);
+  // Chinese handscrolls read right to left, so more lies to the left. The
+  // frame opens past the frontispiece and colophons, which can name the artist.
+  const work = await currentWork(page);
   await expect(pan).toHaveAttribute("data-before", "true");
-  await expect(pan).not.toHaveAttribute("data-after", "true");
+  const { left, width, view } = await pan.evaluate((el) => ({
+    left: el.scrollLeft,
+    width: el.scrollWidth,
+    view: el.clientWidth,
+  }));
+  const begins = PAN_START[work.id];
+  const expected =
+    begins === undefined ? room / 2 : Math.max(0, width * (1 - begins) - view);
+  expect(Math.abs(left - expected)).toBeLessThan(4);
+  // Where an inscription sits first, the right-hand edge is out of view.
+  const hidden = begins !== undefined && begins > 0.1 ? 0.05 * width : 0;
+  expect(left).toBeLessThanOrEqual(room - hidden + 1);
 
   await pan.evaluate((el) => el.scrollTo({ left: 0 }));
   await expect(pan).toHaveAttribute("data-after", "true");

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { cx } from "@/components/ui/cx";
 import {
+  PAN_START,
   READS_RIGHT_TO_LEFT,
   WIDE_RATIO,
   type ArtSource,
@@ -185,8 +186,6 @@ export function ArtQuiz({
       return next.length === movements.length ? [] : next;
     });
 
-  const faded = "opacity-40 hover:opacity-100";
-
   return (
     <section aria-label="Setup" className="max-w-3xl">
       <div className="flex items-center gap-3">
@@ -200,21 +199,21 @@ export function ArtQuiz({
         </div>
       </div>
 
-      <h2 className="mt-8 text-sm text-secondary">movements</h2>
+      <div className="mt-8 flex items-baseline gap-4">
+        <h2 className="text-sm text-secondary">movements</h2>
+        <Button
+          size="inline"
+          aria-pressed={all}
+          onClick={() => setPicked([])}
+          className={cx("text-sm text-primary", !all && "opacity-40")}
+        >
+          all
+        </Button>
+      </div>
       <ul
         aria-label="Movements"
         className="art-quiz-names mt-2 columns-2 gap-x-8 md:columns-3"
       >
-        <li className="break-inside-avoid">
-          <Button
-            size="inline"
-            aria-pressed={all}
-            onClick={() => setPicked([])}
-            className={cx("text-sm text-primary", !all && faded)}
-          >
-            all
-          </Button>
-        </li>
         {movements.map((movement) => (
           <li key={movement.name} className="break-inside-avoid">
             <Button
@@ -223,7 +222,7 @@ export function ArtQuiz({
               onClick={() => tap(movement.name)}
               className={cx(
                 "text-sm text-primary",
-                !on(movement.name) && faded
+                !on(movement.name) && "opacity-35 hover:opacity-70"
               )}
             >
               {movement.name.toLowerCase()}
@@ -232,7 +231,17 @@ export function ArtQuiz({
         ))}
       </ul>
 
-      <Button variant="solid" className="mt-10" onClick={start}>
+      <p className="mt-8 text-xs text-muted tabular-nums">
+        {pool.length < length ? (
+          <>
+            {pool.length} works here, so the quiz is all {pool.length}
+          </>
+        ) : (
+          <>{pool.length} works to draw from</>
+        )}
+      </p>
+
+      <Button variant="solid" className="mt-4" onClick={start}>
         start
       </Button>
     </section>
@@ -245,6 +254,7 @@ export function ArtQuiz({
 function Pan({ work }: { work: ArtWork }) {
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number } | null>(null);
+  const touched = useRef(false);
   const [more, setMore] = useState({ before: false, after: false });
   const rtl = readsRightToLeft(work);
 
@@ -259,16 +269,27 @@ function Pan({ work }: { work: ArtWork }) {
     );
   };
 
+  /** Opens past the inscription: where the painting starts if known, else
+   * the middle. A left-to-right work opens at its left edge. */
   const home = () => {
     const el = frame.current;
     if (!el) return;
-    el.scrollLeft = rtl ? el.scrollWidth : 0;
+    const room = el.scrollWidth - el.clientWidth;
+    const start = PAN_START[work.id];
+    if (!rtl) el.scrollLeft = 0;
+    else if (start === undefined) el.scrollLeft = room / 2;
+    else
+      el.scrollLeft = Math.max(
+        0,
+        Math.min(room, el.scrollWidth * (1 - start) - el.clientWidth)
+      );
     measure();
   };
 
   useLayoutEffect(home, [work.id, rtl]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    touched.current = true;
     if (event.pointerType !== "mouse" || !frame.current) return;
     drag.current = { x: event.clientX, left: frame.current.scrollLeft };
     frame.current.setPointerCapture(event.pointerId);
@@ -285,6 +306,8 @@ function Pan({ work }: { work: ArtWork }) {
       role="region"
       aria-label="Work"
       onScroll={measure}
+      onWheel={() => (touched.current = true)}
+      onTouchStart={() => (touched.current = true)}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={() => (drag.current = null)}
@@ -303,7 +326,7 @@ function Pan({ work }: { work: ArtWork }) {
         priority
         draggable={false}
         referrerPolicy="no-referrer"
-        onLoad={measure}
+        onLoad={() => (touched.current ? measure() : home())}
         className="h-full w-auto max-w-none select-none"
         data-art-quiz-image
       />
