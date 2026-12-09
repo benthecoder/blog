@@ -13,6 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   ADDS,
+  BLOCKLIST,
   ART_QUIZ_SCORING,
   CUTS,
   MOVEMENT_FLOORS,
@@ -36,6 +37,7 @@ import {
   type CommonsFile,
 } from "./artQuiz/commons";
 import { pool, USER_AGENT } from "./artQuiz/http";
+import { screenWorks } from "./artQuiz/nsfw";
 import { fetchHighlights, fetchMuseumImages } from "./artQuiz/museums";
 import { fetchCreators, fetchPool, fetchWorksBy } from "./artQuiz/wikidata";
 
@@ -63,11 +65,13 @@ async function cached<T>(name: string, load: () => Promise<T>): Promise<T> {
 
 type Accepted = Candidate & {
   image: string;
+  ratio: number;
   source: ArtWork["source"];
   sourceUrl: string;
 };
 type ImageResult =
-  Pick<Accepted, "image" | "source" | "sourceUrl"> | { reason: string };
+  | (Pick<Accepted, "image" | "source" | "sourceUrl"> & { ratio?: number })
+  | { reason: string };
 
 /** Drops the catalogue tails museums add to titles: series and manuscript
  * names, sitters' life dates, and medium notes. */
@@ -227,6 +231,25 @@ async function main() {
             : best(c))
       );
     }
+    // Nothing nude gets in: screen every image that is still a candidate.
+    const open = need.flatMap((c) => {
+      const got = images.get(c.qid);
+      return got && !("reason" in got)
+        ? [{ qid: c.qid, image: got.image }]
+        : [];
+    });
+    const screens = await screenWorks(open, CACHE);
+    for (const { qid } of open) {
+      const got = images.get(qid);
+      const screen = screens[qid];
+      if (!got || "reason" in got || !screen) continue;
+      images.set(
+        qid,
+        screen.reason
+          ? { reason: screen.reason }
+          : { ...got, ratio: screen.ratio }
+      );
+    }
   }
 
   function take(c: Candidate): void {
@@ -239,6 +262,11 @@ async function main() {
         score: c.score,
         reason,
       });
+    const blocked = BLOCKLIST[c.qid];
+    if (blocked) {
+      reject(`nsfw: manual (${blocked})`);
+      return;
+    }
     const cut = CUTS[c.qid];
     if (cut) {
       reject(`cut: ${cut}`);
@@ -267,7 +295,7 @@ async function main() {
       return;
     }
     reasons.delete(c.qid);
-    accepted.push({ ...c, ...image });
+    accepted.push({ ...c, ...image, ratio: image.ratio ?? 1 });
     inQids.add(c.qid);
     seenTitles.add(key);
     perArtist.set(c.artist.qid, (perArtist.get(c.artist.qid) ?? 0) + 1);
@@ -335,11 +363,11 @@ async function main() {
 
 async function verifyImages(accepted: Accepted[]) {
   const broken: string[] = [];
-  await pool(accepted, 4, async (work) => {
+  await pool(accepted, 3, async (work) => {
     let res: Response | null = null;
-    for (let attempt = 0; attempt < 3 && !res?.ok; attempt++) {
+    for (let attempt = 0; attempt < 6 && !res?.ok; attempt++) {
       if (attempt)
-        await new Promise((done) => setTimeout(done, 2000 * attempt));
+        await new Promise((done) => setTimeout(done, 4000 * attempt));
       res = await fetch(work.image, {
         method: "HEAD",
         headers: { "User-Agent": USER_AGENT },
@@ -376,6 +404,7 @@ function writeOutputs(accepted: Accepted[], rejected: Rejection[]) {
     source: w.source,
     sourceUrl: w.sourceUrl,
     image: w.image,
+    ratio: Math.round(w.ratio * 100) / 100,
   }));
   fs.writeFileSync(ART_QUIZ_JSON, `${JSON.stringify(manifest, null, 1)}\n`);
 
@@ -411,7 +440,11 @@ function writeOutputs(accepted: Accepted[], rejected: Rejection[]) {
     w.qid,
   ]);
   const out = rejected
-    .filter((r) => r.score >= floor && !accepted.some((a) => a.qid === r.qid))
+    .filter(
+      (r) =>
+        (r.score >= floor || /^(nsfw|cut)/.test(r.reason)) &&
+        !accepted.some((a) => a.qid === r.qid)
+    )
     .sort((a, b) => b.score - a.score)
     .map((r) => [
       "",

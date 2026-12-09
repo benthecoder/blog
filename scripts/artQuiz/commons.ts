@@ -1,3 +1,4 @@
+import { WIDE_RATIO } from "../../config/artQuiz";
 import { chunk, fetchJson, pool } from "./http";
 
 export type CommonsFile = {
@@ -24,6 +25,15 @@ type QueryResult = {
     pages?: Record<string, { title: string; imageinfo?: ImageInfo[] }>;
   };
 };
+
+/** A rendition that fits 1280px, or for a handscroll the largest standard
+ * thumbnail that fits its width, so it stays sharp at panning height. */
+function sized(info: ImageInfo): string {
+  const url = (info.thumburl ?? info.url).split("?")[0] ?? info.url;
+  if (!info.thumburl || info.width / info.height <= WIDE_RATIO) return url;
+  const width = [3840, 1920].find((w) => w <= info.width);
+  return width ? url.replace(/\/\d+px-([^/]+)$/, `/${width}px-$1`) : url;
+}
 
 /** Licence and size for each Commons file name, from the imageinfo API. */
 export async function fetchCommonsFiles(
@@ -56,7 +66,7 @@ export async function fetchCommonsFiles(
       out[asked] = {
         width: info.width,
         height: info.height,
-        image: (info.thumburl ?? info.url).split("?")[0] ?? info.url,
+        image: sized(info),
         page: info.descriptionurl,
         licence,
         publicDomain:

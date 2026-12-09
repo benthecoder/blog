@@ -22,6 +22,8 @@ export type ArtWork = {
   source: ArtSource;
   sourceUrl: string;
   image: string;
+  /** Width over height of the image. */
+  ratio: number;
 };
 
 export const artQuizWorks: ArtWork[] = manifest as ArtWork[];
@@ -248,6 +250,116 @@ export const TITLES: Record<string, string> = {
   Q29383237: "Ink Landscapes with Poems",
   Q3937669: "Tommaso and Maria Portinari",
 };
+
+/** Nudity and erotica stay out. scripts/artQuiz/nsfw.ts applies both signals
+ * to every candidate: Wikidata's depicts and genre, and the NudeNet detector. */
+export const NSFW = {
+  /** A depicts (P180) or genre (P136) label that matches means nudity. */
+  subjects: /\bnud(e|ity)\b|naked|erotic|sexual|breast|genital|odalisque/i,
+  /** NudeNet classes, flagged at or above these scores. The thresholds are
+   * low on purpose: partial and painted nudity should trip them. */
+  detector: {
+    FEMALE_BREAST_EXPOSED: 0.15,
+    FEMALE_GENITALIA_EXPOSED: 0.15,
+    MALE_GENITALIA_EXPOSED: 0.15,
+    BUTTOCKS_EXPOSED: 0.15,
+    ANUS_EXPOSED: 0.15,
+    FEMALE_GENITALIA_COVERED: 0.4,
+  } as Record<string, number>,
+};
+
+/** Works the two signals miss, by work QID, with what they show. Reviewed by
+ * eye on contact sheets of the survivors. */
+export const BLOCKLIST: Record<string, string> = {
+  Q500242: "nude Adam",
+  Q567861: "nude figures throughout",
+  Q549847: "sheer gowns on the Graces and Flora",
+  Q1150997: "nude giant",
+  Q701035: "nude resurrected and damned",
+  Q2324643: "bare breast",
+  Q247282: "nearly nude smiths",
+  Q123935: "bare-chested Bacchus",
+  Q1090837: "half-dressed bathers",
+  Q1169199: "nude resurrected and damned",
+  Q536024: "woman in her underwear",
+  Q4373363: "bare breasts",
+  Q1387483: "nude damned on the inner panels",
+  Q5906548: "nude Hercules",
+  Q20828882: "nude bathers",
+  Q20184292: "nude bathers",
+  Q3930498: "nude Ganymede",
+  Q2091114: "bare buttocks",
+  Q2254945: "nude Paris",
+  Q283665: "nude figures",
+  Q3296800: "nude Venus",
+  Q7539742: "bare-chested sleepers",
+  Q6122115: "nude Saturn",
+  Q17353990: "reclining semi-nude woman",
+  Q961661: "nude Hercules and Vice",
+  Q5906551: "Hercules in a loincloth",
+  Q24843240: "nude Hercules",
+  Q20268114: "bare back at the toilette",
+  Q1103170: "bared chest",
+  Q18685555: "nude Andromeda",
+  Q3612413: "nude figures",
+  Q3842735: "nude Saint Sebastian",
+  Q3223807: "nude damned",
+  Q321303: "nude figures throughout",
+  Q212616: "nude bodies",
+  Q783215: "bare-chested youth",
+  Q734834: "nude Adam and Eve panels",
+  Q574004: "nude damned",
+  Q2255224: "nude figures",
+  Q2273890: "nude slave",
+  Q1195238: "bared bosoms and putti",
+  Q3202169: "semi-nude figures",
+  Q3210841: "bare-chested Seneca",
+  Q1247103: "nude figures",
+  Q846213: "sheer dress",
+  Q39537: "sheer dress",
+  Q3766163: "low-cut chemise at the toilette",
+  Q6470337: "chemise off the shoulder",
+  Q684689: "nude figures",
+  Q19883512: "bare breast",
+  Q3696827: "nude God from behind",
+  Q6059617: "semi-nude Pandora",
+  Q5996597: "nude figures among the crowd",
+  Q18208719: "semi-nude sleeping women",
+  Q2811576: "patient's bare breast",
+  Q16826765: "brothel scene",
+  Q18578012: "nude wrestlers",
+  Q1393851: "nude figures",
+  Q20185213: "nude Adam and Eve",
+  Q3707697: "nude figures",
+  Q3960488: "nude Silenus",
+  Q124694135: "shunga lovers",
+  Q97382298: "bare-breasted pearl diver",
+  Q2413789: "nude Venus and satyrs",
+  Q3687201: "nude Venus",
+  Q3275305: "nude Saint John",
+  Q3228069: "lovers' bedroom scene",
+  Q617629: "nude soldiers",
+  Q611583: "nude Pax",
+  Q835699: "nude resurrected and damned",
+  Q1214779: "bare-backed mermaid",
+  Q7764509: "bare-chested siren",
+  Q5701552: "nude Marsyas",
+  Q5817081: "nude Narcissus",
+  Q17491284: "nude corpse",
+  Q18420689: "nude Venus",
+  Q2843410: "nude Nereids",
+  Q6046671: "woman in a chemise after an assault",
+};
+
+/** Works wider than this ratio get a pannable frame and a larger image. */
+export const WIDE_RATIO = 2.5;
+
+/** Handscrolls in these traditions read right to left, so they open at the right. */
+export const READS_RIGHT_TO_LEFT: readonly string[] = [
+  "Ukiyo-e",
+  "Japanese painting",
+  "Chinese painting",
+];
 
 /** Works to leave out whatever their score, with the reason. */
 export const CUTS: Record<string, string> = {
