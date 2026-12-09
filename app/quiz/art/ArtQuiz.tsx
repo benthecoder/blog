@@ -3,15 +3,22 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { cx } from "@/components/ui/cx";
-import type { ArtSource, ArtWork } from "@/config/artQuiz";
+import {
+  READS_RIGHT_TO_LEFT,
+  WIDE_RATIO,
+  type ArtSource,
+  type ArtWork,
+} from "@/config/artQuiz";
 
 /** works: how many of theirs are in the quiz, which ranks suggestions. */
 export type Artist = { name: string; movement: string; works: number };
@@ -39,6 +46,10 @@ const SOURCE_LABEL: Record<ArtSource, string> = {
   cma: "Cleveland Museum of Art",
   commons: "Wikimedia Commons",
 };
+
+const isWide = (work: ArtWork) => work.ratio > WIDE_RATIO;
+const readsRightToLeft = (work: ArtWork) =>
+  READS_RIGHT_TO_LEFT.includes(work.movement);
 
 const fold = (text: string) =>
   text
@@ -117,13 +128,14 @@ export function ArtQuiz({
   works: ArtWork[];
 }) {
   const [length, setLength] = useState<number>(LENGTHS[0]);
-  const [chosen, setChosen] = useState(
-    () => new Set(movements.map((m) => m.name))
-  );
+  // The movements to quiz on. Empty means all, so the filter is never empty.
+  const [picked, setPicked] = useState<string[]>([]);
   const [game, setGame] = useState<Game>({ phase: "setup" });
 
-  const pool = works.filter((w) => chosen.has(w.movement));
-  const choices = artists.filter((a) => chosen.has(a.movement));
+  const all = picked.length === 0;
+  const on = (movement: string) => all || picked.includes(movement);
+  const pool = works.filter((w) => on(w.movement));
+  const choices = artists.filter((a) => on(a.movement));
 
   const start = () =>
     setGame({ phase: "playing", rounds: deal(pool, length), at: 0 });
@@ -162,13 +174,18 @@ export function ArtQuiz({
       />
     );
 
-  const toggle = (name: string) =>
-    setChosen((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
+  // Tapping one movement while all are on narrows to it; tapping more adds
+  // them; emptying the list, or filling it, goes back to all.
+  const tap = (name: string) =>
+    setPicked((prev) => {
+      if (prev.length === 0) return [name];
+      const next = prev.includes(name)
+        ? prev.filter((m) => m !== name)
+        : [...prev, name];
+      return next.length === movements.length ? [] : next;
     });
+
+  const faded = "opacity-40 hover:opacity-100";
 
   return (
     <section aria-label="Setup" className="max-w-3xl">
@@ -183,51 +200,114 @@ export function ArtQuiz({
         </div>
       </div>
 
-      <div className="mt-8 flex items-center gap-3">
-        <h2 className="text-sm text-secondary">movements</h2>
-        <Button
-          size="inline"
-          onClick={() => setChosen(new Set(movements.map((m) => m.name)))}
-        >
-          all
-        </Button>
-        <Button size="inline" onClick={() => setChosen(new Set())}>
-          none
-        </Button>
-      </div>
+      <h2 className="mt-8 text-sm text-secondary">movements</h2>
       <ul
         aria-label="Movements"
-        className="art-quiz-names mt-2 columns-1 gap-x-8 sm:columns-2 md:columns-3"
+        className="art-quiz-names mt-2 columns-2 gap-x-8 md:columns-3"
       >
-        {movements.map((movement) => {
-          const on = chosen.has(movement.name);
-          return (
-            <li key={movement.name} className="break-inside-avoid">
-              <Button
-                size="inline"
-                aria-pressed={on}
-                onClick={() => toggle(movement.name)}
-                className={cx(
-                  "text-sm",
-                  on ? "text-primary" : "text-muted line-through"
-                )}
-              >
-                {movement.name.toLowerCase()}
-              </Button>
-            </li>
-          );
-        })}
+        <li className="break-inside-avoid">
+          <Button
+            size="inline"
+            aria-pressed={all}
+            onClick={() => setPicked([])}
+            className={cx("text-sm text-primary", !all && faded)}
+          >
+            all
+          </Button>
+        </li>
+        {movements.map((movement) => (
+          <li key={movement.name} className="break-inside-avoid">
+            <Button
+              size="inline"
+              aria-pressed={on(movement.name)}
+              onClick={() => tap(movement.name)}
+              className={cx(
+                "text-sm text-primary",
+                !on(movement.name) && faded
+              )}
+            >
+              {movement.name.toLowerCase()}
+            </Button>
+          </li>
+        ))}
       </ul>
 
-      <div className="mt-10 flex items-center gap-4">
-        <Button variant="solid" disabled={choices.length < 2} onClick={start}>
-          start
-        </Button>
-        <p className="text-xs text-muted">
-          {pool.length} works by {choices.length} artists
-        </p>
-      </div>
+      <Button variant="solid" className="mt-10" onClick={start}>
+        start
+      </Button>
     </section>
+  );
+}
+
+/** A work wider than it is tall, shown at a usable height in a frame that
+ * pans: drag with a mouse, swipe on touch, or scroll. It opens at
+ * the end a reader starts from, and a fade marks each edge with more to see. */
+function Pan({ work }: { work: ArtWork }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; left: number } | null>(null);
+  const [more, setMore] = useState({ before: false, after: false });
+  const rtl = readsRightToLeft(work);
+
+  const measure = () => {
+    const el = frame.current;
+    if (!el) return;
+    const room = el.scrollWidth - el.clientWidth;
+    const before = el.scrollLeft > 2;
+    const after = el.scrollLeft < room - 2;
+    setMore((prev) =>
+      prev.before === before && prev.after === after ? prev : { before, after }
+    );
+  };
+
+  const home = () => {
+    const el = frame.current;
+    if (!el) return;
+    el.scrollLeft = rtl ? el.scrollWidth : 0;
+    measure();
+  };
+
+  useLayoutEffect(home, [work.id, rtl]);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || !frame.current) return;
+    drag.current = { x: event.clientX, left: frame.current.scrollLeft };
+    frame.current.setPointerCapture(event.pointerId);
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag.current || !frame.current) return;
+    frame.current.scrollLeft =
+      drag.current.left - (event.clientX - drag.current.x);
+  };
+
+  return (
+    <div
+      ref={frame}
+      role="region"
+      aria-label="Work"
+      onScroll={measure}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={() => (drag.current = null)}
+      onPointerCancel={() => (drag.current = null)}
+      data-art-quiz-pan
+      data-before={more.before || undefined}
+      data-after={more.after || undefined}
+      className="art-quiz-pan art-quiz-wide"
+    >
+      <Image
+        src={work.image}
+        alt="The work to name"
+        width={Math.round(work.ratio * 1000)}
+        height={1000}
+        unoptimized
+        priority
+        draggable={false}
+        referrerPolicy="no-referrer"
+        onLoad={measure}
+        className="h-full w-auto max-w-none select-none"
+        data-art-quiz-image
+      />
+    </div>
   );
 }
 
@@ -258,6 +338,7 @@ function Play({
   const listId = useId();
   const { work, misses, outcome } = round;
   const open = outcome === "open";
+  const wide = isWide(work);
   const left = choices.filter((a) => !misses.includes(a.name));
   const matches = suggest(typed, left).slice(0, SUGGESTIONS);
   const showList = choices.length <= LIST_LIMIT;
@@ -316,48 +397,54 @@ function Play({
   return (
     <section
       aria-label="Question"
-      className="grid gap-8 lg:grid-cols-5 lg:gap-12"
+      className={cx("flex flex-col gap-8", !wide && "lg:flex-row lg:gap-12")}
     >
-      <div className="lg:col-span-3">
+      <div className={cx("min-w-0", !wide && "lg:max-w-[calc(100%-23rem)]")}>
         <Button size="inline" onClick={onSetup} className="mb-2">
           ← setup
         </Button>
-        <a
-          href={open ? undefined : work.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="art-quiz-frame focus-ring relative block"
-        >
-          {/* Hotlinked from the museum's CDN or Wikimedia Commons. The AIC's
-              firewall turns away localhost and vercel.app referrers, so send
-              none. */}
+        {wide ? (
+          <Pan work={work} />
+        ) : (
+          /* Hotlinked from the museum's CDN or Wikimedia Commons. The AIC's
+             firewall turns away localhost and vercel.app referrers, so send
+             none. The image is its own box, so the answers sit right beside
+             it, and a hanging scroll fits the screen's height. */
           <Image
             src={work.image}
             alt={open ? "The work to name" : `${work.title}, by ${work.artist}`}
-            fill
+            width={Math.round(work.ratio * 1000)}
+            height={1000}
             unoptimized
             priority
             referrerPolicy="no-referrer"
-            className="object-contain lg:object-left-top"
+            className="art-quiz-work size-auto max-w-full"
             data-art-quiz-image
           />
-        </a>
+        )}
       </div>
 
-      <div className="lg:col-span-2 lg:pt-14">
+      <div
+        className={cx(
+          "w-full max-w-md",
+          !wide && "lg:w-80 lg:shrink-0 lg:pt-14"
+        )}
+      >
         <p className="text-xs text-muted tabular-nums">
           {index + 1} of {total}
         </p>
-        <h2 className="mt-2 text-xl text-primary">who made this?</h2>
 
         {open ? (
           <>
-            <div className="relative mt-4">
+            <div className="relative mt-3">
               <label>
-                <span className="sr-only">artist</span>
+                <span className="mb-2 block text-sm text-secondary">
+                  who made this?
+                </span>
                 <input
                   ref={input}
                   role="combobox"
+                  aria-label="artist"
                   aria-expanded={expanded}
                   aria-controls={listId}
                   aria-autocomplete="list"
@@ -408,7 +495,7 @@ function Play({
             {showList ? (
               <ul
                 aria-label="Artists"
-                className="art-quiz-names mt-3 columns-2 gap-x-4 sm:columns-3 lg:columns-2 xl:columns-3"
+                className="art-quiz-names mt-3 columns-2 gap-x-4 sm:columns-3 lg:columns-2"
               >
                 {choices.map((artist) => {
                   const missed = misses.includes(artist.name);
@@ -420,7 +507,7 @@ function Play({
                         disabled={missed}
                         onClick={() => guess(artist)}
                         className={cx(
-                          "text-sm",
+                          "justify-start text-left text-sm",
                           missed
                             ? "line-through disabled:opacity-80"
                             : "text-primary hover:text-accent"
@@ -448,10 +535,8 @@ function Play({
             )}
             {misses.length > 0 && (
               <Button
-                tone="danger"
-                variant="outline"
-                size="sm"
-                className="mt-4"
+                size="inline"
+                className="mt-4 text-sm underline decoration-line underline-offset-4 hover:decoration-accent"
                 onClick={() => onUpdate({ ...round, outcome: "revealed" })}
               >
                 show answer
@@ -459,7 +544,7 @@ function Play({
             )}
           </>
         ) : (
-          <div className="mt-4" role="status" aria-label="Answer">
+          <div className="mt-3" role="status" aria-label="Answer">
             {outcome === "solved" && (
               <p className="text-sm text-success">
                 {misses.length === 0
@@ -501,6 +586,112 @@ function Play({
   );
 }
 
+/** The end screen lays works out in justified rows, the way a photo
+ * archive does: every image in a row shares one height and its caption starts
+ * at its left edge. Extreme shapes are clamped and cropped from the end a
+ * reader starts at, so a handscroll is a strip, not a sliver. */
+const ROW_RATIO = { min: 0.6, max: 2.4 };
+
+function rowRatio(work: ArtWork) {
+  return Math.min(ROW_RATIO.max, Math.max(ROW_RATIO.min, work.ratio));
+}
+
+type Row = { items: Round[]; sum: number; full: boolean };
+
+/** Greedy justification: fill a row until its shared height drops to the
+ * target, closing it at whichever break lands nearer the target. The last row
+ * keeps the target height and sits left, like a paragraph's last line. */
+function justify(rounds: Round[], width: number, target: number, gap: number) {
+  const rows: Row[] = [];
+  let row: Round[] = [];
+  let sum = 0;
+  const height = (n: number, s: number) => (width - gap * (n - 1)) / s;
+  for (const round of rounds) {
+    const r = rowRatio(round.work);
+    const h = height(row.length + 1, sum + r);
+    if (h > target) {
+      row.push(round);
+      sum += r;
+      continue;
+    }
+    const before = row.length > 0 ? height(row.length, sum) : Infinity;
+    if (before / target < target / h) {
+      rows.push({ items: row, sum, full: true });
+      row = [round];
+      sum = r;
+    } else {
+      rows.push({ items: [...row, round], sum: sum + r, full: true });
+      row = [];
+      sum = 0;
+    }
+  }
+  if (row.length > 0) rows.push({ items: row, sum, full: false });
+  return rows;
+}
+
+/** Commons' standard rendition widths. */
+const TILE_WIDTHS = [1280, 1920, 3840];
+const COMMONS_ORIGINAL =
+  /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/([0-9a-f])\/([0-9a-f]{2})\/([^/]+)$/;
+
+/** A handscroll is served as its full original so it can be read at height;
+ * a tile only needs a strip of it, so ask Commons for a smaller rendition. */
+function tileImage(work: ArtWork) {
+  const match = COMMONS_ORIGINAL.exec(work.image);
+  const width =
+    TILE_WIDTHS.find((w) => w >= work.ratio * 420) ?? TILE_WIDTHS.at(-1);
+  if (!match) return work.image;
+  const [, a, ab, name] = match;
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${a}/${ab}/${name}/${width}px-${name}`;
+}
+
+function Tile({ round, width }: { round: Round; width: string }) {
+  const { work, misses, outcome } = round;
+  const ratio = rowRatio(work);
+  const position =
+    work.ratio < ROW_RATIO.min
+      ? "object-top"
+      : work.ratio > ROW_RATIO.max
+        ? readsRightToLeft(work)
+          ? "object-right"
+          : "object-left"
+        : "object-center";
+  const firstTry = outcome === "solved" && misses.length === 0;
+  return (
+    <li className="min-w-0" style={{ width }}>
+      <a
+        href={work.sourceUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="focus-ring group block"
+      >
+        <span
+          className="relative block bg-line/30"
+          style={{ aspectRatio: ratio }}
+        >
+          <Image
+            src={tileImage(work)}
+            alt={work.title}
+            fill
+            unoptimized
+            referrerPolicy="no-referrer"
+            className={cx("object-cover", position)}
+          />
+        </span>
+        <span className="mt-2 block truncate text-sm text-primary group-hover:text-accent">
+          {work.artist}
+        </span>
+        <span className="block truncate text-xs text-muted">{work.title}</span>
+      </a>
+      {!firstTry && (
+        <span className="block truncate text-xs text-danger">
+          {misses[0] === undefined ? "shown" : `you said ${misses[0]}`}
+        </span>
+      )}
+    </li>
+  );
+}
+
 function Summary({
   rounds,
   onAgain,
@@ -510,55 +701,60 @@ function Summary({
   onAgain: () => void;
   onSetup: () => void;
 }) {
-  const firstTry = (r: Round) =>
-    r.outcome === "solved" && r.misses.length === 0;
-  const right = rounds.filter(firstTry).length;
+  const list = useRef<HTMLOListElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(Math.floor(entry!.contentRect.width))
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const gap = width < 640 ? 16 : 24;
+  const target = width < 640 ? 150 : width < 900 ? 170 : 210;
+  const right = rounds.filter(
+    (r) => r.outcome === "solved" && r.misses.length === 0
+  ).length;
   return (
     <section aria-label="Score">
-      <p className="text-2xl text-primary tabular-nums">
-        {right} of {rounds.length}
+      <p
+        className="text-primary tabular-nums"
+        aria-label={`${right} of ${rounds.length} right`}
+      >
+        <span className="text-5xl">{right}</span>
+        <span className="text-2xl text-muted"> / {rounds.length}</span>
       </p>
-      <div className="mt-4 flex gap-3">
+      <p className="mt-1 text-sm text-secondary">named on the first try</p>
+      <div className="mt-6 flex items-center gap-6">
         <Button variant="outline" onClick={onAgain}>
           again
         </Button>
-        <Button onClick={onSetup}>change movements</Button>
+        <Button size="inline" className="text-sm" onClick={onSetup}>
+          setup
+        </Button>
       </div>
-      <ol className="mt-12 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-        {rounds.map((round) => (
-          <li key={round.work.id}>
-            <a
-              href={round.work.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="focus-ring group block"
-            >
-              <span className="relative block aspect-square">
-                <Image
-                  src={round.work.image}
-                  alt={round.work.title}
-                  fill
-                  unoptimized
-                  referrerPolicy="no-referrer"
-                  className="object-contain object-bottom"
-                />
-              </span>
-              <span className="mt-2 block text-sm text-primary group-hover:text-accent">
-                {round.work.artist}
-              </span>
-              <span className="block text-xs text-muted">
-                {round.work.title}
-              </span>
-            </a>
-            {!firstTry(round) && (
-              <span className="block text-xs text-danger">
-                {round.misses[0] === undefined
-                  ? "shown"
-                  : `you said ${round.misses[0]}`}
-              </span>
-            )}
-          </li>
-        ))}
+      <ol
+        ref={list}
+        aria-label="Works"
+        className="mt-12 flex flex-wrap gap-y-8"
+        style={{ columnGap: gap }}
+      >
+        {width > 0 &&
+          justify(rounds, width, target, gap).flatMap((row) =>
+            row.items.map((round) => (
+              <Tile
+                key={round.work.id}
+                round={round}
+                width={
+                  row.full
+                    ? `calc((100% - ${(row.items.length - 1) * gap + 1}px) * ${rowRatio(round.work) / row.sum})`
+                    : `${rowRatio(round.work) * target}px`
+                }
+              />
+            ))
+          )}
       </ol>
     </section>
   );

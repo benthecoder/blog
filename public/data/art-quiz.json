@@ -3488,7 +3488,7 @@
   "collection": "Museo del Prado",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:El_Aquelarre.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/El_Aquelarre.jpg/1920px-El_Aquelarre.jpg",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/a/a8/El_Aquelarre.jpg",
   "ratio": 3.16
  },
  {
@@ -4088,8 +4088,8 @@
   "collection": "National Palace Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%AF%8C%E6%98%A5%E5%B1%B1%E5%B1%85%E5%9C%96(%E7%84%A1%E7%94%A8%E5%B8%AB%E5%8D%B7).jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/%E5%AF%8C%E6%98%A5%E5%B1%B1%E5%B1%85%E5%9C%96%28%E7%84%A1%E7%94%A8%E5%B8%AB%E5%8D%B7%29.jpg/3840px-%E5%AF%8C%E6%98%A5%E5%B1%B1%E5%B1%85%E5%9C%96%28%E7%84%A1%E7%94%A8%E5%B8%AB%E5%8D%B7%29.jpg",
-  "ratio": 29.09
+  "image": "https://upload.wikimedia.org/wikipedia/commons/6/6d/%E5%AF%8C%E6%98%A5%E5%B1%B1%E5%B1%85%E5%9C%96%28%E7%84%A1%E7%94%A8%E5%B8%AB%E5%8D%B7%29.jpg",
+  "ratio": 29.04
  },
  {
   "id": "Q507120",
@@ -4328,8 +4328,8 @@
   "collection": "Kunstmuseum Basel",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Holbein_%E2%80%94_Dead_Christ.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Holbein_%E2%80%94_Dead_Christ.jpg/3840px-Holbein_%E2%80%94_Dead_Christ.jpg",
-  "ratio": 6.71
+  "image": "https://upload.wikimedia.org/wikipedia/commons/2/25/Holbein_%E2%80%94_Dead_Christ.jpg",
+  "ratio": 6.69
  },
  {
   "id": "Q2619037",
@@ -4532,8 +4532,8 @@
   "collection": "Kyoto National Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chouju_1st_scroll-01.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Chouju_1st_scroll-01.jpg/1920px-Chouju_1st_scroll-01.jpg",
-  "ratio": 6.91
+  "image": "https://upload.wikimedia.org/wikipedia/commons/0/08/Chouju_1st_scroll-01.jpg",
+  "ratio": 6.88
  },
  {
   "id": "Q323032",
@@ -9824,8 +9824,8 @@
   "collection": "Gemäldegalerie Berlin",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hugo_van_der_Goes_-_Adoration_of_the_Shepherds_(c._1480).jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Hugo_van_der_Goes_-_Adoration_of_the_Shepherds_%28c._1480%29.jpg/3840px-Hugo_van_der_Goes_-_Adoration_of_the_Shepherds_%28c._1480%29.jpg",
-  "ratio": 2.55
+  "image": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Hugo_van_der_Goes_-_Adoration_of_the_Shepherds_%28c._1480%29.jpg",
+  "ratio": 2.54
  },
  {
   "id": "Q2868852",
@@ -10680,6 +10680,18 @@
   "ratio": 1.85
  },
  {
+  "id": "Q18705520",
+  "title": "On White II",
+  "artist": "Wassily Kandinsky",
+  "date": "1923",
+  "movement": "Symbolism",
+  "collection": "Musée National d'Art Moderne",
+  "source": "commons",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vassily_Kandinsky,_1923_-_On_White_II.jpg",
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Vassily_Kandinsky%2C_1923_-_On_White_II.jpg/1280px-Vassily_Kandinsky%2C_1923_-_On_White_II.jpg",
+  "ratio": 0.93
+ },
+ {
   "id": "Q83562223",
   "title": "Irises at Yatsuhashi (Eight Bridges)",
   "artist": "Ogata Kōrin",
@@ -10760,7 +10772,7 @@
   "collection": "The Palace Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Buliantu.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Buliantu.jpg/1920px-Buliantu.jpg",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Buliantu.jpg",
   "ratio": 3.58
  },
  {
@@ -10976,8 +10988,8 @@
   "collection": "The Palace Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gu_Hongzhong%27s_Night_Revels_1_edit.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Gu_Hongzhong%27s_Night_Revels_1_edit.jpg/3840px-Gu_Hongzhong%27s_Night_Revels_1_edit.jpg",
-  "ratio": 11.85
+  "image": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Gu_Hongzhong%27s_Night_Revels_1_edit.jpg",
+  "ratio": 11.92
  },
  {
   "id": "Q18173387",
@@ -11024,8 +11036,8 @@
   "collection": "Museum of Fine Arts Boston",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yan_Liben._Thirteen_Emperors._Boston,_Museum_of_the_Fine_Arts.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Yan_Liben._Thirteen_Emperors._Boston%2C_Museum_of_the_Fine_Arts.jpg/3840px-Yan_Liben._Thirteen_Emperors._Boston%2C_Museum_of_the_Fine_Arts.jpg",
-  "ratio": 9.8
+  "image": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Yan_Liben._Thirteen_Emperors._Boston%2C_Museum_of_the_Fine_Arts.jpg",
+  "ratio": 9.79
  },
  {
   "id": "Q18173386",
@@ -11059,9 +11071,9 @@
   "movement": "Chinese painting",
   "collection": "Liaoning Provincial Museum",
   "source": "commons",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Prosperous_Suzhou.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Prosperous_Suzhou.jpg/3840px-Prosperous_Suzhou.jpg",
-  "ratio": 35.56
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Xu_Yang_-_Marriage.jpg",
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Xu_Yang_-_Marriage.jpg/1280px-Xu_Yang_-_Marriage.jpg",
+  "ratio": 1.44
  },
  {
   "id": "Q28092012",
@@ -11180,8 +11192,8 @@
   "collection": "National Palace Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:2a_Zhao_Mengfu_Autumn_Colors_on_the_Qiao_and_Hua_Mountains_(central_part)Handscroll,_ink_and_colors_on_paper,_28.4_x_93.2_cm_National_Palace_Museum,_Taipei.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/2a_Zhao_Mengfu_Autumn_Colors_on_the_Qiao_and_Hua_Mountains_%28central_part%29Handscroll%2C_ink_and_colors_on_paper%2C_28.4_x_93.2_cm_National_Palace_Museum%2C_Taipei.jpg/3840px-2a_Zhao_Mengfu_Autumn_Colors_on_the_Qiao_and_Hua_Mountains_%28central_part%29Handscroll%2C_ink_and_colors_on_paper%2C_28.4_x_93.2_cm_National_Palace_Museum%2C_Taipei.jpg",
-  "ratio": 17.78
+  "image": "https://upload.wikimedia.org/wikipedia/commons/9/9a/2a_Zhao_Mengfu_Autumn_Colors_on_the_Qiao_and_Hua_Mountains_%28central_part%29Handscroll%2C_ink_and_colors_on_paper%2C_28.4_x_93.2_cm_National_Palace_Museum%2C_Taipei.jpg",
+  "ratio": 17.91
  },
  {
   "id": "Q15631050",
@@ -11556,18 +11568,6 @@
   "ratio": 0.46
  },
  {
-  "id": "Q59167417",
-  "title": "Bathing Horses",
-  "artist": "Zhao Mengfu",
-  "date": "1288",
-  "movement": "Chinese painting",
-  "collection": "The Palace Museum",
-  "source": "commons",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zhao_Mengfu._Bathing_Horses._28.1_x_155.5_cm_Palace_Museum,_Beijing..jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Zhao_Mengfu._Bathing_Horses._28.1_x_155.5_cm_Palace_Museum%2C_Beijing..jpg/3840px-Zhao_Mengfu._Bathing_Horses._28.1_x_155.5_cm_Palace_Museum%2C_Beijing..jpg",
-  "ratio": 5.22
- },
- {
   "id": "Q59198712",
   "title": "Horse Herding in Autumn Countryside",
   "artist": "Zhao Mengfu",
@@ -11576,8 +11576,8 @@
   "collection": "The Palace Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zhao_Mengfu._Horse_Herding_in_Autumn_Countryside_1312_23,6%D1%8559%D1%81%D0%BC,_Palace_Museum,_Beijing.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Zhao_Mengfu._Horse_Herding_in_Autumn_Countryside_1312_23%2C6%D1%8559%D1%81%D0%BC%2C_Palace_Museum%2C_Beijing.jpg/3840px-Zhao_Mengfu._Horse_Herding_in_Autumn_Countryside_1312_23%2C6%D1%8559%D1%81%D0%BC%2C_Palace_Museum%2C_Beijing.jpg",
-  "ratio": 13.91
+  "image": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Zhao_Mengfu._Horse_Herding_in_Autumn_Countryside_1312_23%2C6%D1%8559%D1%81%D0%BC%2C_Palace_Museum%2C_Beijing.jpg",
+  "ratio": 13.94
  },
  {
   "id": "Q28092208",
@@ -11600,7 +11600,7 @@
   "collection": "",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yan_Liben._Xiao_Yi_Trying_to_Swipe_the_Lanting_Scroll._National_Palace_Museum,_Taipei.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Yan_Liben._Xiao_Yi_Trying_to_Swipe_the_Lanting_Scroll._National_Palace_Museum%2C_Taipei.jpg/3840px-Yan_Liben._Xiao_Yi_Trying_to_Swipe_the_Lanting_Scroll._National_Palace_Museum%2C_Taipei.jpg",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Yan_Liben._Xiao_Yi_Trying_to_Swipe_the_Lanting_Scroll._National_Palace_Museum%2C_Taipei.jpg",
   "ratio": 2.51
  },
  {
@@ -11611,9 +11611,9 @@
   "movement": "Chinese painting",
   "collection": "National Palace Museum",
   "source": "commons",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E9%95%B7%E6%98%A5%E7%99%BE%E5%AD%90%E5%9C%96.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/%E9%95%B7%E6%98%A5%E7%99%BE%E5%AD%90%E5%9C%96.jpg/3840px-%E9%95%B7%E6%98%A5%E7%99%BE%E5%AD%90%E5%9C%96.jpg",
-  "ratio": 17.14
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%AE%8B%E8%98%87%E6%BC%A2%E8%87%A3%E9%95%B7%E6%98%A5%E7%99%BE%E5%AD%90%E5%9C%96_%E5%8D%B7.png",
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/%E5%AE%8B%E8%98%87%E6%BC%A2%E8%87%A3%E9%95%B7%E6%98%A5%E7%99%BE%E5%AD%90%E5%9C%96_%E5%8D%B7.png/1280px-%E5%AE%8B%E8%98%87%E6%BC%A2%E8%87%A3%E9%95%B7%E6%98%A5%E7%99%BE%E5%AD%90%E5%9C%96_%E5%8D%B7.png",
+  "ratio": 1.34
  },
  {
   "id": "Q140456776",
@@ -11804,7 +11804,7 @@
   "collection": "Liaoning Provincial Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Songhuizong5.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Songhuizong5.jpg/3840px-Songhuizong5.jpg",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/6/67/Songhuizong5.jpg",
   "ratio": 4.92
  },
  {
@@ -11815,8 +11815,8 @@
   "movement": "Chinese painting",
   "collection": "The Palace Museum",
   "source": "commons",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%B5%B5%E5%AD%9F%E9%A0%AB%E4%BA%BA%E9%AA%91%E5%9B%BE%E5%8D%B7.png",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/%E8%B5%B5%E5%AD%9F%E9%A0%AB%E4%BA%BA%E9%AA%91%E5%9B%BE%E5%8D%B7.png/3840px-%E8%B5%B5%E5%AD%9F%E9%A0%AB%E4%BA%BA%E9%AA%91%E5%9B%BE%E5%8D%B7.png",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:1_Zhao_Mengfu_Man_Riding_a_Horse,_dated_1296_(31.5_x_620_cm)_Palace_Museum,_Beijing.jpg",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/0/07/1_Zhao_Mengfu_Man_Riding_a_Horse%2C_dated_1296_%2831.5_x_620_cm%29_Palace_Museum%2C_Beijing.jpg",
   "ratio": 18.82
  },
  {
@@ -11828,8 +11828,8 @@
   "collection": "",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%8D%81%E9%9D%A2%E7%81%B5%E7%92%A7%E5%9B%BE%E5%8D%B7.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/%E5%8D%81%E9%9D%A2%E7%81%B5%E7%92%A7%E5%9B%BE%E5%8D%B7.jpg/3840px-%E5%8D%81%E9%9D%A2%E7%81%B5%E7%92%A7%E5%9B%BE%E5%8D%B7.jpg",
-  "ratio": 48
+  "image": "https://upload.wikimedia.org/wikipedia/commons/7/76/%E5%8D%81%E9%9D%A2%E7%81%B5%E7%92%A7%E5%9B%BE%E5%8D%B7.jpg",
+  "ratio": 47.86
  },
  {
   "id": "Q28096812",
@@ -11840,8 +11840,8 @@
   "collection": "Walters Art Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wang_Yuanqi_(Wang_Yuan-ch%27i)_-_Free_Spirits_Among_Streams_and_Mountains_-_Google_Art_Project.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Wang_Yuanqi_%28Wang_Yuan-ch%27i%29_-_Free_Spirits_Among_Streams_and_Mountains_-_Google_Art_Project.jpg/3840px-Wang_Yuanqi_%28Wang_Yuan-ch%27i%29_-_Free_Spirits_Among_Streams_and_Mountains_-_Google_Art_Project.jpg",
-  "ratio": 2.77
+  "image": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Wang_Yuanqi_%28Wang_Yuan-ch%27i%29_-_Free_Spirits_Among_Streams_and_Mountains_-_Google_Art_Project.jpg",
+  "ratio": 2.78
  },
  {
   "id": "Q121543807",
@@ -11852,8 +11852,8 @@
   "collection": "National Palace Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E7%8E%8B%E4%BC%9A%E5%9B%BE_%E5%94%90%E9%98%8E%E7%AB%8B%E6%9C%AC.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/%E7%8E%8B%E4%BC%9A%E5%9B%BE_%E5%94%90%E9%98%8E%E7%AB%8B%E6%9C%AC.jpg/3840px-%E7%8E%8B%E4%BC%9A%E5%9B%BE_%E5%94%90%E9%98%8E%E7%AB%8B%E6%9C%AC.jpg",
-  "ratio": 8.5
+  "image": "https://upload.wikimedia.org/wikipedia/commons/3/3b/%E7%8E%8B%E4%BC%9A%E5%9B%BE_%E5%94%90%E9%98%8E%E7%AB%8B%E6%9C%AC.jpg",
+  "ratio": 8.51
  },
  {
   "id": "Q121363572",
@@ -11864,8 +11864,8 @@
   "collection": "National Palace Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Li_Gonglin-Mountain_Villa.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Li_Gonglin-Mountain_Villa.jpg/3840px-Li_Gonglin-Mountain_Villa.jpg",
-  "ratio": 19.59
+  "image": "https://upload.wikimedia.org/wikipedia/commons/2/29/Li_Gonglin-Mountain_Villa.jpg",
+  "ratio": 19.7
  },
  {
   "id": "Q107046904",
@@ -11888,7 +11888,7 @@
   "collection": "National Palace Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:3_Qian_Xuan_Wang_Xizhi_Watching_Geese._(23,2x92,7cm)_Version_from_National_Palace_Museum,_Taipei.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/3_Qian_Xuan_Wang_Xizhi_Watching_Geese._%2823%2C2x92%2C7cm%29_Version_from_National_Palace_Museum%2C_Taipei.jpg/1920px-3_Qian_Xuan_Wang_Xizhi_Watching_Geese._%2823%2C2x92%2C7cm%29_Version_from_National_Palace_Museum%2C_Taipei.jpg",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/d/df/3_Qian_Xuan_Wang_Xizhi_Watching_Geese._%2823%2C2x92%2C7cm%29_Version_from_National_Palace_Museum%2C_Taipei.jpg",
   "ratio": 7.01
  },
  {
@@ -11912,7 +11912,7 @@
   "collection": "Nezu Museum",
   "source": "commons",
   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Muqi_(Mokkei)_-_Fishing_Village_at_Sunset.jpg",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Muqi_%28Mokkei%29_-_Fishing_Village_at_Sunset.jpg/3840px-Muqi_%28Mokkei%29_-_Fishing_Village_at_Sunset.jpg",
+  "image": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Muqi_%28Mokkei%29_-_Fishing_Village_at_Sunset.jpg",
   "ratio": 3.42
  },
  {

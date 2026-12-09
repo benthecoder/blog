@@ -6,6 +6,8 @@ export type CommonsFile = {
   height: number;
   /** A rendition that fits 1280×1280 (or the original when smaller). */
   image: string;
+  /** The height in pixels of that rendition. */
+  imageHeight: number;
   page: string;
   licence: string;
   publicDomain: boolean;
@@ -15,7 +17,10 @@ type ImageInfo = {
   width: number;
   height: number;
   url: string;
+  size: number;
+  mime: string;
   thumburl?: string;
+  thumbheight?: number;
   descriptionurl: string;
   extmetadata?: Record<string, { value: string } | undefined>;
 };
@@ -26,13 +31,29 @@ type QueryResult = {
   };
 };
 
-/** A rendition that fits 1280px, or for a handscroll the largest standard
- * thumbnail that fits its width, so it stays sharp at panning height. */
-function sized(info: ImageInfo): string {
+/** A handscroll's original is served as is up to this size: a standard
+ * thumbnail of a 30:1 scroll is too low to read at panning height. */
+const MAX_ORIGINAL_BYTES = 12_000_000;
+
+/** A rendition that fits 1280px. A handscroll gets its original JPEG when that
+ * is light enough, else the largest standard thumbnail that fits its width. */
+function sized(info: ImageInfo): { image: string; imageHeight: number } {
   const url = (info.thumburl ?? info.url).split("?")[0] ?? info.url;
-  if (!info.thumburl || info.width / info.height <= WIDE_RATIO) return url;
+  const thumbHeight = info.thumbheight ?? info.height;
+  if (!info.thumburl || info.width / info.height <= WIDE_RATIO)
+    return { image: url, imageHeight: thumbHeight };
+  if (info.mime === "image/jpeg" && info.size <= MAX_ORIGINAL_BYTES)
+    return {
+      image: info.url.split("?")[0] ?? info.url,
+      imageHeight: info.height,
+    };
   const width = [3840, 1920].find((w) => w <= info.width);
-  return width ? url.replace(/\/\d+px-([^/]+)$/, `/${width}px-$1`) : url;
+  return width
+    ? {
+        image: url.replace(/\/\d+px-([^/]+)$/, `/${width}px-$1`),
+        imageHeight: Math.round((width * info.height) / info.width),
+      }
+    : { image: url, imageHeight: thumbHeight };
 }
 
 /** Licence and size for each Commons file name, from the imageinfo API. */
@@ -45,7 +66,7 @@ export async function fetchCommonsFiles(
       action: "query",
       format: "json",
       prop: "imageinfo",
-      iiprop: "url|size|extmetadata",
+      iiprop: "url|size|mime|extmetadata",
       iiurlwidth: "1280",
       iiurlheight: "1280",
       iiextmetadatafilter: "LicenseShortName|License|Copyrighted",
@@ -66,7 +87,7 @@ export async function fetchCommonsFiles(
       out[asked] = {
         width: info.width,
         height: info.height,
-        image: sized(info),
+        ...sized(info),
         page: info.descriptionurl,
         licence,
         publicDomain:

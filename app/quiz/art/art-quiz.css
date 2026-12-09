@@ -11,14 +11,59 @@
   }
 }
 
-/* The work gets the screen's height, never more, so the answer list stays
-   beside it without scrolling. */
-.art-quiz-frame {
-  height: min(72svh, 46rem);
+/* The work gets the screen's height, never more, so the answers stay
+   beside it without scrolling and a hanging scroll fits whole. */
+.art-quiz-work {
+  max-height: min(72svh, 46rem);
 }
 
 @media (max-width: 1023px) {
-  .art-quiz-frame {
-    height: min(52svh, 30rem);
+  .art-quiz-work {
+    max-height: min(56svh, 32rem);
   }
+}
+
+/* A handscroll gets a height it can be read at and pans sideways inside it.
+   The fade marks an edge only while there is more to see past it. */
+.art-quiz-pan {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.art-quiz-pan::-webkit-scrollbar {
+  display: none;
+}
+
+.art-quiz-pan:active {
+  cursor: grabbing;
+}
+
+.art-quiz-wide {
+  height: min(56svh, 26rem);
+}
+
+@media (max-width: 1023px) {
+  .art-quiz-wide {
+    height: min(40svh, 18rem);
+  }
+}
+
+.art-quiz-pan[data-before] {
+  mask-image: linear-gradient(to right, transparent, #000 3rem);
+}
+
+.art-quiz-pan[data-after] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+}
+
+.art-quiz-pan[data-before][data-after] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 3rem,
+    #000 calc(100% - 3rem),
+    transparent
+  );
 }

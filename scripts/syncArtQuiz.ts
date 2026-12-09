@@ -20,6 +20,7 @@ import {
   MOVEMENTS,
   CREDITS,
   TITLES,
+  WIDE_RATIO,
   type ArtWork,
 } from "../config/artQuiz";
 import { ART_QUIZ_CANON_CSV, ART_QUIZ_JSON } from "../config/paths";
@@ -45,6 +46,8 @@ const CACHE =
   process.env.ART_QUIZ_CACHE ?? path.join(os.tmpdir(), "art-quiz-cache");
 // Commons refuses to thumbnail JPEGs that decode to more than 512 MiB.
 const MAX_THUMBNAIL_PIXELS = 150_000_000;
+// A handscroll pans at about 26rem high, so a rendition lower than this blurs.
+const MIN_PAN_HEIGHT = 360;
 const DAY = 24 * 60 * 60 * 1000;
 const fresh = process.argv.includes("--fresh");
 
@@ -178,7 +181,16 @@ async function main() {
             ? { reason: "Commons original too large to thumbnail" }
             : Math.max(file.width, file.height) < minCommonsPx
               ? { reason: `image too small (${file.width}×${file.height})` }
-              : { image: file.image, source: "commons", sourceUrl: file.page };
+              : file.width / file.height > WIDE_RATIO &&
+                  file.imageHeight < MIN_PAN_HEIGHT
+                ? {
+                    reason: `handscroll served only ${file.imageHeight}px high`,
+                  }
+                : {
+                    image: file.image,
+                    source: "commons",
+                    sourceUrl: file.page,
+                  };
     // When P18 can't be used, try the other Commons files that reproduce the work.
     const fallback = need.filter((c) => {
       const own =
