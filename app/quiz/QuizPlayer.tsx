@@ -14,6 +14,7 @@ import {
   type QuizConfig,
   type QuizItem,
 } from "./quiz";
+import { cue } from "./sound";
 
 const DEFAULT_LENGTHS = [10, 25, 50] as const;
 
@@ -47,14 +48,17 @@ export function Quiz({ config }: { config: QuizConfig }) {
 
   const all = picked.length === 0;
   const on = (group: string) => all || picked.includes(group);
-  const poolCount = config.groups
-    .filter((g) => on(g.name))
-    .reduce((sum, g) => sum + g.count, 0);
+  const activeGroups = config.groups.filter((g) => on(g.name));
+  const poolCount = activeGroups.reduce((sum, g) => sum + g.count, 0);
   const pool = items ? items.filter((item) => on(item.group)) : [];
   const choices = deriveChoices(pool);
+  const answerCount = items
+    ? choices.length
+    : activeGroups.reduce((sum, g) => sum + g.answers, 0);
 
   const start = () => {
     if (!items || pool.length === 0) return;
+    cue("page");
     setGame({ phase: "playing", rounds: deal(pool, length), at: 0 });
   };
 
@@ -75,13 +79,17 @@ export function Quiz({ config }: { config: QuizConfig }) {
           const rounds = game.rounds.with(game.at, nextRound);
           setGame({ ...game, rounds });
         }}
-        onNext={() =>
-          setGame(
-            game.at + 1 < game.rounds.length
-              ? { ...game, at: game.at + 1 }
-              : { phase: "done", rounds: game.rounds }
-          )
-        }
+        onNext={() => {
+          if (game.at + 1 < game.rounds.length) {
+            setGame({ ...game, at: game.at + 1 });
+          } else {
+            const firstTry = game.rounds.filter(
+              (r) => r.outcome === "solved" && r.misses.length === 0
+            ).length;
+            cue(firstTry / game.rounds.length >= 0.8 ? "sparkle" : "chime");
+            setGame({ phase: "done", rounds: game.rounds });
+          }
+        }}
       />
     );
 
@@ -89,6 +97,7 @@ export function Quiz({ config }: { config: QuizConfig }) {
     return (
       <SummaryGrid
         rounds={game.rounds}
+        allItems={items ?? []}
         onAgain={start}
         onSetup={() => setGame({ phase: "setup" })}
       />
@@ -96,7 +105,8 @@ export function Quiz({ config }: { config: QuizConfig }) {
 
   // Tapping one group while all are on narrows to it; tapping more adds
   // them; emptying the list, or filling it, goes back to all.
-  const tap = (name: string) =>
+  const tap = (name: string) => {
+    cue("tick");
     setPicked((prev) => {
       if (prev.length === 0) return [name];
       const next = prev.includes(name)
@@ -104,6 +114,7 @@ export function Quiz({ config }: { config: QuizConfig }) {
         : [...prev, name];
       return next.length === config.groups.length ? [] : next;
     });
+  };
 
   return (
     <section aria-label="Setup" className="max-w-3xl">
@@ -111,7 +122,14 @@ export function Quiz({ config }: { config: QuizConfig }) {
         <h2 className="text-sm text-secondary">questions</h2>
         <div className="flex gap-1">
           {lengths.map((n) => (
-            <Chip key={n} pressed={length === n} onClick={() => setLength(n)}>
+            <Chip
+              key={n}
+              pressed={length === n}
+              onClick={() => {
+                cue("tick");
+                setLength(n);
+              }}
+            >
               {n}
             </Chip>
           ))}
@@ -125,7 +143,10 @@ export function Quiz({ config }: { config: QuizConfig }) {
             <Button
               size="inline"
               aria-pressed={all}
-              onClick={() => setPicked([])}
+              onClick={() => {
+                cue("tick");
+                setPicked([]);
+              }}
               className={cx("text-sm text-primary", !all && "opacity-40")}
             >
               all
@@ -159,11 +180,13 @@ export function Quiz({ config }: { config: QuizConfig }) {
           "could not load quiz data"
         ) : poolCount < length ? (
           <>
-            {poolCount} {config.itemNoun} here, so the quiz is all {poolCount}
+            {poolCount} {config.itemNoun} here, so the quiz is all {poolCount} ·{" "}
+            {answerCount} {config.answerNoun}
           </>
         ) : (
           <>
-            {poolCount} {config.itemNoun} to draw from
+            {poolCount} {config.itemNoun} to draw from · {answerCount}{" "}
+            {config.answerNoun}
           </>
         )}
       </p>

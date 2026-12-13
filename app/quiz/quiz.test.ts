@@ -100,8 +100,8 @@ describe("deriveChoices & summarizeGroups", () => {
     expect(
       summarizeGroups(items, ["Medieval", "Baroque", "Impressionism"])
     ).toEqual([
-      { name: "Medieval", count: 1 },
-      { name: "Impressionism", count: 2 },
+      { name: "Medieval", count: 1, answers: 1 },
+      { name: "Impressionism", count: 2, answers: 1 },
     ]);
   });
 });
@@ -119,7 +119,7 @@ describe("justify & rowRatio", () => {
       misses: [],
       outcome: "solved" as const,
     }));
-    const rows = justify(rounds, 900, 200, 20);
+    const rows = justify(rounds, (r) => rowRatio(r.item), 900, 200, 20);
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.slice(0, -1).every((r) => r.full)).toBe(true);
     expect(rows.at(-1)?.full).toBe(false);
