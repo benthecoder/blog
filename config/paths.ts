@@ -52,6 +52,13 @@ export const KNOWLEDGE_MAP_NODES_JSON = path.join(
   "knowledge-map-nodes.json"
 );
 export const IMAGE_META_JSON = path.join(DATA_DIR, "image-meta.json");
+const QUIZ_DATA_DIR = path.join(DATA_DIR, "quiz");
+export const ART_QUIZ_JSON = path.join(QUIZ_DATA_DIR, "art.json");
+export const ART_QUIZ_CANON_CSV = path.join(
+  ROOT_DIR,
+  ".cache",
+  "art-quiz-canon.csv"
+);
 export const PHOTO_COLLECTIONS_JSON = path.join(
   DATA_DIR,
   "photo-collections.json"
