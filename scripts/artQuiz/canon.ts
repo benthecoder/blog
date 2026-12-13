@@ -1,10 +1,11 @@
+import { fold } from "../../app/quiz/quiz";
 import {
   AP_ART_HISTORY,
   ARTIST_MOVEMENTS,
   ART_QUIZ_SCORING,
   MOVEMENT_RULES,
   type Movement,
-} from "../../config/artQuiz";
+} from "./config";
 import type { Highlights } from "./museums";
 import type { Creator, PoolWork } from "./wikidata";
 
@@ -29,14 +30,6 @@ export type Rejection = {
   score: number;
   reason: string;
 };
-
-export const fold = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 
 const lastWord = (text: string) => fold(text).split(" ").at(-1) ?? "";
 

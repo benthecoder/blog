@@ -1,34 +1,40 @@
 import type { Metadata } from "next";
-import { artQuizWorks, MOVEMENTS } from "@/config/artQuiz";
+import { ART_QUIZ_JSON } from "@/config/paths";
 import { pageMetadata } from "@/utils/pageMetadata";
-import { ArtQuiz, type Artist, type MovementGroup } from "./ArtQuiz";
-import "./art-quiz.css";
+import { loadQuizDeck } from "../loadDeck";
+import { summarizeGroups } from "../quiz";
+import { Quiz } from "../QuizPlayer";
+import "../quiz.css";
+
+const MOVEMENT_ORDER = [
+  "Medieval",
+  "Early Renaissance",
+  "High Renaissance",
+  "Northern Renaissance",
+  "Baroque",
+  "Dutch Golden Age",
+  "Rococo",
+  "Neoclassicism",
+  "Romanticism",
+  "Realism",
+  "Impressionism",
+  "Post-Impressionism",
+  "Symbolism",
+  "Early Modern",
+  "Ukiyo-e",
+  "Japanese painting",
+  "Chinese painting",
+  "West & South Asian",
+] as const;
+
+const deck = loadQuizDeck(ART_QUIZ_JSON);
+const groups = summarizeGroups(deck, MOVEMENT_ORDER);
 
 export const metadata: Metadata = pageMetadata({
   title: "art quiz",
-  description: `name the artist behind ${artQuizWorks.length} public-domain works`,
+  description: `name the artist behind ${deck.length} public-domain works`,
   path: "/quiz/art",
 });
-
-const byName = new Map<string, Artist>();
-for (const work of artQuizWorks) {
-  const artist = byName.get(work.artist);
-  if (artist) artist.works++;
-  else
-    byName.set(work.artist, {
-      name: work.artist,
-      movement: work.movement,
-      works: 1,
-    });
-}
-const artists = [...byName.values()].sort((a, b) =>
-  a.name.localeCompare(b.name)
-);
-
-const movements: MovementGroup[] = MOVEMENTS.map((name) => ({
-  name,
-  works: artQuizWorks.filter((w) => w.movement === name).length,
-})).filter((m) => m.works > 0);
 
 export default function ArtQuizPage() {
   return (
@@ -37,7 +43,16 @@ export default function ArtQuizPage() {
       className="mx-auto w-full max-w-6xl px-4 pt-8 pb-32 lg:px-10 lg:pt-12"
     >
       <h1 className="mb-8 text-2xl font-bold text-primary">art quiz</h1>
-      <ArtQuiz artists={artists} movements={movements} works={artQuizWorks} />
+      <Quiz
+        config={{
+          dataUrl: "/data/quiz/art.json",
+          prompt: "who made this?",
+          answerLabel: "artist",
+          groupLabel: "movements",
+          itemNoun: "works",
+          groups,
+        }}
+      />
     </main>
   );
 }

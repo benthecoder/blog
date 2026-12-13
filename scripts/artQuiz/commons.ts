@@ -1,4 +1,4 @@
-import { WIDE_RATIO } from "../../config/artQuiz";
+import { WIDE_RATIO } from "../../app/quiz/quiz";
 import { chunk, fetchJson, pool } from "./http";
 
 export type CommonsFile = {

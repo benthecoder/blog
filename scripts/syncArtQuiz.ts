@@ -1,28 +1,16 @@
 // Rebuilds the art quiz canon. Ranks every attributed artwork on Wikidata by
 // fame (sitelinks), the AP Art History list and museum highlight flags, then
-// takes the top works under the rules in config/artQuiz.ts, each with a
-// public-domain image: the museum's CC0 file first, a Commons PD file second.
+// takes the top works under the rules in scripts/artQuiz/config.ts, mirrors
+// WebP renditions to Cloudflare R2, and writes public/data/quiz/art.json.
 //
-//   pnpm art:sync          rebuild (reuses cached API responses for a day)
-//   pnpm art:sync --fresh  refetch everything
-//
-// Writes public/data/art-quiz.json and data/art-quiz-canon.csv, and exits
-// non-zero if any chosen image fails to load.
+//   pnpm art:sync             rebuild (reuses cached API responses for a day & existing R2 images)
+//   pnpm art:sync --fresh     refetch Wikidata/museum/Commons API responses
+//   pnpm art:sync --reupload  re-encode and overwrite R2 WebP renditions
+import "./lib/loadEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  ADDS,
-  BLOCKLIST,
-  ART_QUIZ_SCORING,
-  CUTS,
-  MOVEMENT_FLOORS,
-  MOVEMENTS,
-  CREDITS,
-  TITLES,
-  WIDE_RATIO,
-  type ArtWork,
-} from "../config/artQuiz";
+import { QuizDeckSchema, WIDE_RATIO, type QuizItem } from "../app/quiz/quiz";
 import { ART_QUIZ_CANON_CSV, ART_QUIZ_JSON } from "../config/paths";
 import {
   isStudy,
@@ -37,9 +25,21 @@ import {
   fetchRepresentations,
   type CommonsFile,
 } from "./artQuiz/commons";
-import { pool, USER_AGENT } from "./artQuiz/http";
-import { screenWorks } from "./artQuiz/nsfw";
+import {
+  ADDS,
+  ART_QUIZ_SCORING,
+  CREDITS,
+  CUTS,
+  MOVEMENTS,
+  MOVEMENT_FLOORS,
+  PAN_START,
+  READS_RIGHT_TO_LEFT,
+  SOURCE_LABEL,
+  TITLES,
+  type ArtSource,
+} from "./artQuiz/config";
 import { fetchHighlights, fetchMuseumImages } from "./artQuiz/museums";
+import { mirrorQuizImages } from "./artQuiz/r2";
 import { fetchCreators, fetchPool, fetchWorksBy } from "./artQuiz/wikidata";
 
 const CACHE =
@@ -50,6 +50,7 @@ const MAX_THUMBNAIL_PIXELS = 150_000_000;
 const MIN_PAN_HEIGHT = 360;
 const DAY = 24 * 60 * 60 * 1000;
 const fresh = process.argv.includes("--fresh");
+const reupload = process.argv.includes("--reupload");
 
 async function cached<T>(name: string, load: () => Promise<T>): Promise<T> {
   const file = path.join(CACHE, `${name}.json`);
@@ -66,15 +67,19 @@ async function cached<T>(name: string, load: () => Promise<T>): Promise<T> {
   return value;
 }
 
-type Accepted = Candidate & {
-  image: string;
-  ratio: number;
-  source: ArtWork["source"];
+type ResolvedSource = {
+  sourceImage: string;
+  source: ArtSource;
   sourceUrl: string;
 };
-type ImageResult =
-  | (Pick<Accepted, "image" | "source" | "sourceUrl"> & { ratio?: number })
-  | { reason: string };
+type ImageResult = ResolvedSource | { reason: string };
+
+type Accepted = Candidate &
+  ResolvedSource & {
+    image: string;
+    tile: string;
+    ratio: number;
+  };
 
 /** Drops the catalogue tails museums add to titles: series and manuscript
  * names, sitters' life dates, and medium notes. */
@@ -100,6 +105,7 @@ async function main() {
     singleWorkScore,
     diedBy,
   } = ART_QUIZ_SCORING;
+
   const highlights = await cached("highlights", fetchHighlights);
   const famous = await cached("pool", () =>
     fetchPool(sitelinkFloor, highlights)
@@ -109,6 +115,7 @@ async function main() {
       ...new Set(famous.flatMap((w) => w.creators.map((c) => c.qid))),
     ])
   );
+
   // Floored traditions also draw on their artists' less-linked works, since
   // Wikipedia covers them thinly.
   const floored = new Set<string>(Object.keys(MOVEMENT_FLOORS));
@@ -145,13 +152,15 @@ async function main() {
 
   const { candidates, rejected } = score(works, creators, highlights);
   const reasons = new Map<string, Rejection>();
-  const accepted: Accepted[] = [];
+  const accepted: (Candidate & ResolvedSource)[] = [];
   const inQids = new Set<string>();
   const perArtist = new Map<string, number>();
   const perMovement = new Map<string, number>();
   const seenTitles = new Set<string>();
   const images = new Map<string, ImageResult>();
   const lone = new Set<string>();
+  const failedMirrors = new Set<string>();
+
   // Kept across runs: one Commons search per work is the slowest lookup.
   const repFile = path.join(CACHE, "representations.json");
   const repCache: Record<string, string[]> = fs.existsSync(repFile)
@@ -187,7 +196,7 @@ async function main() {
                     reason: `handscroll served only ${file.imageHeight}px high`,
                   }
                 : {
-                    image: file.image,
+                    sourceImage: file.image,
                     source: "commons",
                     sourceUrl: file.page,
                   };
@@ -205,6 +214,7 @@ async function main() {
     const ask = fallback.map((c) => c.qid).filter((id) => !(id in repCache));
     if (ask.length) {
       Object.assign(repCache, await fetchRepresentations(ask));
+      fs.mkdirSync(CACHE, { recursive: true });
       fs.writeFileSync(repFile, JSON.stringify(repCache));
     }
     const reps = repCache;
@@ -235,33 +245,37 @@ async function main() {
         null;
       images.set(
         c.qid,
-        own ??
-          (c.year !== null && c.year > madeBy
+        own
+          ? {
+              sourceImage: own.image,
+              source: own.source,
+              sourceUrl: own.sourceUrl,
+            }
+          : c.year !== null && c.year > madeBy
             ? {
                 reason: `made ${c.year}, after ${madeBy}, and no museum CC0 image`,
               }
-            : best(c))
+            : best(c)
       );
     }
-    // Nothing nude gets in: screen every image that is still a candidate.
-    const open = need.flatMap((c) => {
-      const got = images.get(c.qid);
-      return got && !("reason" in got)
-        ? [{ qid: c.qid, image: got.image }]
-        : [];
+  }
+
+  function dropAccepted(a: Candidate & ResolvedSource, reason: string) {
+    const idx = accepted.indexOf(a);
+    if (idx >= 0) accepted.splice(idx, 1);
+    inQids.delete(a.qid);
+    seenTitles.delete(`${a.artist.qid}|${titleKey(a.title)}`);
+    const nextArtistCount = (perArtist.get(a.artist.qid) ?? 1) - 1;
+    if (nextArtistCount <= 0) perArtist.delete(a.artist.qid);
+    else perArtist.set(a.artist.qid, nextArtistCount);
+    perMovement.set(a.movement, (perMovement.get(a.movement) ?? 1) - 1);
+    reasons.set(a.qid, {
+      qid: a.qid,
+      title: a.title,
+      artist: a.artist.name,
+      score: a.score,
+      reason,
     });
-    const screens = await screenWorks(open, CACHE);
-    for (const { qid } of open) {
-      const got = images.get(qid);
-      const screen = screens[qid];
-      if (!got || "reason" in got || !screen) continue;
-      images.set(
-        qid,
-        screen.reason
-          ? { reason: screen.reason }
-          : { ...got, ratio: screen.ratio }
-      );
-    }
   }
 
   function take(c: Candidate): void {
@@ -274,9 +288,8 @@ async function main() {
         score: c.score,
         reason,
       });
-    const blocked = BLOCKLIST[c.qid];
-    if (blocked) {
-      reject(`nsfw: manual (${blocked})`);
+    if (failedMirrors.has(c.qid)) {
+      reject("image download or decode failed");
       return;
     }
     const cut = CUTS[c.qid];
@@ -307,7 +320,7 @@ async function main() {
       return;
     }
     reasons.delete(c.qid);
-    accepted.push({ ...c, ...image, ratio: image.ratio ?? 1 });
+    accepted.push({ ...c, ...image });
     inQids.add(c.qid);
     seenTitles.add(key);
     perArtist.set(c.artist.qid, (perArtist.get(c.artist.qid) ?? 0) + 1);
@@ -337,6 +350,7 @@ async function main() {
       () => (perMovement.get(movement) ?? 0) >= (n ?? 0)
     );
   await fill(candidates, () => accepted.length >= target);
+
   // An artist with one work needs a famous one; otherwise the slot goes to
   // the next work, until the list settles.
   for (let round = 0; round < 30; round++) {
@@ -349,54 +363,54 @@ async function main() {
     );
     if (!drop.length) break;
     for (const a of drop) {
-      accepted.splice(accepted.indexOf(a), 1);
-      inQids.delete(a.qid);
-      seenTitles.delete(`${a.artist.qid}|${titleKey(a.title)}`);
-      perArtist.delete(a.artist.qid);
-      perMovement.set(a.movement, (perMovement.get(a.movement) ?? 1) - 1);
       lone.add(a.artist.qid);
-      reasons.set(a.qid, {
-        qid: a.qid,
-        title: a.title,
-        artist: a.artist.name,
-        score: a.score,
-        reason: `only work by its artist, scored under ${singleWorkScore}`,
-      });
+      dropAccepted(
+        a,
+        `only work by its artist, scored under ${singleWorkScore}`
+      );
     }
     await fill(candidates, () => accepted.length >= target);
   }
-  accepted.sort((a, b) => b.score - a.score || b.sitelinks - a.sitelinks);
-  console.log(`${images.size} images checked`);
 
-  await verifyImages(accepted);
-  writeOutputs(accepted, [...rejected, ...reasons.values()]);
-  report(accepted);
-}
-
-async function verifyImages(accepted: Accepted[]) {
-  const broken: string[] = [];
-  await pool(accepted, 3, async (work) => {
-    let res: Response | null = null;
-    for (let attempt = 0; attempt < 6 && !res?.ok; attempt++) {
-      if (attempt)
-        await new Promise((done) => setTimeout(done, 4000 * attempt));
-      res = await fetch(work.image, {
-        method: "HEAD",
-        headers: { "User-Agent": USER_AGENT },
-      }).catch(() => null);
+  // Mirror accepted images to R2. If any source fails to download/decode,
+  // drop it and refill from the next highest-scoring candidates.
+  const mirrored = new Map<
+    string,
+    { image: string; tile: string; ratio: number }
+  >();
+  for (let pass = 0; pass < 5; pass++) {
+    const pending = accepted
+      .filter((w) => !mirrored.has(w.qid))
+      .map((w) => ({ id: w.qid, sourceUrl: w.sourceImage }));
+    if (!pending.length) break;
+    const batch = await mirrorQuizImages("art", pending, CACHE, reupload);
+    let droppedAny = false;
+    for (const work of accepted.slice()) {
+      if (mirrored.has(work.qid)) continue;
+      const got = batch.get(work.qid);
+      if (got) {
+        mirrored.set(work.qid, got);
+      } else {
+        failedMirrors.add(work.qid);
+        dropAccepted(work, "image download or decode failed");
+        droppedAny = true;
+      }
     }
-    const type = res?.headers.get("content-type") ?? "";
-    if (!res?.ok || !type.startsWith("image/"))
-      broken.push(
-        `${work.qid} ${work.title}: ${res?.status ?? "no response"} ${work.image}`
-      );
-  });
-  if (broken.length) {
-    console.error(
-      `${broken.length} images failed to load:\n${broken.join("\n")}`
-    );
-    process.exit(1);
+    if (!droppedAny) break;
+    await fill(candidates, () => accepted.length >= target);
   }
+
+  const finalWorks: Accepted[] = accepted
+    .map((w) => {
+      const m = mirrored.get(w.qid);
+      if (!m) throw new Error(`Missing mirrored image for ${w.qid}`);
+      return { ...w, ...m };
+    })
+    .sort((a, b) => b.score - a.score || b.sitelinks - a.sitelinks);
+
+  console.log(`${images.size} candidate images resolved`);
+  writeOutputs(finalWorks, [...rejected, ...reasons.values()]);
+  report(finalWorks);
 }
 
 const csvCell = (value: string | number | null) => {
@@ -405,20 +419,42 @@ const csvCell = (value: string | number | null) => {
 };
 
 function writeOutputs(accepted: Accepted[], rejected: Rejection[]) {
-  const manifest: ArtWork[] = accepted.map((w) => ({
-    id: w.qid,
-    title: w.title,
-    artist: w.artist.name,
-    date: w.year === null ? "" : w.year < 0 ? `${-w.year} BCE` : String(w.year),
-    movement: w.movement,
+  const manifest: QuizItem[] = accepted.map((w) => {
+    const date =
+      w.year === null ? "" : w.year < 0 ? `${-w.year} BCE` : String(w.year);
     // "Department of Paintings of the Louvre" reads as "Louvre".
-    collection: w.collection.replace(/^Department of .+ of the /, ""),
-    source: w.source,
-    sourceUrl: w.sourceUrl,
-    image: w.image,
-    ratio: Math.round(w.ratio * 100) / 100,
-  }));
-  fs.writeFileSync(ART_QUIZ_JSON, `${JSON.stringify(manifest, null, 1)}\n`);
+    const collection = w.collection.replace(/^Department of .+ of the /, "");
+    const meta = [date, collection].filter(Boolean).join(", ");
+    const rtl = READS_RIGHT_TO_LEFT.includes(w.movement);
+    const start = PAN_START[w.qid];
+    const pan =
+      w.ratio > WIDE_RATIO
+        ? {
+            ...(rtl ? { rtl: true } : {}),
+            ...(start !== undefined ? { start } : {}),
+          }
+        : undefined;
+
+    return {
+      id: w.qid,
+      title: w.title,
+      answer: w.artist.name,
+      group: w.movement,
+      image: w.image,
+      tile: w.tile,
+      ratio: w.ratio,
+      ...(meta ? { meta } : {}),
+      sourceLabel: SOURCE_LABEL[w.source],
+      sourceUrl: w.sourceUrl,
+      ...(pan && Object.keys(pan).length > 0 ? { pan } : {}),
+    };
+  });
+
+  // Validate the generated deck against the runtime schema at the boundary.
+  QuizDeckSchema.parse(manifest);
+
+  fs.mkdirSync(path.dirname(ART_QUIZ_JSON), { recursive: true });
+  fs.writeFileSync(ART_QUIZ_JSON, `${JSON.stringify(manifest)}\n`);
 
   const floor = Math.min(...accepted.map((w) => w.score));
   const header = [
@@ -433,7 +469,7 @@ function writeOutputs(accepted: Accepted[], rejected: Rejection[]) {
     "year",
     "movement",
     "collection",
-    "image",
+    "source",
     "wikidata",
   ];
   const rows = accepted.map((w, i) => [
@@ -454,7 +490,7 @@ function writeOutputs(accepted: Accepted[], rejected: Rejection[]) {
   const out = rejected
     .filter(
       (r) =>
-        (r.score >= floor || /^(nsfw|cut)/.test(r.reason)) &&
+        (r.score >= floor || r.reason.startsWith("cut")) &&
         !accepted.some((a) => a.qid === r.qid)
     )
     .sort((a, b) => b.score - a.score)
@@ -473,6 +509,7 @@ function writeOutputs(accepted: Accepted[], rejected: Rejection[]) {
       "",
       r.qid,
     ]);
+  fs.mkdirSync(path.dirname(ART_QUIZ_CANON_CSV), { recursive: true });
   fs.writeFileSync(
     ART_QUIZ_CANON_CSV,
     [header, ...rows, ...out]

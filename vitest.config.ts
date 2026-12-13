@@ -12,6 +12,7 @@ export default defineConfig({
     // build a client (utils/db requires the variable) but never reach Neon.
     env: { POSTGRES_URL: "postgres://vitest:vitest@vitest.invalid/vitest" },
     include: [
+      "app/**/*.test.ts",
       "utils/**/*.test.ts",
       "config/**/*.test.ts",
       "scripts/**/*.test.ts",

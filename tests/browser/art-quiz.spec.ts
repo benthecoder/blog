@@ -1,59 +1,30 @@
+import fs from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import {
-  ART_QUIZ_SCORING,
-  artQuizWorks,
-  MOVEMENTS,
-  PAN_START,
-  WIDE_RATIO,
-} from "@/config/artQuiz";
+import { fold, QuizDeckSchema, type QuizItem } from "@/app/quiz/quiz";
+import { ART_QUIZ_JSON } from "@/config/paths";
 
-const plain = (text: string) =>
-  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const artDeck: QuizItem[] = QuizDeckSchema.parse(
+  JSON.parse(fs.readFileSync(ART_QUIZ_JSON, "utf8"))
+);
 
-async function currentArtist(page: Page) {
-  const src = await page.locator("[data-art-quiz-image]").getAttribute("src");
-  const work = artQuizWorks.find((w) => w.image === src);
-  if (!work) throw new Error(`no work for ${src}`);
-  return work.artist;
-}
-
-async function currentWork(page: Page) {
-  const src = await page.locator("[data-art-quiz-image]").getAttribute("src");
-  const work = artQuizWorks.find((w) => w.image === src);
-  if (!work) throw new Error("no work for " + src);
-  return work;
+async function currentItem(page: Page): Promise<QuizItem> {
+  const src = await page.locator("[data-quiz-image]").getAttribute("src");
+  const item = artDeck.find((w) => w.image === src);
+  if (!item) throw new Error(`no item for ${src}`);
+  return item;
 }
 
 const opacityOf = (button: Locator) =>
   button.evaluate((el) => Number(getComputedStyle(el).opacity));
 
 const field = (page: Page) => page.getByRole("combobox", { name: "artist" });
-const movements = (page: Page) => page.getByRole("list", { name: "Movements" });
+const movements = (page: Page) => page.getByRole("list", { name: "movements" });
 const chip = (page: Page, name: RegExp | string) =>
   movements(page).getByRole("button", { name });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/quiz/art");
-});
-
-test("the manifest is a capped, sourced canon with image shapes", () => {
-  expect(artQuizWorks.length).toBeGreaterThanOrEqual(900);
-  expect(new Set(artQuizWorks.map((w) => w.id)).size).toBe(artQuizWorks.length);
-  const perArtist = new Map<string, number>();
-  for (const work of artQuizWorks) {
-    expect(MOVEMENTS).toContain(work.movement);
-    expect(work.image).toMatch(/^https:\/\//);
-    expect(work.sourceUrl).toMatch(/^https:\/\//);
-    expect(work.ratio).toBeGreaterThan(0.1);
-    perArtist.set(work.artist, (perArtist.get(work.artist) ?? 0) + 1);
-  }
-  expect(Math.max(...perArtist.values())).toBeLessThanOrEqual(
-    ART_QUIZ_SCORING.artistCap
-  );
-  const scrolls = artQuizWorks.filter(
-    (w) => w.movement === "Chinese painting" && w.ratio > WIDE_RATIO
-  );
-  expect(scrolls.length).toBeGreaterThanOrEqual(3);
+  await expect(page.getByRole("button", { name: "start" })).toBeEnabled();
 });
 
 test("setup has no empty state: all by default, one tap narrows, the last tap returns to all", async ({
@@ -104,19 +75,18 @@ test("the question count is what was chosen, capped by the pool", async ({
   await page.getByRole("button", { name: "← setup" }).click();
 
   // A small movement has fewer works than 50: say so, and ask for all of them.
-  const small = MOVEMENTS.map((name) => ({
-    name,
-    count: artQuizWorks.filter((w) => w.movement === name).length,
-  })).sort((a, b) => a.count - b.count)[0]!;
+  const counts = new Map<string, number>();
+  for (const item of artDeck) {
+    counts.set(item.group, (counts.get(item.group) ?? 0) + 1);
+  }
+  const [name, count] = [...counts.entries()].sort((a, b) => a[1] - b[1])[0]!;
   await page.getByRole("button", { name: "50" }).click();
-  await chip(page, small.name.toLowerCase()).click();
+  await chip(page, name.toLowerCase()).click();
   await expect(
-    page.getByText(
-      small.count + " works here, so the quiz is all " + small.count
-    )
+    page.getByText(`${count} works here, so the quiz is all ${count}`)
   ).toBeVisible();
   await page.getByRole("button", { name: "start" }).click();
-  await expect(page.getByText("1 of " + small.count)).toBeVisible();
+  await expect(page.getByText(`1 of ${count}`)).toBeVisible();
 });
 
 test("a wrong pick from the suggestions is struck out, then the typed answer reveals the work", async ({
@@ -124,12 +94,12 @@ test("a wrong pick from the suggestions is struck out, then the typed answer rev
 }) => {
   await page.getByRole("button", { name: "start" }).click();
   await expect(page.getByText("1 of 10")).toBeVisible();
-  const answer = await currentArtist(page);
-  const wrong = artQuizWorks.find((w) => w.artist !== answer)!.artist;
+  const answer = (await currentItem(page)).answer;
+  const wrong = artDeck.find((w) => w.answer !== answer)!.answer;
 
-  await field(page).fill(plain(wrong).toLowerCase());
+  await field(page).fill(fold(wrong));
   await page
-    .getByRole("listbox", { name: "Matching artists" })
+    .getByRole("listbox", { name: "Matching choices" })
     .getByRole("option", { name: wrong, exact: true })
     .click();
   await expect(page.getByRole("list", { name: "Wrong guesses" })).toContainText(
@@ -137,7 +107,7 @@ test("a wrong pick from the suggestions is struck out, then the typed answer rev
   );
   await expect(page.getByRole("button", { name: "show answer" })).toBeVisible();
 
-  await field(page).fill(plain(answer).toUpperCase());
+  await field(page).fill(fold(answer).toUpperCase());
   await field(page).press("Enter");
   const reveal = page.getByRole("status", { name: "Answer" });
   await expect(reveal).toContainText("right, on try 2");
@@ -148,9 +118,9 @@ test("a wrong pick from the suggestions is struck out, then the typed answer rev
 test("one movement keeps its artists on screen to click", async ({ page }) => {
   await chip(page, "ukiyo-e").click();
   await page.getByRole("button", { name: "start" }).click();
-  const answer = await currentArtist(page);
+  const answer = (await currentItem(page)).answer;
   await page
-    .getByRole("list", { name: "Artists" })
+    .getByRole("list", { name: "Choices" })
     .getByRole("button", { name: answer, exact: true })
     .click();
   await expect(page.getByRole("status", { name: "Answer" })).toContainText(
@@ -166,11 +136,11 @@ test("a handscroll opens at its reading end in a frame that pans", async ({
   await page.getByRole("button", { name: "start" }).click();
 
   // A true handscroll, several times wider than it is tall.
-  const pan = page.locator("[data-art-quiz-pan]");
+  const pan = page.locator("[data-quiz-pan]");
   const scroll = async () =>
-    (await pan.count()) > 0 && (await currentWork(page)).ratio > 4;
+    (await pan.count()) > 0 && (await currentItem(page)).ratio > 4;
   for (let i = 0; i < 50 && !(await scroll()); i++) {
-    await field(page).fill(plain(await currentArtist(page)));
+    await field(page).fill(fold((await currentItem(page)).answer));
     await field(page).press("Enter");
     await page
       .getByRole("button", { name: /^(next|finish)$/, exact: true })
@@ -182,14 +152,14 @@ test("a handscroll opens at its reading end in a frame that pans", async ({
   expect(room).toBeGreaterThan(200);
   // Chinese handscrolls read right to left, so more lies to the left. The
   // frame opens past the frontispiece and colophons, which can name the artist.
-  const work = await currentWork(page);
+  const item = await currentItem(page);
   await expect(pan).toHaveAttribute("data-before", "true");
   const { left, width, view } = await pan.evaluate((el) => ({
     left: el.scrollLeft,
     width: el.scrollWidth,
     view: el.clientWidth,
   }));
-  const begins = PAN_START[work.id];
+  const begins = item.pan?.start;
   const expected =
     begins === undefined ? room / 2 : Math.max(0, width * (1 - begins) - view);
   expect(Math.abs(left - expected)).toBeLessThan(4);
@@ -211,15 +181,15 @@ test("typed answers ignore case and accents, and ten rounds end on a score", asy
   page,
 }) => {
   await page.getByRole("button", { name: "start" }).click();
-  await expect(page.getByRole("list", { name: "Artists" })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Choices" })).toHaveCount(0);
   const viewport = page.viewportSize()!;
   for (let round = 1; round <= 10; round++) {
     await expect(page.getByText(`${round} of 10`)).toBeVisible();
     // Every work, a hanging scroll too, fits the screen without scrolling.
-    const box = await page.locator("[data-art-quiz-image]").boundingBox();
+    const box = await page.locator("[data-quiz-image]").boundingBox();
     expect(box!.height).toBeLessThanOrEqual(viewport.height);
-    const answer = await currentArtist(page);
-    await field(page).fill(plain(answer).toLowerCase());
+    const answer = (await currentItem(page)).answer;
+    await field(page).fill(fold(answer));
     await field(page).press("Enter");
     await expect(page.getByRole("status", { name: "Answer" })).toContainText(
       "right"
@@ -245,7 +215,7 @@ test("the end screen sets works in justified rows, captions on each image's left
   await chip(page, /^impressionism$/).click();
   await page.getByRole("button", { name: "start" }).click();
   for (let round = 1; round <= 10; round++) {
-    await field(page).fill(plain(await currentArtist(page)));
+    await field(page).fill(fold((await currentItem(page)).answer));
     await field(page).press("Enter");
     await page
       .getByRole("button", {
@@ -254,7 +224,7 @@ test("the end screen sets works in justified rows, captions on each image's left
       })
       .click();
   }
-  const tiles = page.getByRole("list", { name: "Works" }).locator("li a");
+  const tiles = page.getByRole("list", { name: "Items" }).locator("li a");
   await expect(tiles).toHaveCount(10);
   const boxes = await tiles.evaluateAll((links) =>
     links.map((link) => {
@@ -264,7 +234,7 @@ test("the end screen sets works in justified rows, captions on each image's left
       return { image: image!, caption: caption! };
     })
   );
-  const list = await page.getByRole("list", { name: "Works" }).boundingBox();
+  const list = await page.getByRole("list", { name: "Items" }).boundingBox();
   const rows = new Map<number, { heights: number[]; right: number }>();
   for (const { image, caption } of boxes) {
     expect(Math.abs(caption.left - image.left)).toBeLessThan(1);
