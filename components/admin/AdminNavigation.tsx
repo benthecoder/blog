@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function AdminNavigation({
   section,
 }: {
-  section: "posts" | "wiki" | "essays" | "messages";
+  section: "posts" | "messages";
 }) {
   return (
     <nav
