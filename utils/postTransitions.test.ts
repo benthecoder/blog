@@ -238,7 +238,6 @@ describe("transition request guards", () => {
   const cases: [string, unknown, number, string][] = [
     ["malformed json", "{", 400, "Invalid slug"],
     ["a non-string slug", { slug: 7 }, 400, "Invalid slug"],
-    ["an unknown kind", { slug, kind: "tweet" }, 400, "Invalid kind"],
     ["a missing slug", {}, 400, "Slug required"],
     ["a traversal slug", { slug: "../x" }, 400, "Invalid slug"],
   ];

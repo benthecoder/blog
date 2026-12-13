@@ -3,8 +3,6 @@ import fs from "fs";
 import { describe, expect, it } from "vitest";
 import {
   DRAFTS_DIR,
-  ESSAYS_DIR,
-  ESSAY_DRAFTS_DIR,
   LIBRARY_MD,
   POSTS_DIR,
   PROJECTS_MD,
@@ -17,7 +15,6 @@ import { readMarkdownFile, scanMarkdownDir } from "./markdown";
 import {
   bodyOnlySchema,
   draftFrontmatterSchema,
-  essayFrontmatterSchema,
   postFrontmatterSchema,
   recipeFrontmatterSchema,
   wikiFrontmatterSchema,
@@ -37,8 +34,6 @@ describe("every content file on disk matches its schema", () => {
   it.each([
     ["posts", POSTS_DIR, postFrontmatterSchema],
     ["post drafts", DRAFTS_DIR, postFrontmatterSchema],
-    ["essays", ESSAYS_DIR, essayFrontmatterSchema],
-    ["essay drafts", ESSAY_DRAFTS_DIR, essayFrontmatterSchema],
     ["wiki", WIKI_DIR, wikiFrontmatterSchema],
     ["recipes", RECIPES_DIR, recipeFrontmatterSchema],
     ["wiki templates", WIKI_TEMPLATES_DIR, wikiTemplateFrontmatterSchema],

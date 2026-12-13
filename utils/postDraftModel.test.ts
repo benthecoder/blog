@@ -71,34 +71,20 @@ describe("loadedFrontmatter", () => {
   const data = {
     content: "body",
     title: "T",
-    subtitle: "S",
     format: "essay",
     date: "Jan 2, 2026",
-    updated: "Jan 3, 2026",
     tags: "a, b",
   };
-  it("keeps the post key order and drops essay-only keys", () => {
-    expect(Object.entries(loadedFrontmatter(data, false))).toEqual([
+  it("keeps the post key order and omits absent format", () => {
+    expect(Object.entries(loadedFrontmatter(data))).toEqual([
       ["title", "T"],
       ["format", "essay"],
       ["tags", "a, b"],
       ["date", "Jan 2, 2026"],
     ]);
-  });
-  it("keeps the essay key order and omits empty optional keys", () => {
-    expect(Object.keys(loadedFrontmatter(data, true))).toEqual([
-      "title",
-      "subtitle",
-      "format",
-      "date",
-      "updated",
-      "tags",
-    ]);
     expect(
-      Object.keys(
-        loadedFrontmatter({ content: "", date: "d", title: "T" }, true)
-      )
-    ).toEqual(["title", "subtitle", "date"]);
+      Object.keys(loadedFrontmatter({ content: "", date: "d", title: "T" }))
+    ).toEqual(["title", "tags", "date"]);
   });
 });
 
@@ -113,7 +99,6 @@ describe("saveRequestBody", () => {
     expect(
       saveRequestBody({
         ...base,
-        isEssay: false,
         frontmatter: { title: " T ", tags: " a ", date: "" },
       })
     ).toEqual({
@@ -125,17 +110,13 @@ describe("saveRequestBody", () => {
       isNew: false,
     });
   });
-  it("adds the essay fields and kind marker", () => {
+  it("forwards explicit post formats", () => {
     expect(
       saveRequestBody({
         ...base,
-        isEssay: true,
-        frontmatter: { title: "T", subtitle: " s ", format: "essay" },
+        frontmatter: { title: "T", format: "essay" },
       })
     ).toMatchObject({
-      kind: "essay",
-      subtitle: "s",
-      updated: "",
       format: "essay",
     });
   });

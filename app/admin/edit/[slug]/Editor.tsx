@@ -6,14 +6,11 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { FrontmatterError, parseMarkdown } from "@/utils/content/frontmatter";
 import { draftFrontmatterSchema } from "@/utils/content/schemas";
-import { ArrowLeft, Calendar, Camera } from "lucide-react";
+import { Calendar, Camera } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useMounted } from "@/components/ui/ThemeSwitch";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
-import type { ContentKind } from "@/utils/content/kind";
-import { essayProseClasses } from "@/components/essays/essayProse";
-import { formatEssayDate } from "@/utils/content/essayDate";
 import { usePostDraft } from "./usePostDraft";
 import { useImageManager } from "./useImageManager";
 import { ConfirmModal, type ConfirmConfig } from "./ConfirmModal";
@@ -62,13 +59,12 @@ const PhotoViewer = dynamic(() =>
 );
 const PhotoTray = dynamic(() => import("./PhotoTray").then((m) => m.PhotoTray));
 
-export function Editor({ kind = "post" }: { kind?: ContentKind }) {
+export function Editor() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
   const slug = params.slug as string;
-  const isEssay = kind === "essay";
-  const isNew = !isEssay && slug === "new";
+  const isNew = slug === "new";
 
   const [message, setMessage] = useState("");
   const [showPreview, setShowPreview] = useState(false);
@@ -142,7 +138,6 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
 
   const draft = usePostDraft({
     slug,
-    kind,
     isNew,
     searchParams,
     router,
@@ -240,7 +235,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
       ...postEditorExtensions,
       imageInsertionPoint,
       EditorView.contentAttributes.of({
-        "aria-label": isEssay ? "Essay Markdown" : "Post Markdown",
+        "aria-label": "Post Markdown",
         spellcheck: "true",
         autocorrect: "on",
         autocapitalize: "sentences",
@@ -280,8 +275,6 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
         },
       }),
     ],
-    // isEssay never changes for a mounted editor; keep the array stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 
@@ -290,7 +283,6 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
   // The post's day: DDMMYY slug, else the new-post date param, else
   // whatever date the loaded post carries.
   const dayDate = useMemo(() => {
-    if (isEssay) return null;
     const m = slug.match(/^(\d{2})(\d{2})(\d{2})$/);
     if (m) return `20${m[3]}-${m[2]}-${m[1]}`;
     const param = searchParams.get("date");
@@ -301,7 +293,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
       return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
     }
     return null;
-  }, [slug, isNew, isEssay, searchParams, draft.date]);
+  }, [slug, isNew, searchParams, draft.date]);
   // The PhotoKit helper only runs locally; the photo routes 404 in production.
   const photoDate = process.env.NODE_ENV === "production" ? null : dayDate;
   const showTray = photosOpen && !focusMode && !showPreview;
@@ -359,7 +351,6 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
 
   // Day and month steps share the unsaved-changes guard with link clicks.
   const step = async (unit: "day" | "month", direction: -1 | 1) => {
-    if (isEssay) return;
     if (unit === "day" && !isNew) {
       const target = direction < 0 ? draft.prevSlug : draft.nextSlug;
       if (target) draft.leaveTo(`/admin/edit/${target}`);
@@ -443,7 +434,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
         claim();
         // Click the link so the unsaved-changes guard still applies.
         calendarLinkRef.current?.click();
-      } else if (["[", "]", "{", "}"].includes(key) && !isEssay) {
+      } else if (["[", "]", "{", "}"].includes(key)) {
         claim();
         // Shift turns [ ] into { } on US layouts; shift steps a month.
         void step(
@@ -471,11 +462,9 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
       : isNew
         ? "save"
         : "update";
-  const backHref = isEssay
-    ? "/admin/essays"
-    : (dayDate ? monthOf(dayDate) : monthParam)
-      ? `/admin?month=${dayDate ? monthOf(dayDate) : monthParam}`
-      : "/admin";
+  const backHref = (dayDate ? monthOf(dayDate) : monthParam)
+    ? `/admin?month=${dayDate ? monthOf(dayDate) : monthParam}`
+    : "/admin";
   const status = draft.loading
     ? "loading…"
     : images.uploading
@@ -525,10 +514,10 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
               ref={calendarLinkRef}
               href={backHref}
               className="text-meta hover:text-accent transition-colors"
-              title={`${isEssay ? "Back to essays" : "Back to calendar"} (⌘.)`}
-              aria-label={isEssay ? "Back to essays" : "Back to calendar"}
+              title="Back to calendar (⌘.)"
+              aria-label="Back to calendar"
             >
-              {isEssay ? <ArrowLeft size={18} /> : <Calendar size={18} />}
+              <Calendar size={18} />
             </Link>
             {!isNew && (
               <span className="inline-flex items-center gap-1.5 text-xs text-meta">
@@ -559,12 +548,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
             >
               <Camera size={16} />
             </IconButton>
-            <EditorPopover
-              plain
-              align="end"
-              label="⋯"
-              name={isEssay ? "More essay actions" : "More post actions"}
-            >
+            <EditorPopover plain align="end" label="⋯" name="More post actions">
               {(close) => (
                 <div className="text-xs">
                   <button
@@ -649,7 +633,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
                         move to drafts
                       </button>
                       <a
-                        href={`${isEssay ? "/essays" : "/posts"}/${slug}`}
+                        href={`/posts/${slug}`}
                         target="_blank"
                         rel="noreferrer"
                         onClick={close}
@@ -707,34 +691,6 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
                   }
                   const { data: frontmatter, content } = parsed;
 
-                  if (isEssay) {
-                    const date = formatEssayDate(
-                      frontmatter.date || draft.date
-                    );
-                    return (
-                      <div className="mx-auto max-w-[65ch]">
-                        <header className="mb-10">
-                          <h1 className="text-2xl font-bold lowercase leading-tight tracking-tight text-balance text-primary md:text-4xl">
-                            {frontmatter.title || "Untitled"}
-                          </h1>
-                          {frontmatter.subtitle ? (
-                            <p className="mt-3 text-base text-secondary">
-                              {frontmatter.subtitle}
-                            </p>
-                          ) : null}
-                          {date && (
-                            <p className="mt-3 text-xs text-ink-soft/80 dark:text-chalk-muted">
-                              {date}
-                            </p>
-                          )}
-                        </header>
-                        <article className={essayProseClasses}>
-                          <MarkdownPreview content={content} />
-                        </article>
-                      </div>
-                    );
-                  }
-
                   const post = {
                     data: {
                       title: frontmatter.title || "Untitled",
@@ -774,9 +730,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
                   theme="none"
                   basicSetup={markdownEditorSetup}
                   placeholder={
-                    isEssay
-                      ? "---\ntitle: \nsubtitle: \ndate: \n---\n\nWrite your essay here..."
-                      : "---\ntitle: \ntags: \ndate: \n---\n\nWrite your content here..."
+                    "---\ntitle: \ntags: \ndate: \n---\n\nWrite your content here..."
                   }
                   className="w-full text-primary"
                 />
@@ -797,7 +751,7 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
           inert={focusMode}
           className={`${chrome} shrink-0 min-h-14 border-t border-line px-4 sm:px-6 py-1.5 flex items-center justify-between gap-4 text-xs text-meta`}
         >
-          {!isEssay && !isNew ? (
+          {!isNew ? (
             <DraftNavigation
               words={wordCount}
               saveStatus={saveStatus}
@@ -889,7 +843,6 @@ export function Editor({ kind = "post" }: { kind?: ContentKind }) {
         {showShortcuts && (
           <ShortcutsSheet
             primary={publishing ? "publish" : isNew ? "save" : "update"}
-            isEssay={isEssay}
             onClose={() => setShowShortcuts(false)}
           />
         )}

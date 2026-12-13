@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { checkAdminAuth } from "@/utils/adminAuth";
 import { isSafeSlug } from "@/config/paths";
-import {
-  contentPaths,
-  parseKind,
-  postTransitionBodySchema,
-} from "@/utils/content/kind";
 import { acquirePostTransition } from "@/utils/content/postTransition";
+
+const postTransitionBodySchema = z.object({
+  slug: z.string().optional(),
+});
 
 export type PostTransitionTarget = {
   slug: string;
-  paths: ReturnType<typeof contentPaths>;
 };
 
 type PostTransitionLabels = {
@@ -43,8 +42,6 @@ export async function handlePostTransition(
     await request.json().catch(() => null)
   );
   if (!body.success) return fail("Invalid slug", 400);
-  const kind = parseKind(body.data.kind);
-  if (!kind) return fail("Invalid kind", 400);
   const slug = body.data.slug;
   if (!slug) return fail("Slug required", 400);
   if (!isSafeSlug(slug)) return fail("Invalid slug", 400);
@@ -52,7 +49,7 @@ export async function handlePostTransition(
   const release = acquirePostTransition(slug);
   if (!release) return fail("Post transition already in progress", 409);
   try {
-    return await transition({ slug, paths: contentPaths(kind) });
+    return await transition({ slug });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") {
       return fail(labels.exists, 409);

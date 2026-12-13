@@ -5,12 +5,10 @@ import { animateIn } from "@/components/admin/enterAnimation";
 
 export function ShortcutsSheet({
   primary,
-  isEssay,
   onClose,
 }: {
   /** What ⌘⏎ does here: save, update, or publish. */
   primary: string;
-  isEssay: boolean;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -41,13 +39,9 @@ export function ShortcutsSheet({
     ["⏎  or C", "viewer: crop and rename"],
     ["R", "rotate while cropping"],
     ["⏎", "crop mode: insert the photo"],
-    ...(isEssay
-      ? []
-      : ([
-          ["⌘[  ⌘]", "previous, next day"],
-          ["⌘⇧[  ⌘⇧]", "previous, next month"],
-        ] as [string, string][])),
-    ["⌘.", isEssay ? "back to essays" : "back to calendar"],
+    ["⌘[  ⌘]", "previous, next day"],
+    ["⌘⇧[  ⌘⇧]", "previous, next month"],
+    ["⌘.", "back to calendar"],
     ["esc", "leave the text, exit focus, or step back one level in the viewer"],
     ["? or ⌘/", "this list"],
   ];

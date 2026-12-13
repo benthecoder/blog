@@ -4,9 +4,14 @@ import { postFrontmatterSchema } from "@/utils/content/schemas";
 import { nextPostDay, nextDayHref } from "@/utils/adminNextDay";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { parseKind, contentPaths } from "@/utils/content/kind";
 import { checkAdminAuth } from "@/utils/adminAuth";
-import { IMAGES_DIR, IMAGES_DRAFTS_DIR, isSafeSlug } from "@/config/paths";
+import {
+  getDraftPath,
+  getPostPath,
+  IMAGES_DIR,
+  IMAGES_DRAFTS_DIR,
+  isSafeSlug,
+} from "@/config/paths";
 
 export async function DELETE(request: NextRequest) {
   const authError = checkAdminAuth(request);
@@ -24,24 +29,17 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
     }
 
-    const kind = parseKind(searchParams.get("kind"));
-    if (!kind) {
-      return NextResponse.json({ error: "Invalid kind" }, { status: 400 });
-    }
-
     // Check both drafts and published folders
-    const paths = contentPaths(kind);
-    const draftPath = paths.draftPath(slug);
-    const publishedPath = paths.publishedPath(slug);
+    const draftPath = getDraftPath(slug);
+    const publishedPath = getPostPath(slug);
 
     const fileToDelete = fs.existsSync(draftPath) ? draftPath : publishedPath;
-    const nextDay =
-      kind === "post" && fs.existsSync(fileToDelete)
-        ? nextPostDay(
-            slug,
-            readMarkdownFile(fileToDelete, postFrontmatterSchema).data.date
-          )
-        : null;
+    const nextDay = fs.existsSync(fileToDelete)
+      ? nextPostDay(
+          slug,
+          readMarkdownFile(fileToDelete, postFrontmatterSchema).data.date
+        )
+      : null;
 
     let deleted = false;
     let deletedFrom = "";
@@ -87,17 +85,14 @@ export async function DELETE(request: NextRequest) {
       success: true,
       deletedFrom,
       imagesDeleted,
-      nextHref:
-        kind === "essay"
-          ? "/admin/essays"
-          : nextDayHref(
-              nextDay,
-              Boolean(
-                nextDay &&
-                  (fs.existsSync(paths.draftPath(nextDay.slug)) ||
-                    fs.existsSync(paths.publishedPath(nextDay.slug)))
-              )
-            ),
+      nextHref: nextDayHref(
+        nextDay,
+        Boolean(
+          nextDay &&
+          (fs.existsSync(getDraftPath(nextDay.slug)) ||
+            fs.existsSync(getPostPath(nextDay.slug)))
+        )
+      ),
     });
   } catch (error) {
     console.error("Delete error:", error);

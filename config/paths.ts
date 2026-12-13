@@ -9,12 +9,10 @@ export const WIKI_DIR = path.join(ROOT_DIR, "wiki");
 export const WIKI_TEMPLATES_DIR = path.join(ROOT_DIR, "templates", "wiki");
 // Paper notes are posts (`category: papers/<topic>`), listed at this route.
 export const PAPERS_ROUTE = "/papers";
-export const ESSAYS_DIR = path.join(ROOT_DIR, "essays");
-export const ESSAY_DRAFTS_DIR = path.join(ESSAYS_DIR, "drafts");
 export const RECIPES_DIR = path.join(ROOT_DIR, "recipes");
 // Directories the site cannot exist without. A missing one is a broken
 // checkout or a wrong cwd, never "no content": scans throw instead of
-// returning an empty list. Wiki, essays, and drafts may legitimately be absent.
+// returning an empty list. Wiki and drafts may legitimately be absent.
 export const REQUIRED_CONTENT_DIRS: ReadonlySet<string> = new Set([
   POSTS_DIR,
   RECIPES_DIR,
@@ -89,14 +87,6 @@ export function getDraftPath(slug: string): string {
 
 export function getWikiPath(slug: string): string {
   return getMarkdownPath(WIKI_DIR, slug);
-}
-
-export function getEssayPath(slug: string): string {
-  return getMarkdownPath(ESSAYS_DIR, slug);
-}
-
-export function getEssayDraftPath(slug: string): string {
-  return getMarkdownPath(ESSAY_DRAFTS_DIR, slug);
 }
 
 export function getRecipePath(slug: string): string {

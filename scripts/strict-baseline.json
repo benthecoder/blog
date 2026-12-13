@@ -78,7 +78,6 @@
   "utils/chunking/umapUtils.ts": 3,
   "utils/chunking/ward.ts": 27,
   "utils/codeHighlighting.test.ts": 1,
-  "utils/content/essays.test.ts": 7,
   "utils/content/formatDraft.ts": 7,
   "utils/content/heatmap.test.ts": 8,
   "utils/content/heatmap.ts": 1,
