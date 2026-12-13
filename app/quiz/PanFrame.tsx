@@ -83,6 +83,7 @@ export function PanFrame({ item }: { item: QuizItem }) {
         alt="The item to name"
         width={Math.round(item.ratio * 1000)}
         height={1000}
+        style={{ aspectRatio: item.ratio }}
         unoptimized
         priority
         draggable={false}
