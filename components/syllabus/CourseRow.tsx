@@ -1,28 +1,19 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { cx } from "@/components/ui/cx";
-
-const TONE_CLASS = {
-  muted: "text-muted",
-  danger: "font-bold text-danger",
-  success: "font-bold text-success",
-} as const;
 
 /**
- * One course as two lines: the plain name with its right-aligned label (track,
- * credits, or grade), then one muted line of facts.
+ * One course as two lines: the plain name with its right-aligned label, then
+ * one muted line of facts.
  */
 export default function CourseRow({
   href,
   title,
   track,
-  trackTone = "muted",
   meta,
 }: {
   href: string;
   title: string;
   track?: string;
-  trackTone?: keyof typeof TONE_CLASS;
   meta?: ReactNode;
 }) {
   return (
@@ -33,12 +24,7 @@ export default function CourseRow({
       <span className="min-w-0 text-base leading-6 group-hover:text-accent">
         {title}
       </span>
-      <span
-        className={cx(
-          "text-sm leading-6 tabular-nums whitespace-nowrap",
-          TONE_CLASS[trackTone]
-        )}
-      >
+      <span className="text-sm leading-6 text-muted tabular-nums whitespace-nowrap">
         {track}
       </span>
       {meta ? (

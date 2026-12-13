@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cx } from "@/components/ui/cx";
 import { pageMetadata } from "@/utils/pageMetadata";
 import { Section } from "@/components/layout/Section";
 import CourseRow from "@/components/syllabus/CourseRow";
 import TranscriptList from "@/components/syllabus/TranscriptList";
+import WeekTicks from "@/components/syllabus/WeekTicks";
 import {
   UP_NEXT,
   courseCitation,
@@ -13,7 +15,6 @@ import {
 import {
   currentTermOf,
   formatGpa,
-  formatPhase,
   formatShortDate,
   gradeLabel,
   loadTranscript,
@@ -28,27 +29,60 @@ export const metadata: Metadata = pageMetadata({
 
 function standingTone(label: string): string {
   const lower = label.toLowerCase();
-  if (lower.includes("probation")) return "text-danger font-bold";
-  if (lower.includes("dean")) return "text-success font-bold";
+  if (lower.includes("probation")) return "font-bold text-danger";
+  if (lower.includes("dean")) return "font-bold text-success";
   return "text-primary";
 }
 
-function courseTrackTone(
-  course: TranscriptCourse
-): "muted" | "danger" | "success" {
-  if (course.status === "failed" || course.letter === "F") return "danger";
-  if (course.status === "passed") return "success";
-  return "muted";
+function activeCourseBadge(course: TranscriptCourse): {
+  label: string;
+  tone: "muted" | "danger" | "success";
+} {
+  if (course.letter) {
+    const tone =
+      course.status === "failed" || course.letter === "F"
+        ? "danger"
+        : course.status === "passed"
+          ? "success"
+          : "muted";
+    return { label: course.letter, tone };
+  }
+  if (course.status === "upcoming") {
+    return { label: `${course.credits} cr`, tone: "muted" };
+  }
+  return { label: gradeLabel(course), tone: "muted" };
 }
 
 export default async function SyllabusPage() {
   const transcript = await loadTranscript();
   const { standing } = transcript;
   const currentTerm = currentTermOf(transcript);
-  const weakLabel =
-    standing.weak_concepts.length > 0
-      ? standing.weak_concepts.join(", ")
-      : "none";
+  const archivedTerms = transcript.terms.filter(
+    (term) => term.term !== currentTerm?.term
+  );
+
+  const standingFacts = [
+    standing.cumulative_gpa != null
+      ? `gpa ${formatGpa(standing.cumulative_gpa)}`
+      : `${standing.max_courses}-course cap`,
+    standing.credits_earned > 0
+      ? `${standing.credits_earned} credits earned`
+      : "",
+    standing.total_streams > 0 ? `${standing.total_streams} streamed` : "",
+    standing.total_posts > 0 ? `${standing.total_posts} notes` : "",
+  ].filter(Boolean);
+
+  const currentTermNote = currentTerm
+    ? [
+        `${formatShortDate(currentTerm.starts)} – ${formatShortDate(currentTerm.ends)}`,
+        "weekly due mon 4am et",
+        currentTerm.phase !== "upcoming"
+          ? `${currentTerm.late_days_used}/${currentTerm.late_days_budget} late days used`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 
   return (
     <>
@@ -56,76 +90,107 @@ export default async function SyllabusPage() {
         <h1>syllabus</h1>
         <p>
           my RL gym: I put in the reps, read the reward signal, and train how I
-          think. <Link href="/syllabus/about">learn more</Link> ·{" "}
+          think.
+        </p>
+        <p className="not-prose mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
+          <Link href="/syllabus/about">about</Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/syllabus/all#map">knowledge map</Link>
+          <span aria-hidden="true">·</span>
           <a href="https://github.com/benthecoder/learn">public registrar</a>
         </p>
       </article>
 
-      <div className="mt-12 space-y-12">
-        <Section
-          id="standing"
-          title="standing"
-          more={[{ href: "/syllabus/all#map", label: "knowledge map" }]}
-        >
-          <div className="space-y-1 text-sm text-muted tabular-nums">
-            <p className="m-0">
-              <span className={standingTone(standing.label)}>
-                {standing.label.toLowerCase()}
-              </span>
-              {` · gpa ${formatGpa(standing.cumulative_gpa)} · ${standing.credits_earned} credits earned`}
-            </p>
-            <p className="m-0">
-              {`cap ${standing.max_courses} courses/term · ${standing.total_streams} streams · ${standing.total_posts} notes · as of ${formatShortDate(transcript.as_of)}`}
-            </p>
-            <p className="m-0">{`weak concepts: ${weakLabel}`}</p>
-          </div>
-        </Section>
+      <div className="mt-8 space-y-1 text-sm text-muted tabular-nums">
+        <p className="m-0">
+          <span className={standingTone(standing.label)}>
+            {standing.label.toLowerCase()}
+          </span>
+          {standingFacts.length > 0 ? ` · ${standingFacts.join(" · ")}` : ""}
+        </p>
+        {standing.weak_concepts.length > 0 ? (
+          <p className="m-0">
+            {`review: ${standing.weak_concepts.join(", ")}`}
+          </p>
+        ) : null}
+      </div>
 
+      <div className="mt-12 space-y-12">
         {currentTerm ? (
           <Section
             id="enrolled"
             title={currentTerm.label.toLowerCase()}
-            note={`${formatPhase(currentTerm.phase)} · ${formatShortDate(currentTerm.starts)} – ${formatShortDate(currentTerm.ends)} · weekly due mon 4am et · ${currentTerm.late_days_used}/${currentTerm.late_days_budget} late days used`}
+            note={currentTermNote}
           >
-            <ol className="m-0 list-none space-y-4 p-0">
+            <ol className="m-0 list-none space-y-5 p-0">
               {currentTerm.courses.map((course) => {
                 const citation =
                   courseCitation(course.id) || course.institution;
-                const progress = `${course.graded_count} of ${course.total_units} weeks`;
-                const nextUnit = course.next_unlocked_unit
-                  ? `next ${course.next_unlocked_unit}`
-                  : "term complete";
-                const facts = [
+                const badge = activeCourseBadge(course);
+                const nextUnit = course.units.find(
+                  (u) => u.id === course.next_unlocked_unit
+                );
+                const nextDue = nextUnit
+                  ? `due ${formatShortDate(nextUnit.due_at)}`
+                  : "";
+                const metaFacts = [
                   citation,
-                  `${course.credits} cr`,
-                  progress,
-                  nextUnit,
-                  course.stream_count > 0
-                    ? `${course.stream_count} streamed`
+                  course.instructor,
+                  course.graded_count > 0
+                    ? `${course.graded_count}/${course.total_units} weeks`
                     : "",
+                  nextUnit ? `week ${nextUnit.week} next` : "term complete",
                 ].filter(Boolean);
 
                 return (
                   <li key={course.id}>
-                    <CourseRow
+                    <Link
                       href={`/syllabus/${course.id}`}
-                      title={humanName(course)}
-                      track={gradeLabel(course)}
-                      trackTone={courseTrackTone(course)}
-                      meta={
-                        <>
-                          {facts.join(" · ")}
-                          {course.missed_count > 0 ? (
+                      className="group block text-primary no-underline focus-ring"
+                    >
+                      <div className="flex items-baseline justify-between gap-x-4">
+                        <span className="min-w-0 text-base leading-6 group-hover:text-accent">
+                          {humanName(course)}
+                        </span>
+                        <span
+                          className={cx(
+                            "text-sm leading-6 tabular-nums whitespace-nowrap",
+                            badge.tone === "danger"
+                              ? "font-bold text-danger"
+                              : badge.tone === "success"
+                                ? "font-bold text-success"
+                                : "text-muted"
+                          )}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm leading-5 text-muted">
+                        <WeekTicks
+                          units={course.units}
+                          nextUnitId={course.next_unlocked_unit}
+                        />
+                        <span>
+                          {metaFacts.join(" · ")}
+                          {nextDue ? (
                             <>
                               {" · "}
-                              <span className="text-danger">
-                                {course.missed_count} missed
+                              <span className="whitespace-nowrap">
+                                {nextDue}
                               </span>
                             </>
                           ) : null}
-                        </>
-                      }
-                    />
+                          {course.missed_count > 0 ? (
+                            <>
+                              {" · "}
+                              <span className="font-bold whitespace-nowrap text-danger">
+                                {`${course.missed_count} missed`}
+                              </span>
+                            </>
+                          ) : null}
+                        </span>
+                      </div>
+                    </Link>
                   </li>
                 );
               })}
@@ -136,9 +201,9 @@ export default async function SyllabusPage() {
         <Section
           id="transcript"
           title="transcript"
-          note="weeks 1–2 add/drop · weeks 3–6 withdraw (W) · after week 6 locked (below 60% stamps F)"
+          note="weeks 1–2 add/drop · weeks 3–6 withdraw (W) · locked after week 6, below 60% stamps F"
         >
-          <TranscriptList terms={transcript.terms} />
+          <TranscriptList terms={archivedTerms} />
         </Section>
 
         <Section

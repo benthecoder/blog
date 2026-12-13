@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-13T12:00:00-05:00",
+  "generated_at": "2026-12-13T16:09:09.796779-05:00",
   "as_of": "2026-12-13",
   "timezone": "America/New_York",
   "standing": {
@@ -28,7 +28,7 @@
       "late_days_used": 0,
       "dropped_in_add_drop": 0,
       "term_gpa": null,
-      "note": "Provisional Standing (2-course cap). Weekly deliverables due Monday 4:00am ET. To add, drop, or swap a course during Weeks 1-2, edit this file and push. Other ready courses in catalog/: mit-1801sc, stanford-cs234, mit-6006, stanford-cs312.",
+      "note": "",
       "courses": [
         {
           "id": "stat110",
@@ -41,7 +41,7 @@
           "credits": 4,
           "credits_earned": 0,
           "status": "upcoming",
-          "deliverable": "Weekly lectures + official homework graded against Harvard solutions",
+          "deliverable": "Weekly lectures and official homework graded against Harvard solutions",
           "note": "",
           "letter": null,
           "gpa_points": null,
@@ -554,7 +554,7 @@
           "credits": 3,
           "credits_earned": 0,
           "status": "upcoming",
-          "deliverable": "Weekly lectures + readings + short Feynman reflection note",
+          "deliverable": "Weekly lectures, readings, and a short Feynman reflection note",
           "note": "",
           "letter": null,
           "gpa_points": null,
