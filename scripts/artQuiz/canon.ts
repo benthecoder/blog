@@ -98,7 +98,7 @@ export function score(
   creators: Record<string, Creator>,
   highlights: Highlights
 ): { candidates: Candidate[]; rejected: Rejection[] } {
-  const { apBonus, highlightBonus, diedBy } = ART_QUIZ_SCORING;
+  const { apBonus, highlightBonus, diedBy, madeBy } = ART_QUIZ_SCORING;
   const met = new Set(highlights.met);
   const aic = new Set(highlights.aic);
   const cma = new Set(highlights.cma);
@@ -137,13 +137,22 @@ export function score(
       reject("no named artist");
       continue;
     }
-    if (artist.died === null) {
-      reject("artist's death year unknown");
-      continue;
-    }
-    if (artist.died > diedBy) {
-      reject(`in copyright: artist died ${artist.died}`);
-      continue;
+    // US public domain: works made by `madeBy` are public domain regardless of
+    // when the artist died. Otherwise fall back to `artist.died <= diedBy`.
+    const usPublicDomainByDate = work.year !== null && work.year <= madeBy;
+    if (!usPublicDomainByDate) {
+      if (artist.died === null) {
+        reject("artist's death year unknown");
+        continue;
+      }
+      if (artist.died > diedBy) {
+        reject(
+          work.year !== null
+            ? `in copyright: made ${work.year}, artist died ${artist.died}`
+            : `in copyright: artist died ${artist.died}`
+        );
+        continue;
+      }
     }
     let ap = apNumber(work.qid, title, artist.name);
     if (ap !== null && apSeen.has(ap)) ap = null;

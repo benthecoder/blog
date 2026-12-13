@@ -14,7 +14,7 @@ export const SOURCE_LABEL: Record<ArtSource, string> = {
 export const ART_QUIZ_SCORING = {
   target: 1000,
   /** No artist gets more than this many works. */
-  artistCap: 12,
+  artistCap: 8,
   /** Works with fewer Wikipedia/Wikimedia sitelinks are not considered. */
   sitelinkFloor: 4,
   /** score = sitelinks + apBonus (on the AP list) + highlightBonus (museum highlight). */
