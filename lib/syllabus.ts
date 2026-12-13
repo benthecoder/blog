@@ -73,8 +73,6 @@ const activityDaySchema = z.object({
   level: z.number(),
 });
 
-export type ActivityDay = z.infer<typeof activityDaySchema>;
-
 export const learnDataSchema = z.object({
   as_of: z.string().optional(),
   curriculum: z.array(courseSchema).optional(),

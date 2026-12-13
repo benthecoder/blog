@@ -1,0 +1,1460 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-13T16:09:09.796779-05:00",
+  "as_of": "2026-12-13",
+  "timezone": "America/New_York",
+  "standing": {
+    "label": "Provisional Standing",
+    "max_courses": 2,
+    "cumulative_gpa": null,
+    "credits_attempted": 0,
+    "credits_earned": 0,
+    "total_streams": 0,
+    "total_posts": 0,
+    "weak_concepts": []
+  },
+  "current_term": "2027-spring",
+  "terms": [
+    {
+      "term": "2027-spring",
+      "label": "Spring 2027",
+      "starts": "2027-01-11",
+      "ends": "2027-04-05",
+      "weeks": 12,
+      "add_drop_ends": "2027-01-25",
+      "withdraw_ends": "2027-02-22",
+      "phase": "upcoming",
+      "late_days_budget": 2,
+      "late_days_used": 0,
+      "dropped_in_add_drop": 0,
+      "term_gpa": null,
+      "note": "",
+      "courses": [
+        {
+          "id": "stat110",
+          "title": "Harvard Stat 110 — Probability",
+          "short_title": "Stat 110",
+          "institution": "Harvard",
+          "instructor": "Joe Blitzstein",
+          "area": "statistics",
+          "url": "https://stat110.hsites.harvard.edu/",
+          "credits": 4,
+          "credits_earned": 0,
+          "status": "upcoming",
+          "deliverable": "Weekly lectures and official homework graded against Harvard solutions",
+          "note": "",
+          "letter": null,
+          "gpa_points": null,
+          "average_score": null,
+          "graded_count": 0,
+          "missed_count": 0,
+          "total_units": 12,
+          "stream_count": 0,
+          "post_count": 0,
+          "weak_concepts": [],
+          "next_unlocked_unit": "w1",
+          "units": [
+            {
+              "id": "w1",
+              "week": 1,
+              "title": "Lectures 1-3",
+              "due_at": "2027-01-18T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 1,
+                  "title": "Lecture 1: Probability and Counting",
+                  "url": "https://www.youtube.com/watch?v=KbB0FjPg0mw"
+                },
+                {
+                  "n": 2,
+                  "title": "Lecture 2: Story Proofs, Axioms of Probability",
+                  "url": "https://www.youtube.com/watch?v=FJd_1H3rZGg"
+                },
+                {
+                  "n": 3,
+                  "title": "Lecture 3: Birthday Problem, Properties of Probability",
+                  "url": "https://www.youtube.com/watch?v=LZ5Wergp_PA"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw1",
+                  "title": "Homework 1",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w2",
+              "week": 2,
+              "title": "Lectures 4-6",
+              "due_at": "2027-01-25T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 4,
+                  "title": "Lecture 4: Conditional Probability",
+                  "url": "https://www.youtube.com/watch?v=P7NE4WF8j-Q"
+                },
+                {
+                  "n": 5,
+                  "title": "Lecture 5: Conditioning Continued, Law of Total Probability",
+                  "url": "https://www.youtube.com/watch?v=JzDvVgNDxo8"
+                },
+                {
+                  "n": 6,
+                  "title": "Lecture 6: Monty Hall, Simpson's Paradox",
+                  "url": "https://www.youtube.com/watch?v=fDcjhAKuhqQ"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw2",
+                  "title": "Homework 2",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w3",
+              "week": 3,
+              "title": "Lectures 7-9",
+              "due_at": "2027-02-01T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 7,
+                  "title": "Lecture 7: Gambler's Ruin and Random Variables",
+                  "url": "https://www.youtube.com/watch?v=PNrqCdslGi4"
+                },
+                {
+                  "n": 8,
+                  "title": "Lecture 8: Random Variables and Their Distributions",
+                  "url": "https://www.youtube.com/watch?v=k2BB0p8byGA"
+                },
+                {
+                  "n": 9,
+                  "title": "Lecture 9: Expectation, Indicator Random Variables, Linearity",
+                  "url": "https://www.youtube.com/watch?v=LX2q356N2rU"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw3",
+                  "title": "Homework 3",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w4",
+              "week": 4,
+              "title": "Lectures 10-11",
+              "due_at": "2027-02-08T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 10,
+                  "title": "Lecture 10: Expectation Continued",
+                  "url": "https://www.youtube.com/watch?v=P1fSFvhPf7Q"
+                },
+                {
+                  "n": 11,
+                  "title": "Lecture 11: The Poisson distribution",
+                  "url": "https://www.youtube.com/watch?v=TD1N4hxqMzY"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw4",
+                  "title": "Homework 4",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w5",
+              "week": 5,
+              "title": "Lectures 12-14",
+              "due_at": "2027-02-15T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 12,
+                  "title": "Lecture 12: Discrete vs. Continuous, the Uniform",
+                  "url": "https://www.youtube.com/watch?v=Tci---bVs60"
+                },
+                {
+                  "n": 13,
+                  "title": "Lecture 13: Normal distribution",
+                  "url": "https://www.youtube.com/watch?v=72QjzHnYvL0"
+                },
+                {
+                  "n": 14,
+                  "title": "Lecture 14: Location, Scale, and LOTUS",
+                  "url": "https://www.youtube.com/watch?v=9vp1Ll2NpRw"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw5",
+                  "title": "Homework 5",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w6",
+              "week": 6,
+              "title": "Lectures 15-17",
+              "due_at": "2027-02-22T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 15,
+                  "title": "Lecture 15: Midterm Review",
+                  "url": "https://www.youtube.com/watch?v=yFRZf81sB5k"
+                },
+                {
+                  "n": 16,
+                  "title": "Lecture 16: Exponential Distribution",
+                  "url": "https://www.youtube.com/watch?v=bM6nFDjvEns"
+                },
+                {
+                  "n": 17,
+                  "title": "Lecture 17: Moment Generating Functions",
+                  "url": "https://www.youtube.com/watch?v=N8O6zd6vTZ8"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw6",
+                  "title": "Homework 6",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w7",
+              "week": 7,
+              "title": "Lectures 18-20",
+              "due_at": "2027-03-01T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 18,
+                  "title": "Lecture 18: MGFs Continued",
+                  "url": "https://www.youtube.com/watch?v=tVDdx6xUOcs"
+                },
+                {
+                  "n": 19,
+                  "title": "Lecture 19: Joint, Conditional, and Marginal Distributions",
+                  "url": "https://www.youtube.com/watch?v=J70dP_AECzQ"
+                },
+                {
+                  "n": 20,
+                  "title": "Lecture 20: Multinomial and Cauchy",
+                  "url": "https://www.youtube.com/watch?v=xiVWNkQUqKk"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw7",
+                  "title": "Homework 7",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w8",
+              "week": 8,
+              "title": "Lectures 21-22",
+              "due_at": "2027-03-08T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 21,
+                  "title": "Lecture 21: Covariance and Correlation",
+                  "url": "https://www.youtube.com/watch?v=IujCYxtpszU"
+                },
+                {
+                  "n": 22,
+                  "title": "Lecture 22: Transformations and Convolutions",
+                  "url": "https://www.youtube.com/watch?v=yXwPUAIvFyg"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw8",
+                  "title": "Homework 8",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w9",
+              "week": 9,
+              "title": "Lectures 23-25",
+              "due_at": "2027-03-15T04:00:00-04:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 23,
+                  "title": "Lecture 23: Beta distribution",
+                  "url": "https://www.youtube.com/watch?v=UZjlBQbV1KU"
+                },
+                {
+                  "n": 24,
+                  "title": "Lecture 24: Gamma distribution and Poisson process",
+                  "url": "https://www.youtube.com/watch?v=Qjeswpm0cWY"
+                },
+                {
+                  "n": 25,
+                  "title": "Lecture 25: Order Statistics and Conditional Expectation",
+                  "url": "https://www.youtube.com/watch?v=2LR5JYbhyjg"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw9",
+                  "title": "Homework 9",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w10",
+              "week": 10,
+              "title": "Lectures 26-28",
+              "due_at": "2027-03-22T04:00:00-04:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 26,
+                  "title": "Lecture 26: Conditional Expectation Continued",
+                  "url": "https://www.youtube.com/watch?v=PgawcWisb0I"
+                },
+                {
+                  "n": 27,
+                  "title": "Lecture 27: Conditional Expectation given an R.V.",
+                  "url": "https://www.youtube.com/watch?v=gjBvCiRt8QA"
+                },
+                {
+                  "n": 28,
+                  "title": "Lecture 28: Inequalities",
+                  "url": "https://www.youtube.com/watch?v=UtXK_EQ3Pow"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw10",
+                  "title": "Homework 10",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            },
+            {
+              "id": "w11",
+              "week": 11,
+              "title": "Lectures 29-31",
+              "due_at": "2027-03-29T04:00:00-04:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 29,
+                  "title": "Lecture 29: Law of Large Numbers and Central Limit Theorem",
+                  "url": "https://www.youtube.com/watch?v=OprNqnHsVIA"
+                },
+                {
+                  "n": 30,
+                  "title": "Lecture 30: Chi-Square, Student-t, Multivariate Normal",
+                  "url": "https://www.youtube.com/watch?v=MF-XSJOsGqw"
+                },
+                {
+                  "n": 31,
+                  "title": "Lecture 31: Markov Chains",
+                  "url": "https://www.youtube.com/watch?v=8AJPs3gvNlY"
+                }
+              ],
+              "problem_sets": []
+            },
+            {
+              "id": "w12",
+              "week": 12,
+              "title": "Lectures 32-34",
+              "due_at": "2027-04-05T04:00:00-04:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 32,
+                  "title": "Lecture 32: Markov Chains Continued",
+                  "url": "https://www.youtube.com/watch?v=aBGOyZv2pZE"
+                },
+                {
+                  "n": 33,
+                  "title": "Lecture 33: Markov Chains Continued Further",
+                  "url": "https://www.youtube.com/watch?v=Q-pCzTpwPBU"
+                },
+                {
+                  "n": 34,
+                  "title": "Lecture 34: A Look Ahead",
+                  "url": "https://www.youtube.com/watch?v=ChS3K2O-h7o"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "hw11",
+                  "title": "Homework 11",
+                  "problems_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems",
+                  "solutions_url": "https://stat110.hsites.harvard.edu/strategic-practice-problems"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "yale-rlst145",
+          "title": "Yale RLST 145 Introduction to the Old Testament (Hebrew Bible)",
+          "short_title": "RLST 145",
+          "institution": "Yale",
+          "instructor": "Christine Hayes",
+          "area": "theology",
+          "url": "https://oyc.yale.edu/religious-studies/rlst-145",
+          "credits": 3,
+          "credits_earned": 0,
+          "status": "upcoming",
+          "deliverable": "Weekly lectures, readings, and a short Feynman reflection note",
+          "note": "",
+          "letter": null,
+          "gpa_points": null,
+          "average_score": null,
+          "graded_count": 0,
+          "missed_count": 0,
+          "total_units": 12,
+          "stream_count": 0,
+          "post_count": 0,
+          "weak_concepts": [],
+          "next_unlocked_unit": "w1",
+          "units": [
+            {
+              "id": "w1",
+              "week": 1,
+              "title": "Lectures 1-2",
+              "due_at": "2027-01-18T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 1,
+                  "title": "Lecture 1: The Parts of the Whole",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-1"
+                },
+                {
+                  "n": 2,
+                  "title": "Lecture 2: The Hebrew Bible in Its Ancient Near Eastern Setting: Biblical Religion in Context",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-2"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read1",
+                  "title": "Readings for Lectures 1-2",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-2",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w2",
+              "week": 2,
+              "title": "Lectures 3-4",
+              "due_at": "2027-01-25T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 3,
+                  "title": "Lecture 3: The Hebrew Bible in Its Ancient Near Eastern Setting: Genesis 1-4 in Context",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-3"
+                },
+                {
+                  "n": 4,
+                  "title": "Lecture 4: Doublets and Contradictions, Seams and Sources: Genesis 5-11 and the Historical-Critical Method",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-4"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read2",
+                  "title": "Readings for Lectures 3-4",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-4",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w3",
+              "week": 3,
+              "title": "Lectures 5-6",
+              "due_at": "2027-02-01T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 5,
+                  "title": "Lecture 5: Critical Approaches to the Bible: Introduction to Genesis 12-50",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-5"
+                },
+                {
+                  "n": 6,
+                  "title": "Lecture 6: Biblical Narrative: The Stories of the Patriarchs (Genesis 12-36)",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-6"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read3",
+                  "title": "Readings for Lectures 5-6",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-6",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w4",
+              "week": 4,
+              "title": "Lectures 7-8",
+              "due_at": "2027-02-08T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 7,
+                  "title": "Lecture 7: Israel in Egypt: Moses and the Beginning of Yahwism (Genesis 37- Exodus 4)",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-7"
+                },
+                {
+                  "n": 8,
+                  "title": "Lecture 8: Exodus: From Egypt to Sinai (Exodus 5-24, 32; Numbers)",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-8"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read4",
+                  "title": "Readings for Lectures 7-8",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-8",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w5",
+              "week": 5,
+              "title": "Lectures 9-10",
+              "due_at": "2027-02-15T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 9,
+                  "title": "Lecture 9: The Priestly Legacy: Cult and Sacrifice, Purity and Holiness in Leviticus and Numbers",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-9"
+                },
+                {
+                  "n": 10,
+                  "title": "Lecture 10: Biblical Law: The Three Legal Corpora of JE (Exodus), P (Leviticus and Numbers) and D (Deuteronomy)",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-10"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read5",
+                  "title": "Readings for Lectures 9-10",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-10",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w6",
+              "week": 6,
+              "title": "Lectures 11-12",
+              "due_at": "2027-02-22T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 11,
+                  "title": "Lecture 11: On the Steps of Moab: Deuteronomy",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-11"
+                },
+                {
+                  "n": 12,
+                  "title": "Lecture 12: The Deuteronomistic History: Life in the Land (Joshua and Judges)",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-12"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read6",
+                  "title": "Readings for Lectures 11-12",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-12",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w7",
+              "week": 7,
+              "title": "Lectures 13-14",
+              "due_at": "2027-03-01T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 13,
+                  "title": "Lecture 13: The Deuteronomistic History: Prophets and Kings (1 and 2 Samuel)",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-13"
+                },
+                {
+                  "n": 14,
+                  "title": "Lecture 14: The Deuteronomistic History: Response to Catastrophe (1 and 2 Kings)",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-14"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read7",
+                  "title": "Readings for Lectures 13-14",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-14",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w8",
+              "week": 8,
+              "title": "Lectures 15-16",
+              "due_at": "2027-03-08T04:00:00-05:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 15,
+                  "title": "Lecture 15: Hebrew Prophecy: The Non-Literary Prophets",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-15"
+                },
+                {
+                  "n": 16,
+                  "title": "Lecture 16: Literary Prophecy: Amos",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-16"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read8",
+                  "title": "Readings for Lectures 15-16",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-16",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w9",
+              "week": 9,
+              "title": "Lectures 17-18",
+              "due_at": "2027-03-15T04:00:00-04:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 17,
+                  "title": "Lecture 17: Literary Prophecy: Hosea and Isaiah",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-17"
+                },
+                {
+                  "n": 18,
+                  "title": "Lecture 18: Literary Prophecy: Micah, Zephaniah, Nahum and Habbakuk",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-18"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read9",
+                  "title": "Readings for Lectures 17-18",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-18",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w10",
+              "week": 10,
+              "title": "Lectures 19-20",
+              "due_at": "2027-03-22T04:00:00-04:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 19,
+                  "title": "Lecture 19: Literary Prophecy: Perspectives on the Exile (Jeremiah, Ezekiel and 2nd Isaiah)",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-19"
+                },
+                {
+                  "n": 20,
+                  "title": "Lecture 20: Responses to Suffering and Evil: Lamentations and Wisdom Literature",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-20"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read10",
+                  "title": "Readings for Lectures 19-20",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-20",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w11",
+              "week": 11,
+              "title": "Lectures 21-22",
+              "due_at": "2027-03-29T04:00:00-04:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 21,
+                  "title": "Lecture 21: Biblical Poetry: Psalms and Song of Songs",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-21"
+                },
+                {
+                  "n": 22,
+                  "title": "Lecture 22: The Restoration: 1 and 2 Chronicles, Ezra and Nehemiah",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-22"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read11",
+                  "title": "Readings for Lectures 21-22",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-22",
+                  "solutions_url": null
+                }
+              ]
+            },
+            {
+              "id": "w12",
+              "week": 12,
+              "title": "Lectures 23-24",
+              "due_at": "2027-04-05T04:00:00-04:00",
+              "status": "upcoming",
+              "raw_score": null,
+              "score": null,
+              "letter": null,
+              "late_days": 0,
+              "submitted_at": null,
+              "grader": null,
+              "stream_url": null,
+              "post_url": null,
+              "artifact_url": null,
+              "notes": null,
+              "lectures": [
+                {
+                  "n": 23,
+                  "title": "Lecture 23: Visions of the End: Daniel and Apocalyptic Literature",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-23"
+                },
+                {
+                  "n": 24,
+                  "title": "Lecture 24: Alternative Visions: Esther, Ruth, and Jonah",
+                  "url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-24"
+                }
+              ],
+              "problem_sets": [
+                {
+                  "id": "read12",
+                  "title": "Readings for Lectures 23-24",
+                  "problems_url": "https://oyc.yale.edu/religious-studies/rlst-145/lecture-24",
+                  "solutions_url": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "term": "2026-fall",
+      "label": "Fall 2026",
+      "starts": "2026-11-09",
+      "ends": "2027-02-01",
+      "weeks": 12,
+      "add_drop_ends": "2026-11-23",
+      "withdraw_ends": "2026-12-21",
+      "phase": "withdrawn",
+      "late_days_budget": 2,
+      "late_days_used": 0,
+      "dropped_in_add_drop": 0,
+      "term_gpa": null,
+      "note": "Initial five-class weeknight trial paused on Nov 15 as over-scoped alongside full-time work. Recorded honestly as withdrawn before switching to the two-course semester model.",
+      "courses": [
+        {
+          "id": "stat110",
+          "title": "Harvard Stat 110 — Probability",
+          "short_title": "Stat 110",
+          "institution": "Harvard",
+          "instructor": "Joe Blitzstein",
+          "area": "statistics",
+          "url": "https://stat110.hsites.harvard.edu/",
+          "credits": 4,
+          "credits_earned": 0,
+          "status": "withdrawn",
+          "status_date": "2026-11-15",
+          "deliverable": "",
+          "note": "Paused from five-class weeknight trial; restarting in Spring 2027.",
+          "letter": "W",
+          "gpa_points": null,
+          "average_score": null,
+          "graded_count": 0,
+          "missed_count": 0,
+          "total_units": 12,
+          "stream_count": 0,
+          "post_count": 0,
+          "next_unlocked_unit": null,
+          "units": []
+        },
+        {
+          "id": "mit-1801sc",
+          "title": "MIT 18.01SC Single Variable Calculus",
+          "short_title": "18.01SC",
+          "institution": "MIT",
+          "instructor": "David Jerison",
+          "area": "mathematics",
+          "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",
+          "credits": 4,
+          "credits_earned": 0,
+          "status": "withdrawn",
+          "status_date": "2026-11-15",
+          "deliverable": "",
+          "note": "",
+          "letter": "W",
+          "gpa_points": null,
+          "average_score": null,
+          "graded_count": 0,
+          "missed_count": 0,
+          "total_units": 12,
+          "stream_count": 0,
+          "post_count": 0,
+          "next_unlocked_unit": null,
+          "units": []
+        },
+        {
+          "id": "stanford-cs234",
+          "title": "Stanford CS234 Reinforcement Learning",
+          "short_title": "CS234",
+          "institution": "Stanford",
+          "instructor": "Emma Brunskill",
+          "area": "machine-learning",
+          "url": "https://web.stanford.edu/class/cs234/",
+          "credits": 3,
+          "credits_earned": 0,
+          "status": "withdrawn",
+          "status_date": "2026-11-15",
+          "deliverable": "",
+          "note": "",
+          "letter": "W",
+          "gpa_points": null,
+          "average_score": null,
+          "graded_count": 0,
+          "missed_count": 0,
+          "total_units": 8,
+          "stream_count": 0,
+          "post_count": 0,
+          "next_unlocked_unit": null,
+          "units": []
+        },
+        {
+          "id": "yale-rlst145",
+          "title": "Yale RLST 145 Introduction to the Old Testament (Hebrew Bible)",
+          "short_title": "RLST 145",
+          "institution": "Yale",
+          "instructor": "Christine Hayes",
+          "area": "theology",
+          "url": "https://oyc.yale.edu/religious-studies/rlst-145",
+          "credits": 3,
+          "credits_earned": 0,
+          "status": "withdrawn",
+          "status_date": "2026-11-15",
+          "deliverable": "",
+          "note": "",
+          "letter": "W",
+          "gpa_points": null,
+          "average_score": null,
+          "graded_count": 0,
+          "missed_count": 0,
+          "total_units": 12,
+          "stream_count": 0,
+          "post_count": 0,
+          "next_unlocked_unit": null,
+          "units": []
+        },
+        {
+          "id": "mit-6006",
+          "title": "MIT 6.006 Introduction to Algorithms",
+          "short_title": "6.006",
+          "institution": "MIT",
+          "instructor": "Erik Demaine, Jason Ku, Justin Solomon",
+          "area": "computer-science",
+          "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+          "credits": 4,
+          "credits_earned": 0,
+          "status": "withdrawn",
+          "status_date": "2026-11-15",
+          "deliverable": "",
+          "note": "",
+          "letter": "W",
+          "gpa_points": null,
+          "average_score": null,
+          "graded_count": 0,
+          "missed_count": 0,
+          "total_units": 12,
+          "stream_count": 0,
+          "post_count": 0,
+          "next_unlocked_unit": null,
+          "units": []
+        }
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "id": "harvard-justice",
+      "title": "Harvard Justice",
+      "short_title": "Justice",
+      "institution": "Harvard",
+      "instructor": "Michael Sandel",
+      "area": "philosophy",
+      "url": "https://www.edx.org/learn/justice/harvard-university-justice",
+      "unit_count": 0,
+      "solutions_policy": "none"
+    },
+    {
+      "id": "letters",
+      "title": "Augustine, Lewis, and the ESV",
+      "short_title": "Augustine, Lewis, and the ESV",
+      "institution": "Personal",
+      "instructor": "",
+      "area": "theology",
+      "url": "https://www.esv.org/",
+      "unit_count": 0,
+      "solutions_policy": "none"
+    },
+    {
+      "id": "mit-1401",
+      "title": "MIT 14.01 Principles of Microeconomics",
+      "short_title": "14.01",
+      "institution": "MIT",
+      "instructor": "",
+      "area": "economics",
+      "url": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-1801sc",
+      "title": "MIT 18.01SC Single Variable Calculus",
+      "short_title": "18.01SC",
+      "institution": "MIT",
+      "instructor": "David Jerison",
+      "area": "mathematics",
+      "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",
+      "unit_count": 13,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-1802sc",
+      "title": "MIT 18.02SC Multivariable Calculus",
+      "short_title": "18.02SC",
+      "institution": "MIT",
+      "instructor": "",
+      "area": "mathematics",
+      "url": "https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-1806",
+      "title": "MIT 18.06 Linear Algebra",
+      "short_title": "18.06",
+      "institution": "MIT",
+      "instructor": "Gilbert Strang",
+      "area": "mathematics",
+      "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-5111sc",
+      "title": "MIT 5.111SC Principles of Chemical Science",
+      "short_title": "5.111SC",
+      "institution": "MIT",
+      "instructor": "",
+      "area": "chemistry",
+      "url": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-6002",
+      "title": "MIT 6.002 Circuits and Electronics",
+      "short_title": "6.002",
+      "institution": "MIT",
+      "instructor": "",
+      "area": "engineering",
+      "url": "https://ocw.mit.edu/courses/6-002-circuits-and-electronics-spring-2007/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-6004",
+      "title": "MIT 6.004 Computation Structures",
+      "short_title": "6.004",
+      "institution": "MIT",
+      "instructor": "",
+      "area": "engineering",
+      "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-6006",
+      "title": "MIT 6.006 Introduction to Algorithms",
+      "short_title": "6.006",
+      "institution": "MIT",
+      "instructor": "Erik Demaine, Jason Ku, Justin Solomon",
+      "area": "computer-science",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+      "unit_count": 12,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-701sc",
+      "title": "MIT 7.01SC Fundamentals of Biology",
+      "short_title": "7.01SC",
+      "institution": "MIT",
+      "instructor": "",
+      "area": "biology",
+      "url": "https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-801sc",
+      "title": "MIT 8.01SC Classical Mechanics",
+      "short_title": "8.01SC",
+      "institution": "MIT",
+      "instructor": "Deepto Chakrabarty, Peter Dourmashkin, and others",
+      "area": "physics",
+      "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/",
+      "unit_count": 1,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "mit-802sc",
+      "title": "MIT 8.02SC Electricity and Magnetism",
+      "short_title": "8.02SC",
+      "institution": "MIT",
+      "instructor": "",
+      "area": "physics",
+      "url": "https://ocw.mit.edu/courses/8-02sc-physics-ii-electricity-and-magnetism-fall-2010/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "stanford-cs146s",
+      "title": "Stanford CS146S The Modern Software Developer",
+      "short_title": "CS146S",
+      "institution": "Stanford",
+      "instructor": "Mihail Eric",
+      "area": "computer-science",
+      "url": "https://themodernsoftware.dev/",
+      "unit_count": 0,
+      "solutions_policy": "optional"
+    },
+    {
+      "id": "stanford-cs224n",
+      "title": "Stanford CS224N NLP with Deep Learning",
+      "short_title": "CS224N",
+      "institution": "Stanford",
+      "instructor": "",
+      "area": "machine-learning",
+      "url": "https://web.stanford.edu/class/cs224n/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "stanford-cs229",
+      "title": "Stanford CS229 Machine Learning",
+      "short_title": "CS229",
+      "institution": "Stanford",
+      "instructor": "",
+      "area": "machine-learning",
+      "url": "https://cs229.stanford.edu/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "stanford-cs231n",
+      "title": "Stanford CS231n Deep Learning for Computer Vision",
+      "short_title": "CS231n",
+      "institution": "Stanford",
+      "instructor": "",
+      "area": "machine-learning",
+      "url": "https://cs231n.stanford.edu/",
+      "unit_count": 0,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "stanford-cs234",
+      "title": "Stanford CS234 Reinforcement Learning",
+      "short_title": "CS234",
+      "institution": "Stanford",
+      "instructor": "Emma Brunskill",
+      "area": "machine-learning",
+      "url": "https://web.stanford.edu/class/cs234/",
+      "unit_count": 8,
+      "solutions_policy": "none"
+    },
+    {
+      "id": "stanford-cs312",
+      "title": "Stanford CS 312 Deep Learning Alchemy",
+      "short_title": "CS 312",
+      "institution": "Stanford",
+      "instructor": "Tatsunori Hashimoto and Suhas Kotha",
+      "area": "machine-learning",
+      "url": "https://deep-learning-alchemy.github.io/",
+      "unit_count": 0,
+      "solutions_policy": "optional"
+    },
+    {
+      "id": "stat110",
+      "title": "Harvard Stat 110 — Probability",
+      "short_title": "Stat 110",
+      "institution": "Harvard",
+      "instructor": "Joe Blitzstein",
+      "area": "statistics",
+      "url": "https://stat110.hsites.harvard.edu/",
+      "unit_count": 12,
+      "solutions_policy": "required"
+    },
+    {
+      "id": "yale-econ159",
+      "title": "Yale ECON 159 Game Theory",
+      "short_title": "ECON 159",
+      "institution": "Yale",
+      "instructor": "Ben Polak",
+      "area": "economics",
+      "url": "https://oyc.yale.edu/economics/econ-159",
+      "unit_count": 0,
+      "solutions_policy": "optional"
+    },
+    {
+      "id": "yale-engl220",
+      "title": "Yale ENGL 220 Milton",
+      "short_title": "ENGL 220",
+      "institution": "Yale",
+      "instructor": "John Rogers",
+      "area": "literature",
+      "url": "https://oyc.yale.edu/english/engl-220",
+      "unit_count": 0,
+      "solutions_policy": "none"
+    },
+    {
+      "id": "yale-engl300",
+      "title": "Yale ENGL 300 Introduction to Theory of Literature",
+      "short_title": "ENGL 300",
+      "institution": "Yale",
+      "instructor": "Paul H. Fry",
+      "area": "literature",
+      "url": "https://oyc.yale.edu/english/engl-300",
+      "unit_count": 0,
+      "solutions_policy": "none"
+    },
+    {
+      "id": "yale-hist119",
+      "title": "Yale HIST 119 The Civil War and Reconstruction Era, 1845–1877",
+      "short_title": "HIST 119",
+      "institution": "Yale",
+      "instructor": "David Blight",
+      "area": "history",
+      "url": "https://oyc.yale.edu/history/hist-119",
+      "unit_count": 0,
+      "solutions_policy": "none"
+    },
+    {
+      "id": "yale-phil176",
+      "title": "Yale PHIL 176 Death",
+      "short_title": "PHIL 176",
+      "institution": "Yale",
+      "instructor": "Shelly Kagan",
+      "area": "philosophy",
+      "url": "https://oyc.yale.edu/philosophy/phil-176",
+      "unit_count": 0,
+      "solutions_policy": "none"
+    },
+    {
+      "id": "yale-rlst145",
+      "title": "Yale RLST 145 Introduction to the Old Testament (Hebrew Bible)",
+      "short_title": "RLST 145",
+      "institution": "Yale",
+      "instructor": "Christine Hayes",
+      "area": "theology",
+      "url": "https://oyc.yale.edu/religious-studies/rlst-145",
+      "unit_count": 12,
+      "solutions_policy": "none"
+    },
+    {
+      "id": "yale-rlst152",
+      "title": "Yale RLST 152 Introduction to the New Testament History and Literature",
+      "short_title": "RLST 152",
+      "institution": "Yale",
+      "instructor": "Dale B. Martin",
+      "area": "theology",
+      "url": "https://oyc.yale.edu/religious-studies/rlst-152",
+      "unit_count": 0,
+      "solutions_policy": "none"
+    }
+  ]
+}
