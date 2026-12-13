@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { IMAGES_DRAFTS_DIR } from "@/config/paths";
+import { getDraftPath, getPostPath, IMAGES_DRAFTS_DIR } from "@/config/paths";
 import { writeAtomicFile } from "@/utils/content/atomicFile";
 import { publishImagePaths } from "@/utils/content/draftImages";
 import {
@@ -24,10 +24,9 @@ export function POST(request: NextRequest) {
 
 async function publishDraft({
   slug,
-  paths,
 }: PostTransitionTarget): Promise<NextResponse> {
-  const publishedPath = paths.publishedPath(slug);
-  const draftPath = paths.draftPath(slug);
+  const publishedPath = getPostPath(slug);
+  const draftPath = getDraftPath(slug);
 
   // Check if already published
   if (fs.existsSync(publishedPath)) {

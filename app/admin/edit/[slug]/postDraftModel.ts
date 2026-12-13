@@ -71,33 +71,19 @@ export function adjacentSlugs(
 export type LoadedPost = {
   content: string;
   title?: string;
-  subtitle?: string;
   format?: string;
   date: string;
-  updated?: string;
   tags?: string;
 };
 
-/** Frontmatter, in key order, for a post or essay opened from disk. */
-export function loadedFrontmatter(
-  data: LoadedPost,
-  isEssay: boolean
-): Record<string, unknown> {
-  return isEssay
-    ? {
-        title: data.title,
-        subtitle: data.subtitle,
-        ...(data.format ? { format: data.format } : {}),
-        date: data.date,
-        ...(data.updated ? { updated: data.updated } : {}),
-        ...(data.tags ? { tags: data.tags } : {}),
-      }
-    : {
-        title: data.title,
-        ...(data.format ? { format: data.format } : {}),
-        tags: data.tags,
-        date: data.date,
-      };
+/** Frontmatter, in key order, for a post opened from disk. */
+export function loadedFrontmatter(data: LoadedPost): Record<string, unknown> {
+  return {
+    title: data.title,
+    ...(data.format ? { format: data.format } : {}),
+    tags: data.tags,
+    date: data.date,
+  };
 }
 
 /** The save-post body for parsed editor text. */
@@ -106,14 +92,12 @@ export function saveRequestBody({
   content,
   slug,
   isNew,
-  isEssay,
   fallbackDate,
 }: {
   frontmatter: DraftFrontmatter;
   content: string;
   slug: string;
   isNew: boolean;
-  isEssay: boolean;
   /** The loaded date, used when the frontmatter date is blank. */
   fallbackDate: string;
 }) {
@@ -125,13 +109,6 @@ export function saveRequestBody({
     date: (frontmatter.date || fallbackDate).trim(),
     content,
     isNew,
-    ...(isEssay
-      ? {
-          kind: "essay" as const,
-          subtitle: (frontmatter.subtitle ?? "").trim(),
-          updated: frontmatter.updated ?? "",
-        }
-      : {}),
   };
 }
 

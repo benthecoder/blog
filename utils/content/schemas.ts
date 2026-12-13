@@ -72,15 +72,6 @@ export const postFrontmatterSchema = z.strictObject({
 });
 export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>;
 
-export const essayFrontmatterSchema = z.strictObject({
-  title: z.string(),
-  subtitle: z.string().optional(),
-  date: dateTextSchema,
-  updated: dateTextSchema.optional(),
-  tags: tagsSchema.optional(),
-  format: postFormatSchema.optional(),
-});
-
 // Loose: wiki pages are a personal encyclopedia and may carry any extra
 // metadata (the wiki editor preserves it on save). The known fields are typed.
 export const wikiFrontmatterSchema = z.looseObject({
@@ -125,11 +116,9 @@ const typedText = z
 
 export const draftFrontmatterSchema = z.looseObject({
   title: typedText,
-  subtitle: typedText,
   tags: z
     .union([typedText, z.array(z.string()).transform((t) => t.join(", "))])
     .nullish(),
   date: dateTextSchema.nullish(),
-  updated: dateTextSchema.nullish(),
   format: postFormatSchema.nullish(),
 });

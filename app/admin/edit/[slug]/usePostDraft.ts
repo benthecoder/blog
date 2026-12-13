@@ -14,7 +14,6 @@ import {
   writeDraftBackup,
   removeDraftBackup,
 } from "@/utils/content/draftRecovery";
-import type { ContentKind } from "@/utils/content/kind";
 
 import {
   publishImagePaths,
@@ -36,7 +35,6 @@ import {
 
 interface UsePostDraftArgs {
   slug: string;
-  kind?: ContentKind;
   isNew: boolean;
   searchParams: ReturnType<typeof useSearchParams>;
   router: ReturnType<typeof useRouter>;
@@ -61,7 +59,6 @@ interface UsePostDraftArgs {
  */
 export function usePostDraft({
   slug,
-  kind = "post",
   isNew,
   searchParams,
   router,
@@ -70,13 +67,7 @@ export function usePostDraft({
   formatMarkdown,
 }: UsePostDraftArgs) {
   const dateParam = isNew ? searchParams.get("date") : null;
-  const isEssay = kind === "essay";
-  // Post requests stay exactly as before; essays add a kind marker.
-  const kindQuery = isEssay ? "&kind=essay" : "";
-  const kindBody = isEssay ? { kind } : {};
-  // Essay slugs can't collide with post recovery copies in localStorage.
-  const recoverySlug = isEssay ? `essay-${slug}` : slug;
-  const recoveryKey = draftRecoveryKey(recoverySlug, dateParam);
+  const recoveryKey = draftRecoveryKey(slug, dateParam);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const loading = loadedKey !== recoveryKey;
   const latestMarkdownRef = useRef("");
@@ -171,7 +162,7 @@ export function usePostDraft({
 
   // Fetch all posts to determine prev/next for existing posts
   useEffect(() => {
-    if (isNew || isEssay) return;
+    if (isNew) return;
 
     let cancelled = false;
 
@@ -189,7 +180,7 @@ export function usePostDraft({
     return () => {
       cancelled = true;
     };
-  }, [slug, isNew, isEssay]);
+  }, [slug, isNew]);
 
   // Prev/next dates for new posts: pure function of the date param
   const prevDate = dateParam ? shiftDate(dateParam, -1) : null;
@@ -225,12 +216,9 @@ export function usePostDraft({
     };
 
     if (!isNew) {
-      fetch(
-        `/api/admin/get-post?slug=${encodeURIComponent(slug)}${kindQuery}`,
-        {
-          signal: controller.signal,
-        }
-      )
+      fetch(`/api/admin/get-post?slug=${encodeURIComponent(slug)}`, {
+        signal: controller.signal,
+      })
         .then(async (res) => {
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || "Could not load post");
@@ -240,7 +228,7 @@ export function usePostDraft({
           if (controller.signal.aborted) return;
           const rawContent = stringifyFrontmatter(
             data.content,
-            loadedFrontmatter(data, isEssay)
+            loadedFrontmatter(data)
           );
           setMarkdown(rawContent);
           setDate(data.date);
@@ -288,7 +276,7 @@ export function usePostDraft({
     };
     // confirmAction/notify are page-level helpers, not load triggers
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, isNew, isEssay, kindQuery, dateParam, recoveryKey]);
+  }, [slug, isNew, dateParam, recoveryKey]);
 
   const saveMarkdown = useCallback(
     async (toSave: string, auto: boolean) => {
@@ -323,7 +311,6 @@ export function usePostDraft({
               content,
               slug: slugToUse,
               isNew,
-              isEssay,
               fallbackDate: date,
             })
           ),
@@ -340,9 +327,7 @@ export function usePostDraft({
           savedTimerRef.current = setTimeout(() => setSavedFlash(false), 2000);
 
           if (latestMarkdownRef.current === toSave) {
-            removeDraftBackup(
-              draftRecoveryKey(recoverySlug, searchParams.get("date"))
-            );
+            removeDraftBackup(draftRecoveryKey(slug, searchParams.get("date")));
             removeDraftBackup(`draft-${slugToUse}`);
             if (isNew) {
               const legacy = readDraftBackup("draft-new");
@@ -378,7 +363,7 @@ export function usePostDraft({
     },
     // notify is a page-level helper
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [slug, isNew, isEssay, recoverySlug, searchParams, date, router, isDraft]
+    [slug, isNew, searchParams, date, router, isDraft]
   );
 
   // Stable identity per markdown: dep of the cmd+S keydown effect below.
@@ -427,7 +412,7 @@ export function usePostDraft({
       const response = await fetch("/api/admin/publish-post", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, ...kindBody }),
+        body: JSON.stringify({ slug }),
       });
 
       const data = await response.json();
@@ -456,7 +441,7 @@ export function usePostDraft({
       const response = await fetch("/api/admin/unpublish-post", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, ...kindBody }),
+        body: JSON.stringify({ slug }),
       });
 
       const data = await response.json();
@@ -478,7 +463,7 @@ export function usePostDraft({
   const handleDelete = () => {
     if (loading || publishing || templateLoading || deletingRef.current) return;
     confirmAction(
-      isEssay ? "delete this essay?" : "delete this post?",
+      "delete this post?",
       "The file is removed and this can't be undone.",
       ["keep", "delete"],
       async () => {
@@ -491,7 +476,7 @@ export function usePostDraft({
           // A request already on the wire must finish before deleting its file.
           await saveSettledRef.current;
           const response = await fetch(
-            `/api/admin/delete-post?slug=${encodeURIComponent(slug)}${kindQuery}`,
+            `/api/admin/delete-post?slug=${encodeURIComponent(slug)}`,
             { method: "DELETE" }
           );
 
@@ -499,14 +484,12 @@ export function usePostDraft({
 
           if (response.ok) {
             removeDraftBackup(recoveryKey);
-            notify(isEssay ? "✓ Essay deleted" : "✓ Post deleted");
+            notify("✓ Post deleted");
             deleted = true;
             initialContentRef.current = { markdown: latestMarkdownRef.current };
             wasDirtyRef.current = false;
             setHasUnsavedChanges(false);
-            router.replace(
-              data.nextHref || (isEssay ? "/admin/essays" : "/admin")
-            );
+            router.replace(data.nextHref || "/admin");
           } else {
             deletingRef.current = false;
             notify(`✗ Error: ${data.error}`);

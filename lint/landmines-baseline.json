@@ -2,7 +2,6 @@
   "no-cold-import-in-test": {
     "utils/chunking/embeddingChanges.test.ts": 4,
     "utils/chunking/processPosts.test.ts": 6,
-    "utils/content/essays.test.ts": 3,
     "utils/content/imageMeta.test.ts": 5,
     "utils/content/links.test.ts": 2,
     "utils/content/posts.test.ts": 7,
@@ -44,7 +43,6 @@
     "utils/chunking/mapZoom.test.ts": 1,
     "utils/chunking/processPosts.test.ts": 3,
     "utils/content/draftRecovery.test.ts": 3,
-    "utils/content/essays.test.ts": 2,
     "utils/content/imageMeta.test.ts": 5,
     "utils/content/links.test.ts": 3,
     "utils/content/papers.test.ts": 1,
