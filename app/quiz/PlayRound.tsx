@@ -10,6 +10,7 @@ import {
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
+import { ItemPlacard } from "./ItemPlacard";
 import { PanFrame } from "./PanFrame";
 import {
   isWide,
@@ -19,6 +20,7 @@ import {
   type QuizItem,
   type Round,
 } from "./quiz";
+import { cue } from "./sound";
 
 /** Up to this many choices, the names stay on screen as a list to click. */
 const LIST_LIMIT = 36;
@@ -50,6 +52,7 @@ export function PlayRound({
   const [typed, setTyped] = useState("");
   const [active, setActive] = useState(0);
   const [unclear, setUnclear] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const listId = useId();
@@ -59,14 +62,31 @@ export function PlayRound({
   const left = choices.filter((c) => !misses.includes(c.name));
   const matches = suggest(typed, left).slice(0, SUGGESTIONS);
   const showList = choices.length <= LIST_LIMIT;
+  const details = [item.medium, item.dimensions].filter(Boolean).join(" · ");
 
   const guess = (choice: QuizChoice) => {
     if (!open || misses.includes(choice.name)) return;
-    if (choice.name === item.answer) onUpdate({ ...round, outcome: "solved" });
-    else onUpdate({ ...round, misses: [...misses, choice.name] });
+    if (choice.name === item.answer) {
+      cue("success");
+      onUpdate({ ...round, outcome: "solved" });
+    } else {
+      cue("error");
+      onUpdate({ ...round, misses: [...misses, choice.name] });
+    }
     setTyped("");
     setActive(0);
     input.current?.focus();
+  };
+
+  const reveal = () => {
+    if (!open) return;
+    cue("droplet");
+    onUpdate({ ...round, outcome: "revealed" });
+  };
+
+  const advance = () => {
+    cue("page");
+    onNext();
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -80,6 +100,7 @@ export function PlayRound({
       const choice = matches[active] ?? resolveAnswer(typed, left);
       setUnclear(!choice);
       if (choice) guess(choice);
+      else if (typed.trim()) cue("error");
     } else if (event.key === "Escape") {
       setTyped("");
     }
@@ -98,16 +119,22 @@ export function PlayRound({
   }, [upcoming]);
 
   useEffect(() => {
+    if (zoomed) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.target instanceof HTMLInputElement) return;
-      if (event.key === "n" && !open) onNext();
-      if (event.key === "s" && open)
+      if (event.key === "n" && !open) {
+        cue("page");
+        onNext();
+      }
+      if (event.key === "s" && open) {
+        cue("droplet");
         onUpdate({ ...round, outcome: "revealed" });
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, round, onNext, onUpdate]);
+  }, [open, zoomed, round, onNext, onUpdate]);
 
   const expanded = open && matches.length > 0;
 
@@ -123,17 +150,26 @@ export function PlayRound({
         {wide ? (
           <PanFrame item={item} />
         ) : (
-          <Image
-            src={item.image}
-            alt={open ? "The item to name" : `${item.title}, by ${item.answer}`}
-            width={Math.round(item.ratio * 1000)}
-            height={1000}
-            unoptimized
-            priority
-            referrerPolicy="no-referrer"
-            className="quiz-work size-auto max-w-full"
-            data-quiz-image
-          />
+          <Button
+            size="inline"
+            onClick={() => setZoomed(true)}
+            aria-label="Inspect full size"
+            className="block cursor-zoom-in text-left"
+          >
+            <Image
+              src={item.image}
+              alt={
+                open ? "The item to name" : `${item.title}, by ${item.answer}`
+              }
+              width={Math.round(item.ratio * 1000)}
+              height={1000}
+              unoptimized
+              priority
+              referrerPolicy="no-referrer"
+              className="quiz-work size-auto max-w-full"
+              data-quiz-image
+            />
+          </Button>
         )}
       </div>
 
@@ -246,15 +282,19 @@ export function PlayRound({
                 </ul>
               )
             )}
-            {misses.length > 0 && (
+            <div className="mt-4 flex items-baseline gap-4">
               <Button
                 size="inline"
-                className="mt-4 text-sm underline decoration-line underline-offset-4 hover:decoration-accent"
-                onClick={() => onUpdate({ ...round, outcome: "revealed" })}
+                className="text-sm text-muted underline decoration-line underline-offset-4 hover:text-primary hover:decoration-accent"
+                onClick={reveal}
+                aria-keyshortcuts="s"
               >
                 show answer
               </Button>
-            )}
+              <span className="hidden text-xs text-muted sm:pointer-fine:inline">
+                s to reveal
+              </span>
+            </div>
           </>
         ) : (
           <div className="mt-3" role="status" aria-label="Answer">
@@ -265,36 +305,57 @@ export function PlayRound({
                   : `right, on try ${misses.length + 1}`}
               </p>
             )}
-            <p className="mt-1 text-2xl text-primary">{item.answer}</p>
-            <p className="mt-3 text-sm text-secondary">{item.title}</p>
+            <p className="mt-2 text-xs text-muted">
+              {item.group.toLowerCase()}
+            </p>
+            <p className="mt-0.5 text-2xl text-primary">{item.answer}</p>
+            <p className="mt-2 text-sm text-secondary">{item.title}</p>
             {item.meta && <p className="text-sm text-muted">{item.meta}</p>}
+            {details && <p className="mt-1 text-xs text-muted">{details}</p>}
+            {item.note && (
+              <p className="mt-4 text-sm leading-relaxed text-primary">
+                {item.note}
+              </p>
+            )}
             {item.sourceUrl && (
               <a
                 href={item.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="focus-ring mt-3 inline-block text-xs text-link underline decoration-line underline-offset-4 hover:decoration-accent"
+                className="focus-ring mt-4 inline-block text-xs text-link underline decoration-line underline-offset-4 hover:decoration-accent"
               >
                 {item.sourceLabel ? `image: ${item.sourceLabel}` : "source"}
               </a>
             )}
             {misses.length > 0 && (
-              <p className="mt-6 text-xs text-muted">
+              <p className="mt-5 text-xs text-muted">
                 you said {misses.join(", ")}
               </p>
             )}
-            <Button
-              ref={next}
-              variant="outline"
-              className="mt-8"
-              onClick={onNext}
-              aria-keyshortcuts="n"
-            >
-              {index + 1 < total ? "next" : "finish"}
-            </Button>
+            <div className="mt-7 flex items-baseline gap-4">
+              <Button
+                ref={next}
+                variant="outline"
+                onClick={advance}
+                aria-keyshortcuts="n"
+              >
+                {index + 1 < total ? "next" : "finish"}
+              </Button>
+              <span className="hidden text-xs text-muted sm:pointer-fine:inline">
+                n for next
+              </span>
+            </div>
           </div>
         )}
       </div>
+
+      {zoomed && (
+        <ItemPlacard
+          item={item}
+          hideIdentity={open}
+          onClose={() => setZoomed(false)}
+        />
+      )}
     </section>
   );
 }

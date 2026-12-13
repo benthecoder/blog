@@ -224,11 +224,11 @@ test("the end screen sets works in justified rows, captions on each image's left
       })
       .click();
   }
-  const tiles = page.getByRole("list", { name: "Items" }).locator("li a");
+  const tiles = page.getByRole("list", { name: "Items" }).locator("li button");
   await expect(tiles).toHaveCount(10);
-  const boxes = await tiles.evaluateAll((links) =>
-    links.map((link) => {
-      const [image, caption] = [...link.children].map((el) =>
+  const boxes = await tiles.evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const [image, caption] = [...button.children].map((el) =>
         el.getBoundingClientRect()
       );
       return { image: image!, caption: caption! };
@@ -252,4 +252,33 @@ test("the end screen sets works in justified rows, captions on each image's left
   // Every row but the last runs flush to the right edge.
   for (const [, { right }] of ordered.slice(0, -1))
     expect(Math.abs(list!.x + list!.width - right)).toBeLessThan(2);
+
+  // Clicking a summary tile opens its museum placard dialog.
+  await tiles.first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "close" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("gallery filters by movement and search, and opens a museum placard", async ({
+  page,
+}) => {
+  await page.goto("/quiz/art/gallery");
+  const tiles = page
+    .getByRole("list", { name: "Gallery works" })
+    .locator("li button");
+  await expect(tiles.first()).toBeVisible();
+
+  await page
+    .getByRole("searchbox", { name: "filter by artist or title" })
+    .fill("mona lisa");
+  await expect(tiles).toHaveCount(1);
+  await tiles.first().click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Leonardo da Vinci");
+  await expect(dialog).toContainText("Mona Lisa");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });

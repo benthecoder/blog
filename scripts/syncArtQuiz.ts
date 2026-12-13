@@ -38,6 +38,7 @@ import {
   TITLES,
   type ArtSource,
 } from "./artQuiz/config";
+import { fetchWorkDetails, type WorkDetail } from "./artQuiz/details";
 import { fetchHighlights, fetchMuseumImages } from "./artQuiz/museums";
 import { mirrorQuizImages } from "./artQuiz/r2";
 import { fetchCreators, fetchPool, fetchWorksBy } from "./artQuiz/wikidata";
@@ -75,7 +76,8 @@ type ResolvedSource = {
 type ImageResult = ResolvedSource | { reason: string };
 
 type Accepted = Candidate &
-  ResolvedSource & {
+  ResolvedSource &
+  WorkDetail & {
     image: string;
     tile: string;
     ratio: number;
@@ -400,11 +402,22 @@ async function main() {
     await fill(candidates, () => accepted.length >= target);
   }
 
+  const details = await fetchWorkDetails(
+    accepted.map((w) => ({
+      qid: w.qid,
+      met: w.work.met,
+      aic: w.work.aic,
+      cma: w.work.cma,
+    })),
+    CACHE,
+    fresh
+  );
+
   const finalWorks: Accepted[] = accepted
     .map((w) => {
       const m = mirrored.get(w.qid);
       if (!m) throw new Error(`Missing mirrored image for ${w.qid}`);
-      return { ...w, ...m };
+      return { ...w, ...m, ...details[w.qid] };
     })
     .sort((a, b) => b.score - a.score || b.sitelinks - a.sitelinks);
 
@@ -444,6 +457,9 @@ function writeOutputs(accepted: Accepted[], rejected: Rejection[]) {
       tile: w.tile,
       ratio: w.ratio,
       ...(meta ? { meta } : {}),
+      ...(w.medium ? { medium: w.medium } : {}),
+      ...(w.dimensions ? { dimensions: w.dimensions } : {}),
+      ...(w.note ? { note: w.note } : {}),
       sourceLabel: SOURCE_LABEL[w.source],
       sourceUrl: w.sourceUrl,
       ...(pan && Object.keys(pan).length > 0 ? { pan } : {}),

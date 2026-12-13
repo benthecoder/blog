@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Works wider than this ratio get a pannable frame. */
 export const WIDE_RATIO = 2.5;
 
-/** Clamped aspect ratio bounds for justified summary tiles. */
+/** Clamped aspect ratio bounds for justified summary and gallery tiles. */
 export const ROW_RATIO = { min: 0.6, max: 2.4 } as const;
 
 const QuizItemSchema = z.object({
@@ -15,6 +15,9 @@ const QuizItemSchema = z.object({
   tile: z.string().min(1).optional(),
   ratio: z.number().positive(),
   meta: z.string().optional(),
+  medium: z.string().optional(),
+  dimensions: z.string().optional(),
+  note: z.string().optional(),
   sourceLabel: z.string().optional(),
   sourceUrl: z.string().url().optional(),
   pan: z
@@ -32,7 +35,7 @@ export type QuizItem = z.infer<typeof QuizItemSchema>;
 /** count: how many items share this answer, which ranks autocomplete ties. */
 export type QuizChoice = { name: string; group: string; count: number };
 
-export type QuizGroup = { name: string; count: number };
+export type QuizGroup = { name: string; count: number; answers: number };
 
 export type QuizConfig = {
   /** Public URL to the JSON deck, fetched client-side so it stays out of RSC HTML. */
@@ -41,6 +44,8 @@ export type QuizConfig = {
   prompt: string;
   /** Accessible label for the answer input (e.g. "artist"). */
   answerLabel: string;
+  /** Plural noun for answers in setup counts (e.g. "artists"). */
+  answerNoun: string;
   /** Label for the filter groups on setup (e.g. "movements"). */
   groupLabel: string;
   /** Plural noun for items in counts (e.g. "works"). */
@@ -61,7 +66,7 @@ export type Game =
   | { phase: "playing"; rounds: Round[]; at: number }
   | { phase: "done"; rounds: Round[] };
 
-export type Row = { items: Round[]; sum: number; full: boolean };
+export type JustifiedRow<T> = { items: T[]; sum: number; full: boolean };
 
 export const isWide = (item: Pick<QuizItem, "ratio">) =>
   item.ratio > WIDE_RATIO;
@@ -166,8 +171,15 @@ export function summarizeGroups(
   order?: readonly string[]
 ): QuizGroup[] {
   const counts = new Map<string, number>();
+  const answers = new Map<string, Set<string>>();
   for (const item of items) {
     counts.set(item.group, (counts.get(item.group) ?? 0) + 1);
+    let set = answers.get(item.group);
+    if (!set) {
+      set = new Set<string>();
+      answers.set(item.group, set);
+    }
+    set.add(item.answer);
   }
   const names = order
     ? [
@@ -177,7 +189,11 @@ export function summarizeGroups(
           .sort((a, b) => a.localeCompare(b)),
       ]
     : [...counts.keys()].sort((a, b) => a.localeCompare(b));
-  return names.map((name) => ({ name, count: counts.get(name) ?? 0 }));
+  return names.map((name) => ({
+    name,
+    count: counts.get(name) ?? 0,
+    answers: answers.get(name)?.size ?? 0,
+  }));
 }
 
 export function rowRatio(item: Pick<QuizItem, "ratio">): number {
@@ -187,31 +203,32 @@ export function rowRatio(item: Pick<QuizItem, "ratio">): number {
 /** Greedy justification: fill a row until its shared height drops to the
  * target, closing it at whichever break lands nearer the target. The last row
  * keeps the target height and sits left, like a paragraph's last line. */
-export function justify(
-  rounds: readonly Round[],
+export function justify<T>(
+  entries: readonly T[],
+  ratioOf: (entry: T) => number,
   width: number,
   target: number,
   gap: number
-): Row[] {
-  const rows: Row[] = [];
-  let row: Round[] = [];
+): JustifiedRow<T>[] {
+  const rows: JustifiedRow<T>[] = [];
+  let row: T[] = [];
   let sum = 0;
   const height = (n: number, s: number) => (width - gap * (n - 1)) / s;
-  for (const round of rounds) {
-    const r = rowRatio(round.item);
+  for (const entry of entries) {
+    const r = ratioOf(entry);
     const h = height(row.length + 1, sum + r);
     if (h > target) {
-      row.push(round);
+      row.push(entry);
       sum += r;
       continue;
     }
     const before = row.length > 0 ? height(row.length, sum) : Infinity;
     if (before / target < target / h) {
       rows.push({ items: row, sum, full: true });
-      row = [round];
+      row = [entry];
       sum = r;
     } else {
-      rows.push({ items: [...row, round], sum: sum + r, full: true });
+      rows.push({ items: [...row, entry], sum: sum + r, full: true });
       row = [];
       sum = 0;
     }
