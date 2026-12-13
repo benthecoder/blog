@@ -22,11 +22,11 @@ function stripHtml(text: string): string {
   return text
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&ndash;|&#8211;/g, "–")
     .replace(/&mdash;|&#8212;/g, "—")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }
