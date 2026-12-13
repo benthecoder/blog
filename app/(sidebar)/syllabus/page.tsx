@@ -2,17 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "@/utils/pageMetadata";
 import { Section } from "@/components/layout/Section";
-import ActivityHeatmap from "@/components/syllabus/ActivityHeatmap";
 import CourseRow from "@/components/syllabus/CourseRow";
-import EnrolledSchedule from "@/components/syllabus/EnrolledSchedule";
+import TranscriptList from "@/components/syllabus/TranscriptList";
 import {
-  SESSION_HOURS,
   UP_NEXT,
   courseCitation,
   humanName,
   mergedCourse,
 } from "@/lib/curriculum";
-import { data, plain } from "@/lib/syllabus";
+import {
+  currentTermOf,
+  formatGpa,
+  formatPhase,
+  formatShortDate,
+  gradeLabel,
+  loadTranscript,
+  type TranscriptCourse,
+} from "@/lib/transcript";
 
 export const metadata: Metadata = pageMetadata({
   title: "syllabus",
@@ -20,25 +26,29 @@ export const metadata: Metadata = pageMetadata({
   path: "/syllabus",
 });
 
-function countClass(n: number) {
-  return n > 0 ? "text-danger" : undefined;
+function standingTone(label: string): string {
+  const lower = label.toLowerCase();
+  if (lower.includes("probation")) return "text-danger font-bold";
+  if (lower.includes("dean")) return "text-success font-bold";
+  return "text-primary";
 }
 
-// Sections run in time order: what I have done, what I am taking, what
-// comes next, then everything else.
-export default function SyllabusPage() {
-  const due = data.review?.due || [];
-  const weak = data.review?.weak || [];
-  const totals = data.totals || { hours: 0, sessions: 0, courses: 0 };
-  const late = totals.late ?? 0;
-  const missed = totals.missed ?? 0;
-  const streak = totals.streak ?? 0;
-  const dueLabel = due.length
-    ? due.map((item) => plain(item.title || item.concept_id)).join(", ")
-    : "nothing due";
-  const weakLabel = weak.length
-    ? weak.map((item) => plain(item.title || item.concept_id)).join(", ")
-    : "none";
+function courseTrackTone(
+  course: TranscriptCourse
+): "muted" | "danger" | "success" {
+  if (course.status === "failed" || course.letter === "F") return "danger";
+  if (course.status === "passed") return "success";
+  return "muted";
+}
+
+export default async function SyllabusPage() {
+  const transcript = await loadTranscript();
+  const { standing } = transcript;
+  const currentTerm = currentTermOf(transcript);
+  const weakLabel =
+    standing.weak_concepts.length > 0
+      ? standing.weak_concepts.join(", ")
+      : "none";
 
   return (
     <>
@@ -46,48 +56,94 @@ export default function SyllabusPage() {
         <h1>syllabus</h1>
         <p>
           my RL gym: I put in the reps, read the reward signal, and train how I
-          think. <Link href={`/syllabus/about`}>learn more</Link>. the weekly
-          record for Stat 110 and Alchemy is on{" "}
-          <Link href="/learning">learning</Link>
+          think. <Link href="/syllabus/about">learn more</Link>
         </p>
       </article>
 
       <div className="mt-12 space-y-12">
         <Section
-          id="progress"
-          title="progress"
-          more={[{ href: `/syllabus/all#map`, label: "knowledge map" }]}
+          id="standing"
+          title="standing"
+          more={[{ href: "/syllabus/all#map", label: "knowledge map" }]}
         >
-          <ActivityHeatmap />
-          <div className="mt-4 space-y-1 text-sm text-muted">
+          <div className="space-y-1 text-sm text-muted tabular-nums">
             <p className="m-0">
-              {totals.hours ?? 0} hours · {totals.sessions ?? 0} sessions ·{" "}
-              {totals.courses ?? 0} courses
+              <span className={standingTone(standing.label)}>
+                {standing.label.toLowerCase()}
+              </span>
+              {` · gpa ${formatGpa(standing.cumulative_gpa)} · ${standing.credits_earned} credits earned`}
             </p>
             <p className="m-0">
-              <span className={countClass(late)}>{late} late</span>
-              {" · "}
-              <span className={countClass(missed)}>{missed} missed</span>
-              {` · streak ${streak}`}
+              {`cap ${standing.max_courses} courses/term · ${standing.total_streams} streams · ${standing.total_posts} notes · as of ${formatShortDate(transcript.as_of)}`}
             </p>
-            <p className="m-0">
-              review: {dueLabel} · weak concepts: {weakLabel}
-            </p>
+            <p className="m-0">{`weak concepts: ${weakLabel}`}</p>
           </div>
         </Section>
 
+        {currentTerm ? (
+          <Section
+            id="enrolled"
+            title={currentTerm.label.toLowerCase()}
+            note={`${formatPhase(currentTerm.phase)} · ${formatShortDate(currentTerm.starts)} – ${formatShortDate(currentTerm.ends)} · weekly due mon 4am et · ${currentTerm.late_days_used}/${currentTerm.late_days_budget} late days used`}
+          >
+            <ol className="m-0 list-none space-y-4 p-0">
+              {currentTerm.courses.map((course) => {
+                const citation =
+                  courseCitation(course.id) || course.institution;
+                const progress = `${course.graded_count} of ${course.total_units} weeks`;
+                const nextUnit = course.next_unlocked_unit
+                  ? `next ${course.next_unlocked_unit}`
+                  : "term complete";
+                const facts = [
+                  citation,
+                  `${course.credits} cr`,
+                  progress,
+                  nextUnit,
+                  course.stream_count > 0
+                    ? `${course.stream_count} streamed`
+                    : "",
+                ].filter(Boolean);
+
+                return (
+                  <li key={course.id}>
+                    <CourseRow
+                      href={`/syllabus/${course.id}`}
+                      title={humanName(course)}
+                      track={gradeLabel(course)}
+                      trackTone={courseTrackTone(course)}
+                      meta={
+                        <>
+                          {facts.join(" · ")}
+                          {course.missed_count > 0 ? (
+                            <>
+                              {" · "}
+                              <span className="text-danger">
+                                {course.missed_count} missed
+                              </span>
+                            </>
+                          ) : null}
+                        </>
+                      }
+                    />
+                  </li>
+                );
+              })}
+            </ol>
+          </Section>
+        ) : null}
+
         <Section
-          id="enrolled"
-          title="enrolled this semester"
-          note={`weeknights, ${SESSION_HOURS}, each due by 11:59pm that night`}
+          id="transcript"
+          title="transcript"
+          note="weeks 1–2 add/drop · weeks 3–6 withdraw (W) · after week 6 locked (below 60% stamps F)"
         >
-          <EnrolledSchedule />
+          <TranscriptList terms={transcript.terms} />
         </Section>
 
         <Section
           id="up-next"
           title="up next"
-          more={[{ href: `/syllabus/all`, label: "all courses" }]}
+          more={[{ href: "/syllabus/all", label: "all courses" }]}
         >
           <ul className="m-0 list-none space-y-4 p-0">
             {UP_NEXT.map((item) => {

@@ -1,8 +1,9 @@
 import catalogDoc from "@/data/curriculum-catalog.json";
 import mapDoc from "@/data/curriculum-map.json";
+import transcriptDoc from "@/data/transcript.json";
 import { data, plain, type Course } from "@/lib/syllabus";
 
-export type CatalogItem = {
+type CatalogItem = {
   id: string;
   title: string;
   kind?: string;
@@ -44,14 +45,7 @@ function clampLevel(value: number): MasteryLevel {
   return rounded as MasteryLevel;
 }
 
-export function skillBar(level: number): string {
-  const n = clampLevel(level);
-  return `[${"#".repeat(n * 2)}${".".repeat((5 - n) * 2)}] ${n}/5`;
-}
-
-// The learn export already scores mastery from graded work only, so an
-// issued sheet stays at 0. Catalog-only courses have no level.
-export function courseLevel(course?: Course | null): MasteryLevel {
+function courseLevel(course?: Course | null): MasteryLevel {
   return clampLevel(course?.level ?? 0);
 }
 
@@ -127,16 +121,6 @@ export function courseCitation(id: string): string {
   return school || code;
 }
 
-export const ENROLLED_NIGHTS = [
-  { day: "Mon", courseId: "stat110", track: "math / statistics" },
-  { day: "Tue", courseId: "mit-1801sc", track: "math / statistics" },
-  { day: "Wed", courseId: "stanford-cs234", track: "AI" },
-  { day: "Thu", courseId: "yale-rlst145", track: "theology" },
-  { day: "Fri", courseId: "mit-6006", track: "CS / software engineering" },
-] as const;
-
-export const SESSION_HOURS = "9–10pm ET";
-
 export const UP_NEXT = [
   {
     courseId: "mit-1806",
@@ -148,73 +132,6 @@ export const UP_NEXT = [
   { courseId: "yale-rlst152", track: "theology" },
 ] as const;
 
-// Totals taken from the official course pages, not guessed.
-// Numerator stays 0 until a full lecture or problem set is graded.
-const COURSE_PACE: Record<
-  string,
-  { total: number; unit: string; source: string }
-> = {
-  stat110: {
-    total: 11,
-    unit: "problem sets",
-    source: "https://stat110.hsites.harvard.edu/strategic-practice-problems",
-  },
-  "mit-1801sc": {
-    total: 101,
-    unit: "sessions",
-    source:
-      "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",
-  },
-  "stanford-cs234": {
-    total: 15,
-    unit: "lectures",
-    source: "https://web.stanford.edu/class/cs234/",
-  },
-  "yale-rlst145": {
-    total: 24,
-    unit: "lectures",
-    source: "https://oyc.yale.edu/religious-studies/rlst-145",
-  },
-  "mit-6006": {
-    total: 9,
-    unit: "problem sets",
-    source:
-      "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/assignments/",
-  },
-};
-
-export function paceProgress(courseId: string): string {
-  const pace = COURSE_PACE[courseId];
-  const done = 0;
-  if (!pace) return `${done} sessions`;
-  return `${done} of ${pace.total} ${pace.unit}`;
-}
-
-function formatDueDay(iso: string): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(year, month - 1, day)
-    .toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    })
-    .replace(",", "");
-}
-
-/** The next due item as separate facts, e.g. ["due Mon Nov 9", "HW1 problems 1–2"]. */
-export function dueParts(
-  course?: { next_due?: { date?: string; title?: string } | null } | null
-): string[] {
-  const next = course?.next_due;
-  if (!next?.date) return [];
-  const day = `due ${formatDueDay(next.date)}`;
-  return next.title ? [day, next.title] : [day];
-}
-
-function enrolledNightIds(): Set<string> {
-  return new Set(ENROLLED_NIGHTS.map((row) => row.courseId));
-}
-
 const catalogItems = (catalogDoc as { items: CatalogItem[] }).items;
 const mapNodes = (mapDoc as { nodes: MapNode[] }).nodes;
 
@@ -222,6 +139,13 @@ const catalogById = new Map(catalogItems.map((item) => [item.id, item]));
 const learnById = new Map(
   (data.curriculum || []).map((course) => [course.id, course])
 );
+
+function currentEnrolledIds(): Set<string> {
+  const current = transcriptDoc.terms.find(
+    (t) => t.term === transcriptDoc.current_term
+  );
+  return new Set((current?.courses ?? []).map((c) => c.id));
+}
 
 export function catalogItem(id: string): CatalogItem | undefined {
   return catalogById.get(id);
@@ -231,7 +155,9 @@ export function allCourseIds(): string[] {
   const ids = new Set<string>();
   for (const course of data.curriculum || []) ids.add(course.id);
   for (const item of catalogItems) ids.add(item.id);
-  for (const night of ENROLLED_NIGHTS) ids.add(night.courseId);
+  for (const term of transcriptDoc.terms) {
+    for (const c of term.courses) ids.add(c.id);
+  }
   for (const next of UP_NEXT) ids.add(next.courseId);
   return [...ids];
 }
@@ -275,7 +201,7 @@ export function topicsAndInterests(): {
   title: string;
   citation: string;
 }[] {
-  const taking = enrolledNightIds();
+  const taking = currentEnrolledIds();
   return catalogItems
     .filter((item) => !taking.has(item.id))
     .map((item) => ({
