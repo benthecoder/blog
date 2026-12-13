@@ -56,7 +56,8 @@ export default async function SyllabusPage() {
         <h1>syllabus</h1>
         <p>
           my RL gym: I put in the reps, read the reward signal, and train how I
-          think. <Link href="/syllabus/about">learn more</Link>
+          think. <Link href="/syllabus/about">learn more</Link> ·{" "}
+          <a href="https://github.com/benthecoder/learn">public registrar</a>
         </p>
       </article>
 

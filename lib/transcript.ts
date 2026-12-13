@@ -133,25 +133,19 @@ export type Transcript = z.infer<typeof transcriptSchema>;
 
 const FALLBACK: Transcript = transcriptSchema.parse(fallbackTranscript);
 const LEARN_TRANSCRIPT_URL =
-  "https://api.github.com/repos/benthecoder/learn/contents/derived/transcript.json";
+  "https://raw.githubusercontent.com/benthecoder/learn/main/derived/transcript.json";
 const REVALIDATE_SECONDS = 3600;
+const FETCH_TIMEOUT_MS = 5000;
 
 /**
- * Loads the live registrar transcript from benthecoder/learn when
- * LEARN_GITHUB_TOKEN is configured, falling back to the bundled snapshot.
+ * Loads the live registrar transcript from the public benthecoder/learn repo
+ * (hourly ISR, zero auth tokens), falling back to the bundled snapshot.
  */
 export async function loadTranscript(): Promise<Transcript> {
-  const token = process.env.LEARN_GITHUB_TOKEN;
-  if (!token) return FALLBACK;
-
   try {
     const res = await fetch(LEARN_TRANSCRIPT_URL, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github.raw+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
       next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!res.ok) return FALLBACK;
     const json: unknown = await res.json();
