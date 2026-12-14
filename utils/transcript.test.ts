@@ -46,9 +46,10 @@ describe("registrar transcript schema and helpers", () => {
   it("finds course records across terms and formats labels", () => {
     const doc = transcriptSchema.parse(rawTranscript);
     const stat110 = courseRecordsInTranscript(doc, "stat110");
-    expect(stat110.length).toBe(2);
-    expect(gradeLabel(stat110[0].course)).toBe("upcoming");
-    expect(gradeLabel(stat110[1].course)).toBe("W");
+    expect(stat110.map((record) => gradeLabel(record.course))).toEqual([
+      "upcoming",
+      "W",
+    ]);
     expect(formatGpa(null)).toBe("—");
     expect(formatGpa(3.7)).toBe("3.70");
     expect(formatPhase("add_drop")).toBe("add/drop open");

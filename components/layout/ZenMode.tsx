@@ -48,9 +48,11 @@ export function ZenMode() {
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(ZEN_EVENT, onChange);
+    document.documentElement.setAttribute("data-zen-ready", "");
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(ZEN_EVENT, onChange);
+      document.documentElement.removeAttribute("data-zen-ready");
     };
   }, []);
 
