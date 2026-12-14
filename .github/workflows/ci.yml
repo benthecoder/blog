@@ -56,7 +56,6 @@ jobs:
 
       - name: Build
         run: |
-          pnpm run generate:knowledge-map
           if [ -n "$POSTGRES_URL" ]; then
             pnpm exec next build
             pnpm exec next-sitemap

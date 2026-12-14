@@ -1,0 +1,50 @@
+name: Generate Knowledge Map
+
+permissions:
+  contents: write
+
+on:
+  schedule:
+    - cron: "0 9 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: knowledge-map-sync
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.1.2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Regenerate knowledge map artifacts
+        run: pnpm run generate:knowledge-map
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Commit updated artifacts if changed
+        run: |
+          git add data/knowledge-map.json public/data/knowledge-map-nodes.json public/data/knowledge-map-edges-*.json
+          if git diff --cached --quiet; then
+            echo "No knowledge map changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: refresh knowledge map artifacts"
+          git push

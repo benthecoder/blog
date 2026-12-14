@@ -7,6 +7,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(POST);
   await expect(page.locator("[data-toc-rail]")).toBeVisible();
+  await expect(html(page)).toHaveAttribute("data-zen-ready", "");
 });
 
 const siteNav = (page: Page) =>

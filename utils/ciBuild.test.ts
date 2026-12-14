@@ -46,7 +46,6 @@ describe("CI production build", () => {
     "compiles without prerendering when the database secret is %s",
     (connection) => {
       expect(buildCommands(connection)).toEqual([
-        "run generate:knowledge-map",
         "exec next build --experimental-build-mode compile",
       ]);
     }
@@ -55,10 +54,6 @@ describe("CI production build", () => {
   it("keeps the complete build when the database secret is available", () => {
     expect(
       buildCommands("postgresql://fixture:fixture@example.invalid/blog")
-    ).toEqual([
-      "run generate:knowledge-map",
-      "exec next build",
-      "exec next-sitemap",
-    ]);
+    ).toEqual(["exec next build", "exec next-sitemap"]);
   });
 });
