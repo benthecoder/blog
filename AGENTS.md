@@ -81,3 +81,11 @@ All markdown file I/O goes through `utils/content/markdown.ts` (`readMarkdownFil
 All color lives in `app/globals.css`. Never hardcode a hex value in a component. `/map` keeps its own fixed palette (`--map-*`) and does not follow `data-palette`, including the basemap tile colors.
 
 Before any color or theme change, load the `blog-design-system` skill: it holds the tokens, the role utilities (`text-primary` over raw `ink-*`/`chalk-*` pairs), palettes, and the contrast and Tailwind gotchas.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
