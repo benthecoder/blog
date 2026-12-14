@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { pageMetadata } from "@/utils/pageMetadata";
 
 export const metadata: Metadata = pageMetadata({
@@ -14,6 +15,25 @@ const inks = [
   ["steel", "#3f6d99"],
   ["vermillion", "#ab4322"],
   ["rose", "#93495c"],
+] as const;
+
+const corners = [
+  {
+    href: "/wiki",
+    label: "wiki",
+    note: "evergreen research notes and flashcards",
+  },
+  { href: "/recipes", label: "recipes", note: "things i cook" },
+  { href: "/projects", label: "projects", note: "software and experiments" },
+  { href: "/papers", label: "papers", note: "papers worth keeping" },
+  { href: "/quiz/art", label: "art quiz", note: "paintings by memory" },
+  {
+    href: "/connections",
+    label: "connections",
+    note: "map of how entries relate",
+  },
+  { href: "/sketch", label: "sketches", note: "drawings" },
+  { href: "/uses", label: "uses", note: "tools and objects i use" },
 ] as const;
 
 export default function ColophonPage() {
@@ -61,6 +81,21 @@ export default function ColophonPage() {
           Github:{" "}
           <a href="https://github.com/benthecoder/blog">benthecoder/blog</a>
         </li>
+        <li>
+          Feed:{" "}
+          <Link href="/rss.xml" prefetch={false}>
+            rss
+          </Link>
+        </li>
+      </ul>
+
+      <h2>corners</h2>
+      <ul>
+        {corners.map(({ href, label, note }) => (
+          <li key={href}>
+            <Link href={href}>{label}</Link> — {note}
+          </li>
+        ))}
       </ul>
     </article>
   );

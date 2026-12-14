@@ -183,7 +183,7 @@ export function PhotoTray({
             {Array.from({ length: 6 }, (_, i) => (
               <div
                 key={i}
-                className="aspect-square rounded-sm bg-paper-sunken dark:bg-night-raised motion-safe:animate-pulse"
+                className="aspect-square rounded-sm bg-raised motion-safe:animate-pulse"
               />
             ))}
           </div>
@@ -249,7 +249,7 @@ export function PhotoTray({
                   event.dataTransfer.setData("text/plain", payload);
                 }}
                 aria-label={`${photo.name}, taken ${photo.time}${isUsed(photo) ? ", used in this post" : ""}`}
-                className={`block h-full w-full overflow-hidden rounded-sm bg-paper-sunken dark:bg-night-raised transition-[scale] duration-100 ease-out motion-safe:active:scale-[0.97] focus-visible:outline-none ${index === current ? "outline-2 outline-accent" : ""}`}
+                className={`block h-full w-full overflow-hidden rounded-sm bg-raised transition-[scale] duration-100 ease-out motion-safe:active:scale-[0.97] focus-visible:outline-none ${index === current ? "outline-2 outline-accent" : ""}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

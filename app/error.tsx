@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Button } from "@/components/ui/Button";
 
 export default function GlobalError({
   error,
@@ -15,13 +16,10 @@ export default function GlobalError({
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4 px-4 text-center">
-      <p className="text-accent/60 text-sm">something went wrong</p>
-      <button
-        onClick={reset}
-        className="focus-ring min-h-11 touch-manipulation text-sm sm:pointer-fine:min-h-6 text-accent opacity-60 hover:opacity-100 transition-opacity"
-      >
+      <p className="text-muted text-sm">something went wrong</p>
+      <Button size="inline" onClick={reset}>
         try again
-      </button>
+      </Button>
     </div>
   );
 }

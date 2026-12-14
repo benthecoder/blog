@@ -46,7 +46,7 @@ export function TemplatePicker({
                   close();
                   onChange(choice);
                 }}
-                className="w-full py-3 px-2 flex items-baseline justify-between gap-3 text-left hover:bg-paper-sunken dark:hover:bg-night focus-visible:outline-2 focus-visible:outline-accent"
+                className="w-full py-3 px-2 flex items-baseline justify-between gap-3 text-left hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span className={value === choice ? "italic text-primary" : ""}>
                   {title(choice)}

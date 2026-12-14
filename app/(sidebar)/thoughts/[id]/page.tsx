@@ -65,7 +65,7 @@ export default async function ThoughtPage({ params }: { params: Params }) {
       >
         ← thoughts
       </Link>
-      <div className="mt-8 mb-2 pb-2 border-b border-rule dark:border-chalk-muted/30">
+      <div className="mt-8 mb-2 pb-2 border-b border-line">
         <p className="text-xs text-muted tracking-wide lowercase text-center">
           {date}
         </p>

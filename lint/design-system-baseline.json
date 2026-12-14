@@ -21,9 +21,8 @@
   },
   "no-rebuilt-primitives": {
     "app/(sidebar)/hn/page.tsx": 2,
-    "app/(sidebar)/posts/ArchiveClient.tsx": 2,
+    "app/(sidebar)/posts/ArchiveClient.tsx": 1,
     "app/(sidebar)/sketch/page.tsx": 3,
-    "app/(sidebar)/thoughts/error.tsx": 1,
     "app/admin/edit/[slug]/DefineBubble.tsx": 1,
     "app/admin/edit/[slug]/DraftNavigation.tsx": 3,
     "app/admin/edit/[slug]/Editor.tsx": 9,
@@ -32,10 +31,8 @@
     "app/admin/edit/[slug]/TemplatePicker.tsx": 1,
     "app/admin/edit/[slug]/ViewerButton.tsx": 1,
     "app/admin/layout.tsx": 1,
-    "app/error.tsx": 1,
     "app/map/PlacesExplorer.tsx": 3,
     "app/map/PlacesMap.tsx": 4,
-    "app/quiz/ItemPlacard.tsx": 1,
     "components/admin/EditorPopover.tsx": 1,
     "components/layout/PaletteSwitch.tsx": 1,
     "components/layout/QuoteFooter.tsx": 1,
@@ -55,7 +52,6 @@
   "no-template-classname": {
     "app/(sidebar)/now/SpotifyNowPlaying.tsx": 1,
     "app/(sidebar)/page.tsx": 3,
-    "app/(sidebar)/posts/ArchiveClient.tsx": 1,
     "app/admin/edit/[slug]/DefineBubble.tsx": 1,
     "app/admin/edit/[slug]/Editor.tsx": 8,
     "app/admin/edit/[slug]/PhotoTray.tsx": 3,
@@ -65,7 +61,6 @@
     "app/map/PlacesExplorer.tsx": 1,
     "app/photos/layout.tsx": 1,
     "components/admin/EditorPopover.tsx": 1,
-    "components/layout/SidebarNav.tsx": 2,
     "components/posts/CopyButton.tsx": 2,
     "components/posts/PlaceArchive.tsx": 1,
     "components/posts/PostImage.tsx": 3,
@@ -79,27 +74,12 @@
     "components/visualizations/KnowledgeMap.tsx": 2,
     "components/visualizations/UMAPLoader.tsx": 1
   },
-  "no-theme-overrides": {
-    "app/(sidebar)/layout.tsx": 1,
-    "app/(sidebar)/now/SpotifyNowPlaying.tsx": 1,
-    "app/(sidebar)/papers/page.tsx": 1,
-    "app/(sidebar)/thoughts/[id]/page.tsx": 1,
-    "app/(sidebar)/thoughts/loading.tsx": 1,
-    "app/(sidebar)/thoughts/ThoughtsClient.tsx": 1,
-    "app/admin/edit/[slug]/DraftNavigation.tsx": 1,
-    "app/admin/edit/[slug]/Editor.tsx": 1,
-    "app/admin/edit/[slug]/PhotoTray.tsx": 2,
-    "app/admin/edit/[slug]/TemplatePicker.tsx": 1,
-    "components/posts/TableOfContents.tsx": 1,
-    "components/visualizations/Timeline.tsx": 1
-  },
   "prefer-shorthand": {
     "app/(sidebar)/about/page.tsx": 1,
     "app/admin/edit/[slug]/Editor.tsx": 2,
     "app/admin/edit/[slug]/PhotoTray.tsx": 1,
     "app/admin/login/page.tsx": 1,
     "app/admin/page.tsx": 1,
-    "components/layout/SidebarNav.tsx": 4,
     "components/posts/PostImage.tsx": 1,
     "components/syllabus/CurriculumMap.tsx": 1
   }

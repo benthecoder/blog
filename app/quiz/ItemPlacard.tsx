@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { cx } from "@/components/ui/cx";
 import { PanFrame } from "./PanFrame";
 import { isWide, type QuizItem } from "./quiz";
@@ -28,29 +29,15 @@ export function ItemPlacard({
   onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
   const wide = isWide(item);
 
   useEffect(() => {
-    previousFocus.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
     closeRef.current?.focus();
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      previousFocus.current?.focus();
-    };
   }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      } else if (event.key === "ArrowLeft" && onPrev) {
+      if (event.key === "ArrowLeft" && onPrev) {
         event.preventDefault();
         cue("page");
         onPrev();
@@ -62,27 +49,20 @@ export function ItemPlacard({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, onPrev, onNext]);
+  }, [onPrev, onNext]);
 
   const details = [item.medium, item.dimensions].filter(Boolean).join(" · ");
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <Dialog
+      open
+      onClose={onClose}
       aria-label={
         hideIdentity ? "Inspect work" : `${item.title}, by ${item.answer}`
       }
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-night/80 p-4 sm:p-8"
+      className="max-h-[92svh] max-w-5xl overflow-y-auto bg-surface p-5 sm:p-8 backdrop:bg-night/80"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={cx(
-          "max-h-[92svh] w-full overflow-y-auto rounded-xs bg-surface p-5 sm:p-8",
-          hideIdentity ? "max-w-5xl" : "max-w-5xl"
-        )}
-      >
+      <div>
         <div className="mb-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {onPrev && (
@@ -207,6 +187,6 @@ export function ItemPlacard({
           </div>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }

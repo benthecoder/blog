@@ -10,6 +10,8 @@ import TagDirectory from "@/components/posts/TagDirectory";
 import Heatmap from "@/components/visualizations/Heatmap";
 import Link from "next/link";
 import { groupTravelPosts } from "@/utils/content/travel";
+import { IconButton } from "@/components/ui/IconButton";
+import { cx } from "@/components/ui/cx";
 import {
   POST_FORMATS,
   formatConfig,
@@ -109,17 +111,26 @@ export default function ArchiveClient({
           {VIEWS.map(({ id, label }) => (
             <button
               key={id}
+              type="button"
               onClick={() => router.push(viewHref(id))}
               aria-pressed={view === id}
-              className={`focus-ring relative touch-manipulation transition-[color] duration-150 after:absolute after:-inset-x-2 after:-inset-y-1 ${
+              className={cx(
+                "focus-ring relative touch-manipulation transition-[color] duration-150 after:absolute after:-inset-x-2 after:-inset-y-1",
                 view === id ? "text-accent" : "text-muted hover:text-accent"
-              }`}
+              )}
             >
               {label}
             </button>
           ))}
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Link
+            href="/rss.xml"
+            prefetch={false}
+            className="focus-ring inline-flex min-h-6 pointer-coarse:min-h-11 items-center px-1.5 text-xs text-muted hover:text-accent transition-[color] duration-150"
+          >
+            rss
+          </Link>
           <Link
             href="/tags"
             aria-label="browse tags"
@@ -138,13 +149,14 @@ export default function ArchiveClient({
               <path d="M4 9h16M3 15h16M10 3 8 21M16 3l-2 18" />
             </svg>
           </Link>
-          <button
-            type="button"
+          <IconButton
+            size="sm"
             onClick={() => document.dispatchEvent(new Event("openSearch"))}
-            className="focus-ring inline-flex size-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center text-muted hover:text-accent transition-[color] duration-150"
             aria-label="search"
+            className="text-muted hover:bg-transparent hover:text-accent"
           >
             <svg
+              aria-hidden="true"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -156,7 +168,7 @@ export default function ArchiveClient({
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.35-4.35" />
             </svg>
-          </button>
+          </IconButton>
         </div>
       </div>
 

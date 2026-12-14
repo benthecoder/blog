@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +33,35 @@ export function WikiEditor({
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState("");
   const [checks, setChecks] = useState<WritingCheck[]>([]);
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    JSON.stringify({
+      slug: initialPage?.slug ?? "",
+      title: initialPage?.title ?? "",
+      category: initialPage?.category ?? "",
+      description: initialPage?.description ?? "",
+      tags: initialPage?.tags.join(", ") ?? "",
+      content: initialPage?.content ?? "",
+    })
+  );
+
+  const currentSnapshot = JSON.stringify({
+    slug,
+    title,
+    category,
+    description,
+    tags,
+    content,
+  });
+  const dirty = currentSnapshot !== savedSnapshot;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
 
   function applyTemplate(template: WikiTemplate) {
     setCategory(template.category);
@@ -68,6 +97,7 @@ export function WikiEditor({
         return;
       }
       setVersion(body.page.version);
+      setSavedSnapshot(currentSnapshot);
       setStatus("saved");
       if (isNew) {
         router.replace(
