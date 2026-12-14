@@ -9,6 +9,8 @@ import {
   navAnchorName,
   supportsCssAnchorPositioning,
 } from "@/utils/cssAnchor";
+import { cx } from "../ui/cx";
+import { Button } from "../ui/Button";
 import { SketchIcon } from "../ui/SketchIcon";
 
 const links = [
@@ -29,10 +31,17 @@ type TooltipState = {
   isMobile: boolean;
 };
 
+function isActivePath(pathname: string, path: string): boolean {
+  return pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
+}
+
 export function SidebarNav() {
   const pathname = usePathname();
   const [spinning, setSpinning] = useState(false);
   const [prefetchPath, setPrefetchPath] = useState<string | null>(null);
+  const [openForPath, setOpenForPath] = useState<string | null>(null);
+  const mobileOpen = openForPath === pathname;
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const spinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const anchorModeRef = useRef<"css" | "js" | null>(null);
@@ -58,6 +67,18 @@ export function SidebarNav() {
     },
     []
   );
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenForPath(null);
+        toggleRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
   const resolveMode = (): "css" | "js" => {
     if (anchorModeRef.current) return anchorModeRef.current;
@@ -88,25 +109,12 @@ export function SidebarNav() {
     }
 
     const rect = el.getBoundingClientRect();
-    const isMobile = window.innerWidth < 1024;
-
-    if (isMobile) {
-      // Position below and centered on mobile
-      setHoveredLink({
-        text,
-        x: rect.left + rect.width / 2,
-        y: rect.bottom,
-        isMobile: true,
-      });
-    } else {
-      // Position to the right on desktop
-      setHoveredLink({
-        text,
-        x: rect.right,
-        y: rect.top,
-        isMobile: false,
-      });
-    }
+    setHoveredLink({
+      text,
+      x: rect.right,
+      y: rect.top,
+      isMobile: false,
+    });
   };
 
   const hideTooltip = () => {
@@ -123,73 +131,140 @@ export function SidebarNav() {
       ? ({
           "--site-nav-anchor": navAnchorName(hoveredLink.text),
         } as CSSProperties)
-      : hoveredLink.isMobile
-        ? {
-            left: hoveredLink.x,
-            top: hoveredLink.y + 8,
-            transform: "translateX(-50%)",
-          }
-        : {
-            left: hoveredLink.x + 8,
-            top: hoveredLink.y,
-          };
+      : {
+          left: hoveredLink.x + 8,
+          top: hoveredLink.y,
+        };
 
   return (
     <>
-      {/* Extra bottom gap on small screens: the nav used to sit against a
-          white content card that separated it from the page title, and
-          without that card the two run together. */}
-      {/* One row at every width below lg. flex-wrap plus the 44px
-          coarse-pointer minimum is what left "thoughts" alone on a
-          second line on a phone. Gap shrinks only when eight 2rem
-          icons would otherwise overflow. */}
       <nav
         aria-label="Site navigation"
         data-chrome
-        className="flex w-full flex-row flex-nowrap justify-center gap-[clamp(0.25rem,calc((100%-16rem)/7),1.25rem)] sm:gap-2 lg:w-auto lg:flex-col lg:flex-nowrap lg:gap-2 lg:fixed lg:top-[max(50%,24.5rem)] lg:-translate-y-1/2 lg:left-10 mb-12 lg:mb-0"
+        className="lg:fixed lg:top-[max(50%,24.5rem)] lg:left-10 lg:-translate-y-1/2"
       >
-        {links.map(({ path, text, icon }) => (
-          <Link
-            key={path}
-            href={path}
-            aria-current={pathname === path ? "page" : undefined}
-            prefetch={
-              path !== "/random" && prefetchPath === path ? null : false
-            }
-            className={`site-nav-link inline-flex items-center justify-center w-8 h-8 shrink-0 sm:pointer-coarse:min-h-11 sm:pointer-coarse:min-w-11 lg:w-9 lg:h-9 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-              pathname === path ? "opacity-50" : "hover:opacity-70"
-            }`}
-            style={
-              {
-                "--site-nav-name": navAnchorName(text),
-              } as CSSProperties
-            }
-            onMouseEnter={(e) => {
-              setPrefetchPath(path);
-              showTooltip(e.currentTarget, text, true);
-            }}
-            onFocus={(e) => {
-              setPrefetchPath(path);
-              showTooltip(e.currentTarget, text, false);
-            }}
-            onMouseLeave={hideTooltip}
-            onBlur={hideTooltip}
-            onClick={
-              path === "/random"
-                ? (e) => {
-                    e.preventDefault();
-                    window.dispatchEvent(new CustomEvent("random-dice-click"));
-                  }
-                : undefined
-            }
-          >
-            <SketchIcon
-              src={`/icons/${icon}`}
-              label={text}
-              className={`w-8 h-8 lg:w-9 lg:h-9${path === "/random" && spinning ? " dice-spin" : ""}`}
-            />
-          </Link>
-        ))}
+        {/* Mobile: quiet serif toggle mirrors FloatingControls on the right,
+            and unfurls a 2-column icon + label index so phones don't rely on
+            unlabeled icons or hover tooltips. */}
+        <Button
+          ref={toggleRef}
+          size="inline"
+          aria-expanded={mobileOpen}
+          aria-controls="site-nav-menu"
+          onClick={() => setOpenForPath(mobileOpen ? null : pathname)}
+          className="absolute top-4 left-4 z-50 min-h-11 px-1 text-sm text-muted hover:text-accent lg:hidden"
+        >
+          {mobileOpen ? "close" : "menu"}
+        </Button>
+
+        <div
+          id="site-nav-menu"
+          aria-hidden={!mobileOpen}
+          className={cx(
+            "grid w-full transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0 lg:hidden",
+            mobileOpen
+              ? "mb-8 grid-rows-[1fr] opacity-100"
+              : "pointer-events-none mb-4 grid-rows-[0fr] opacity-0"
+          )}
+        >
+          <div className="overflow-hidden">
+            <ul className="mx-auto grid max-w-sm grid-cols-2 gap-x-3 gap-y-1 border-y border-line py-3">
+              {links.map(({ path, text, icon }) => {
+                const active = isActivePath(pathname, path);
+                return (
+                  <li key={path}>
+                    <Link
+                      href={path}
+                      tabIndex={mobileOpen ? 0 : -1}
+                      aria-current={active ? "page" : undefined}
+                      prefetch={false}
+                      onClick={(e) => {
+                        setOpenForPath(null);
+                        if (path === "/random") {
+                          e.preventDefault();
+                          window.dispatchEvent(
+                            new CustomEvent("random-dice-click")
+                          );
+                        }
+                      }}
+                      className={cx(
+                        "focus-ring flex min-h-11 items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm transition-colors",
+                        active
+                          ? "font-bold text-accent"
+                          : "text-primary hover:bg-primary/5"
+                      )}
+                    >
+                      <SketchIcon
+                        src={`/icons/${icon}`}
+                        label=""
+                        className={cx(
+                          "size-7 shrink-0",
+                          path === "/random" && spinning && "dice-spin"
+                        )}
+                      />
+                      <span>{text}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+
+        {/* Desktop: fixed vertical hand-drawn mark rail with anchored tooltips. */}
+        <div className="hidden lg:flex lg:flex-col lg:flex-nowrap lg:gap-2">
+          {links.map(({ path, text, icon }) => {
+            const active = isActivePath(pathname, path);
+            return (
+              <Link
+                key={path}
+                href={path}
+                aria-current={active ? "page" : undefined}
+                prefetch={
+                  path !== "/random" && prefetchPath === path ? null : false
+                }
+                className={cx(
+                  "site-nav-link focus-ring inline-flex size-9 shrink-0 items-center justify-center transition-opacity",
+                  active ? "opacity-50" : "hover:opacity-70"
+                )}
+                style={
+                  {
+                    "--site-nav-name": navAnchorName(text),
+                  } as CSSProperties
+                }
+                onMouseEnter={(e) => {
+                  setPrefetchPath(path);
+                  showTooltip(e.currentTarget, text, true);
+                }}
+                onFocus={(e) => {
+                  setPrefetchPath(path);
+                  showTooltip(e.currentTarget, text, false);
+                }}
+                onMouseLeave={hideTooltip}
+                onBlur={hideTooltip}
+                onClick={
+                  path === "/random"
+                    ? (e) => {
+                        e.preventDefault();
+                        window.dispatchEvent(
+                          new CustomEvent("random-dice-click")
+                        );
+                      }
+                    : undefined
+                }
+              >
+                <SketchIcon
+                  src={`/icons/${icon}`}
+                  label={text}
+                  className={cx(
+                    "size-9",
+                    path === "/random" && spinning && "dice-spin"
+                  )}
+                />
+              </Link>
+            );
+          })}
+        </div>
       </nav>
 
       {hoveredLink && anchorMode && (

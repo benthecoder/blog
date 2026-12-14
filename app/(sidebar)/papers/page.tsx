@@ -72,9 +72,7 @@ const PapersPage = () => {
                           </p>
                         )}
                         {read && (
-                          <p className="mt-1 text-xs text-ink-soft/80 dark:text-chalk-muted">
-                            read {read}
-                          </p>
+                          <p className="mt-1 text-xs text-meta">read {read}</p>
                         )}
                       </Link>
                     </li>

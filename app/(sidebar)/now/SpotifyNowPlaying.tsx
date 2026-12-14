@@ -36,7 +36,7 @@ export default function SpotifyNowPlaying() {
 
   if (isLoading) {
     return (
-      <div className="mt-8 pt-6 border-t border-rule dark:border-night-raised">
+      <div className="mt-8 pt-6 border-t border-line">
         <Loader text="loading music..." size="sm" />
       </div>
     );

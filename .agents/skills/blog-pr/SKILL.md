@@ -46,7 +46,7 @@ pnpm pr:screenshot --base https://bneo.xyz /changed/route  # before, from produc
 pnpm pr:screenshot --mobile /changed/route              # add when layout changes
 ```
 
-Each command prints a markdown image line. Paste them under `## screenshots`, before then after.
+Each command saves PNGs under `.cache/pr-screenshots/<branch>/` and prints markdown image lines plus `--attach` flags. Paste the markdown lines under `## screenshots` (before then after) and pass those `--attach <file>` flags to `gh pr create` or `gh pr edit` — `gh` uploads the images natively and rewrites the local paths in place.
 
 ## Verify before opening
 

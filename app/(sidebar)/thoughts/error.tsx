@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Button } from "@/components/ui/Button";
 
 export default function ThoughtsError({
   error,
@@ -15,13 +16,10 @@ export default function ThoughtsError({
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-12 text-center">
-      <p className="text-sm text-accent/60">couldn&apos;t load thoughts</p>
-      <button
-        onClick={reset}
-        className="focus-ring mt-4 min-h-11 touch-manipulation text-xs sm:pointer-fine:min-h-6 text-accent opacity-60 hover:opacity-100 transition-opacity"
-      >
+      <p className="text-sm text-muted">couldn&apos;t load thoughts</p>
+      <Button size="inline" onClick={reset} className="mt-4">
         try again
-      </button>
+      </Button>
     </div>
   );
 }

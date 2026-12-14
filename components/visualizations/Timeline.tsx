@@ -142,7 +142,7 @@ const Timeline: FC<TimelineProps> = ({ events }) => (
   <div className="space-y-6 font-serif">
     {events.map((event) => (
       <div key={event.period} className="group/year">
-        <div className="flex gap-2 sm:gap-4 text-ink dark:text-chalk-strong">
+        <div className="flex gap-2 sm:gap-4 text-primary">
           <div className="min-w-[60px] sm:min-w-[70px] pt-0.5">
             <span className="text-sm text-muted transition-colors group-hover/year:text-primary">
               {event.period}

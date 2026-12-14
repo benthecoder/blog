@@ -716,7 +716,7 @@ export function Editor() {
               </div>
             ) : (
               <div
-                className={`px-4 sm:px-8 pt-10 min-h-full transition-colors ${images.isDragging ? "bg-paper-sunken dark:bg-night-raised outline outline-1 outline-dashed outline-accent" : ""}`}
+                className={`px-4 sm:px-8 pt-10 min-h-full transition-colors ${images.isDragging ? "bg-raised outline outline-1 outline-dashed outline-accent" : ""}`}
                 onDragOver={images.handleDragOver}
                 onDragLeave={images.handleDragLeave}
                 onDrop={images.handleDrop}

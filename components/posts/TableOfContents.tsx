@@ -98,7 +98,7 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
                     "toc-link block transition-colors duration-150",
                     activeId === item.id
                       ? "font-medium text-primary"
-                      : "text-muted hover:text-ink-strong dark:hover:text-chalk"
+                      : "text-muted hover:text-primary"
                   )}
                 >
                   {item.text}
