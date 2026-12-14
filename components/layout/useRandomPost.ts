@@ -6,6 +6,20 @@ import { play } from "cuelume";
 
 // Fetched at most once per page load, then reused for every subsequent press.
 let slugsPromise: Promise<string[]> | null = null;
+let preparedSlug: string | null = null;
+
+function pickRandomSlug(
+  slugs: string[],
+  exclude?: string | null
+): string | null {
+  if (!slugs.length) return null;
+  if (slugs.length === 1) return slugs[0] ?? null;
+  for (let i = 0; i < 4; i++) {
+    const candidate = slugs[Math.floor(Math.random() * slugs.length)] ?? null;
+    if (candidate && candidate !== exclude) return candidate;
+  }
+  return slugs[0] ?? null;
+}
 
 function loadSlugs(): Promise<string[]> {
   slugsPromise ??= fetch("/api/post-slugs")
@@ -27,13 +41,27 @@ function loadSlugs(): Promise<string[]> {
   return slugsPromise;
 }
 
+async function prepareNextRandom(
+  router: ReturnType<typeof useRouter>,
+  exclude?: string | null
+) {
+  const slugs = await loadSlugs();
+  const next = pickRandomSlug(slugs, exclude);
+  if (!next) return;
+  preparedSlug = next;
+  router.prefetch(`/posts/${next}`);
+}
+
 async function goRandom(router: ReturnType<typeof useRouter>) {
   play("sparkle");
   window.dispatchEvent(new CustomEvent("random-spin"));
-  const slugs = await loadSlugs();
-  if (!slugs.length) return;
-  const slug = slugs[Math.floor(Math.random() * slugs.length)];
-  router.push(`/posts/${slug}`);
+  const target = preparedSlug ?? pickRandomSlug(await loadSlugs());
+  if (!target) return;
+  preparedSlug = null;
+  router.push(`/posts/${target}`);
+  void prepareNextRandom(router, target).catch((error) => {
+    console.warn("Random post prefetch failed:", error);
+  });
 }
 
 export function useRandomPost() {
@@ -41,6 +69,13 @@ export function useRandomPost() {
   const navigating = useRef(false);
 
   useEffect(() => {
+    function warm() {
+      if (preparedSlug) return;
+      void prepareNextRandom(router).catch((error) => {
+        console.warn("Random post prefetch failed:", error);
+      });
+    }
+
     function trigger() {
       if (navigating.current) return;
       navigating.current = true;
@@ -80,10 +115,12 @@ export function useRandomPost() {
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("random-dice-click", onDiceClick);
+    window.addEventListener("random-dice-warm", warm);
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("random-dice-click", onDiceClick);
+      window.removeEventListener("random-dice-warm", warm);
     };
   }, [router]);
 }

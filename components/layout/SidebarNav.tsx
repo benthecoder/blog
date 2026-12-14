@@ -234,10 +234,16 @@ export function SidebarNav() {
                 }
                 onMouseEnter={(e) => {
                   setPrefetchPath(path);
+                  if (path === "/random") {
+                    window.dispatchEvent(new CustomEvent("random-dice-warm"));
+                  }
                   showTooltip(e.currentTarget, text, true);
                 }}
                 onFocus={(e) => {
                   setPrefetchPath(path);
+                  if (path === "/random") {
+                    window.dispatchEvent(new CustomEvent("random-dice-warm"));
+                  }
                   showTooltip(e.currentTarget, text, false);
                 }}
                 onMouseLeave={hideTooltip}
