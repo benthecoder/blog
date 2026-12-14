@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect, useRef, type CSSProperties } from "react";
-import { Menu, X } from "lucide-react";
 import { hoverTick } from "@/utils/hoverTick";
 import {
   ANCHOR_TOOLTIP_HIDE_MS,
@@ -11,7 +10,7 @@ import {
   supportsCssAnchorPositioning,
 } from "@/utils/cssAnchor";
 import { cx } from "../ui/cx";
-import { IconButton } from "../ui/IconButton";
+import { Button } from "../ui/Button";
 import { SketchIcon } from "../ui/SketchIcon";
 
 const links = [
@@ -140,23 +139,19 @@ export function SidebarNav() {
   return (
     <>
       <nav aria-label="Site navigation" data-chrome>
-        {/* Mobile: top-left toggle mirrors FloatingControls on the right, and
-            unfurls a quiet 2-column icon + label index so phones don't rely on
+        {/* Mobile: quiet serif toggle mirrors FloatingControls on the right,
+            and unfurls a 2-column icon + label index so phones don't rely on
             unlabeled icons or hover tooltips. */}
-        <IconButton
+        <Button
           ref={toggleRef}
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          size="inline"
           aria-expanded={mobileOpen}
           aria-controls="site-nav-menu"
           onClick={() => setOpenForPath(mobileOpen ? null : pathname)}
-          className="absolute top-4 left-4 z-50 hover:bg-transparent pointer-fine:hover:bg-primary/10 lg:hidden"
+          className="absolute top-4 left-4 z-50 min-h-11 px-1 text-sm text-muted hover:text-accent lg:hidden"
         >
-          {mobileOpen ? (
-            <X className="size-5" strokeWidth={1.75} aria-hidden="true" />
-          ) : (
-            <Menu className="size-5" strokeWidth={1.75} aria-hidden="true" />
-          )}
-        </IconButton>
+          {mobileOpen ? "close" : "menu"}
+        </Button>
 
         <div
           id="site-nav-menu"

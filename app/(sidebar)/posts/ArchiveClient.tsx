@@ -10,6 +10,7 @@ import TagDirectory from "@/components/posts/TagDirectory";
 import Heatmap from "@/components/visualizations/Heatmap";
 import Link from "next/link";
 import { groupTravelPosts } from "@/utils/content/travel";
+import { Rss } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { cx } from "@/components/ui/cx";
 import {
@@ -123,13 +124,15 @@ export default function ArchiveClient({
             </button>
           ))}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1 pointer-coarse:-mt-2.5">
           <Link
             href="/rss.xml"
             prefetch={false}
-            className="focus-ring inline-flex min-h-6 pointer-coarse:min-h-11 items-center px-1.5 text-xs text-muted hover:text-accent transition-[color] duration-150"
+            aria-label="rss feed"
+            title="rss"
+            className="focus-ring inline-flex size-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center justify-center text-muted hover:text-accent transition-[color] duration-150"
           >
-            rss
+            <Rss className="size-3.5" strokeWidth={2} aria-hidden="true" />
           </Link>
           <Link
             href="/tags"

@@ -6,7 +6,7 @@ test("mobile menu unfurls with icon and label, closes on Escape, and respects re
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  const toggle = page.getByRole("button", { name: "Open menu" });
+  const toggle = page.getByRole("button", { name: "menu" });
   const menu = page.locator("#site-nav-menu");
 
   await expect(toggle).toBeVisible();
@@ -14,9 +14,10 @@ test("mobile menu unfurls with icon and label, closes on Escape, and respects re
   await expect(menu).toHaveAttribute("aria-hidden", "true");
 
   await toggle.click();
-  await expect(
-    page.getByRole("button", { name: "Close menu" })
-  ).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "close" })).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
   await expect(menu).toHaveAttribute("aria-hidden", "false");
 
   for (const label of [

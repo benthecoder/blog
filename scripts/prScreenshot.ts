@@ -1,7 +1,8 @@
 /**
- * Screenshots pages for a pull request and prints markdown to paste into the
- * PR body. GitHub has no API for attaching images to a PR, so the files go to
- * R2 under `pr/<branch>/` and the PR links to their public URLs.
+ * Screenshots pages for a pull request into `.cache/pr-screenshots/<branch>/`
+ * and prints the local markdown image lines plus `gh --attach` flags to paste
+ * into `gh pr create` or `gh pr edit`. GitHub CLI natively uploads attached
+ * files and rewrites matching local markdown references in place.
  *
  * Captures run in a headless Chromium (Helium, Chrome, or $CHROME_PATH), so no
  * Playwright download is needed.
@@ -16,14 +17,8 @@
  */
 import { execFileSync, spawn } from "child_process";
 import fs from "fs";
-import os from "os";
 import path from "path";
 import { pathToFileURL } from "url";
-import { loadEnvFiles } from "./lib/env";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getR2Client, r2Bucket } from "@/utils/r2";
-
-loadEnvFiles([".env", ".env.local"]);
 
 const BROWSERS = [
   process.env.CHROME_PATH,
@@ -119,20 +114,6 @@ async function capture(
   }
 }
 
-async function upload(file: string, key: string): Promise<string> {
-  const publicUrl = process.env.R2_PUBLIC_URL;
-  if (!publicUrl) throw new Error("R2_PUBLIC_URL must be set");
-  await getR2Client().send(
-    new PutObjectCommand({
-      Bucket: r2Bucket(),
-      Key: key,
-      Body: fs.readFileSync(file),
-      ContentType: "image/png",
-    })
-  );
-  return `${publicUrl.replace(/\/$/, "")}/${key}`;
-}
-
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const browser = findBrowser();
@@ -140,8 +121,10 @@ async function main() {
   const viewport = options.mobile ? "mobile" : "desktop";
   const remoteSource =
     new URL(options.base).hostname === "localhost" ? "after" : "before";
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pr-shot-"));
+  const dir = path.join(".cache", "pr-screenshots", branch);
+  fs.mkdirSync(dir, { recursive: true });
   const stamp = Date.now().toString(36);
+  const attachFlags: string[] = [];
 
   for (const pagePath of options.paths) {
     const isFile = fs.existsSync(pagePath) && fs.statSync(pagePath).isFile();
@@ -157,9 +140,12 @@ async function main() {
     await capture(browser, url, VIEWPORTS[viewport], file).catch(() =>
       capture(browser, url, VIEWPORTS[viewport], file)
     );
-    const imageUrl = await upload(file, `pr/${branch}/${name}`);
-    console.log(`![${label} (${viewport}, ${source})](${imageUrl})`);
+    const alt = `${label} (${viewport}, ${source})`;
+    console.log(`![${alt}](${file})`);
+    attachFlags.push(`--attach '${file}#${alt}'`);
   }
+
+  console.error(`\nAttach with:\n  ${attachFlags.join(" ")}`);
 }
 
 main().catch((error: unknown) => {
