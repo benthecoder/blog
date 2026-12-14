@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
-import { animateIn } from "@/components/admin/enterAnimation";
+import { useId } from "react";
+import { Dialog } from "@/components/ui/Dialog";
 
 export function ShortcutsSheet({
   primary,
@@ -11,16 +11,7 @@ export function ShortcutsSheet({
   primary: string;
   onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog) {
-      dialog.showModal();
-      animateIn(dialog, { from: 0.96, duration: 150, origin: "50% 50%" });
-    }
-    return () => dialog?.close();
-  }, []);
 
   const shortcuts: [keys: string, action: string][] = [
     ["⌘⏎", primary],
@@ -47,17 +38,11 @@ export function ShortcutsSheet({
   ];
 
   return (
-    <dialog
-      ref={dialogRef}
+    <Dialog
+      open
+      onClose={onClose}
       aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) onClose();
-      }}
-      className="m-auto bg-raised text-primary rounded-xs shadow-lg p-8 max-w-sm w-[calc(100vw-2rem)] outline-none backdrop:bg-night/40"
+      className="max-w-sm"
     >
       <h2 id={titleId} className="text-lg font-light mb-6 text-accent">
         shortcuts
@@ -72,6 +57,6 @@ export function ShortcutsSheet({
           </div>
         ))}
       </dl>
-    </dialog>
+    </Dialog>
   );
 }

@@ -3,9 +3,11 @@ import { Copy, X } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { IconButton } from "@/components/ui/IconButton";
+import { TextArea, TextInput } from "@/components/ui/TextInput";
 import PostLinkPreview from "@/components/posts/PostLinkPreview";
 import { getPostPreviewData } from "@/utils/content/preview";
 import { photoCollections } from "@/config/photoCollections";
+import { DialogExample } from "./DialogExample";
 import { PhotoExample } from "./PhotoExample";
 // Theme scopes live next to their routes; the specimen borrows them.
 import "@/app/map/map.css";
@@ -197,6 +199,23 @@ function Primitives() {
             </Chip>
           </span>
         </Row>
+      </div>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <TextInput aria-label="sample text input" placeholder="text input" />
+        <TextInput
+          aria-label="disabled text input"
+          placeholder="disabled input"
+          disabled
+        />
+        <TextArea
+          aria-label="sample text area"
+          rows={2}
+          placeholder="text area"
+          className="sm:col-span-2"
+        />
+        <div className="sm:col-span-2">
+          <DialogExample />
+        </div>
       </div>
     </div>
   );

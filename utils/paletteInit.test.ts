@@ -3,7 +3,7 @@ import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const source = fs.readFileSync(
-  new URL("../app/providers.tsx", import.meta.url),
+  new URL("../components/layout/PaletteProvider.tsx", import.meta.url),
   "utf8"
 );
 const script = source.match(/const INIT_SCRIPT = `([^`]*)`;/)![1];

@@ -1,6 +1,6 @@
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ThoughtLink } from "@/components/thoughts/ThoughtBody";
+import { ExternalLink } from "@/components/ui/ExternalLink";
 import { notesWithoutFeaturedLink } from "@/utils/thoughtMarkdown";
 
 export default function SundayTake({
@@ -25,9 +25,9 @@ export default function SundayTake({
               return <a href={href}>{children}</a>;
             }
             return (
-              <ThoughtLink href={href} titles={{ [url]: title }}>
+              <ExternalLink href={href} titles={{ [url]: title }}>
                 {children}
-              </ThoughtLink>
+              </ExternalLink>
             );
           },
         }}

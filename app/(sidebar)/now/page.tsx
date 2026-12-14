@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import SpotifyNowPlaying from "./SpotifyNowPlaying";
-import Clock from "@/components/ui/Clock";
+import Clock from "@/components/layout/Clock";
 import { pageMetadata } from "@/utils/pageMetadata";
 
 export const metadata: Metadata = pageMetadata({

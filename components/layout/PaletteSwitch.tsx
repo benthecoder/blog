@@ -1,17 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { PALETTES, usePalette, type Palette } from "@/app/providers";
-import { SketchIcon } from "./SketchIcon";
-
-// Hydration-safe mounted flag: false during SSR/hydration, true after.
-function useMounted() {
-  return useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
-}
+import { PALETTES, usePalette, type Palette } from "./PaletteProvider";
+import { useMounted } from "@/components/hooks/useMounted";
+import { SketchIcon } from "@/components/ui/SketchIcon";
 
 const PALETTE_LABELS: Record<Palette, string> = {
   indigo: "indigo",

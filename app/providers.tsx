@@ -1,88 +1,13 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, type ReactNode } from "react";
 import { ThemeProvider } from "next-themes";
 import { bind, setEnabled, setVolume } from "cuelume";
 import { readStoredString } from "@/utils/browserStorage";
 import { PostPreviewHost } from "@/components/posts/PostLinkPreview";
+import { PALETTES, PaletteProvider } from "@/components/layout/PaletteProvider";
 
-export const PALETTES = [
-  "indigo",
-  "olive",
-  "gold",
-  "steel",
-  "vermillion",
-  "rose",
-] as const;
-
-export type Palette = (typeof PALETTES)[number];
-
-const DEFAULT_PALETTE: Palette = "steel";
-const STORAGE_KEY = "palette";
-
-type PaletteContextValue = {
-  palette: Palette;
-  setPalette: (palette: Palette) => void;
-};
-
-const PaletteContext = createContext<PaletteContextValue | undefined>(
-  undefined
-);
-
-// next-themes' ThemeProvider is already handling light/dark via `class`; it
-// isn't meant to be nested for a second independent axis (a nested instance
-// detects the outer context and no-ops), so the palette axis gets its own
-// minimal provider instead.
-function readStoredPalette(): Palette {
-  if (typeof window === "undefined") return DEFAULT_PALETTE;
-  const stored = readStoredString(STORAGE_KEY);
-  return (PALETTES as readonly string[]).includes(stored ?? "")
-    ? (stored as Palette)
-    : DEFAULT_PALETTE;
-}
-
-// Keep executable source static; stored values are checked against an allowlist.
-const INIT_SCRIPT = `(function(){try{var v=localStorage.getItem("palette");var valid=["indigo","olive","gold","steel","vermillion","rose"];document.documentElement.setAttribute("data-palette",valid.indexOf(v)>-1?v:"steel");}catch(e){}})();`;
-
-function PaletteProvider({ children }: { children: ReactNode }) {
-  const [palette, setPaletteState] = useState<Palette>(readStoredPalette);
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-palette", palette);
-  }, [palette]);
-
-  const setPalette = (next: Palette) => {
-    setPaletteState(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // localStorage may be unavailable (private browsing); palette still
-      // applies for the session via React state.
-    }
-  };
-
-  return (
-    <PaletteContext.Provider value={{ palette, setPalette }}>
-      <script
-        suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }}
-      />
-      {children}
-    </PaletteContext.Provider>
-  );
-}
-
-export function usePalette() {
-  const ctx = useContext(PaletteContext);
-  if (!ctx) throw new Error("usePalette must be used within Providers");
-  return ctx;
-}
+export { PALETTES };
 
 const SOUND_VOLUME = 0.6;
 const SOUND_STORAGE_KEY = "sound-enabled";
