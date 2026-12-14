@@ -5,9 +5,9 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useMounted } from "@/components/ui/ThemeSwitch";
-import ThemeSwitch from "@/components/ui/ThemeSwitch";
-import PaletteSwitch from "@/components/ui/PaletteSwitch";
+import { useMounted } from "@/components/hooks/useMounted";
+import ThemeSwitch from "@/components/layout/ThemeSwitch";
+import PaletteSwitch from "@/components/layout/PaletteSwitch";
 import { SketchIcon, ENAME_RATIO } from "@/components/ui/SketchIcon";
 import {
   collectionPlaces,

@@ -8,7 +8,7 @@ import { FrontmatterError, parseMarkdown } from "@/utils/content/frontmatter";
 import { draftFrontmatterSchema } from "@/utils/content/schemas";
 import { Calendar, Camera } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useMounted } from "@/components/ui/ThemeSwitch";
+import { useMounted } from "@/components/hooks/useMounted";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { usePostDraft } from "./usePostDraft";

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import { Button } from "@/components/ui/Button";
-import { animateIn } from "@/components/admin/enterAnimation";
+import { Dialog } from "@/components/ui/Dialog";
 
 export interface ConfirmConfig {
   title: string;
@@ -19,28 +19,15 @@ export function ConfirmModal({
   config: ConfirmConfig;
   onCancel: () => void;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog) {
-      dialog.showModal();
-      // A modal stays centered, so it grows from its middle.
-      animateIn(dialog, { from: 0.96, duration: 150, origin: "50% 50%" });
-    }
-    return () => dialog?.close();
-  }, []);
   return (
-    <dialog
-      ref={dialogRef}
+    <Dialog
+      open
+      onClose={onCancel}
+      closeOnBackdrop={false}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onCancel();
-      }}
-      className="m-auto bg-raised text-primary rounded-xs shadow-lg p-8 max-w-md w-[calc(100vw-2rem)] backdrop:bg-night/40"
     >
       <h2
         id={titleId}
@@ -59,6 +46,6 @@ export function ConfirmModal({
           {config.labels[1]}
         </Button>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

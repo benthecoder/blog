@@ -1,16 +1,7 @@
 "use client";
-import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { SketchIcon } from "./SketchIcon";
-
-// Hydration-safe mounted flag: false during SSR/hydration, true after.
-export function useMounted() {
-  return useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
-}
+import { useMounted } from "@/components/hooks/useMounted";
+import { SketchIcon } from "@/components/ui/SketchIcon";
 
 const ThemeSwitcher = () => {
   const mounted = useMounted();

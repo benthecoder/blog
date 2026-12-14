@@ -2,10 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { TextArea, TextInput } from "@/components/ui/TextInput";
 import { MESSAGE_MAX_LENGTH, SENDER_MAX_LENGTH } from "@/utils/messages/input";
-
-const fieldClass =
-  "w-full rounded-sm border border-line bg-transparent px-3 py-3 text-base text-primary placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 type Status =
   | { kind: "idle" }
@@ -47,23 +45,21 @@ export function MessageForm() {
     <form onSubmit={send} className="space-y-4">
       <label className="block">
         <span className="sr-only">message</span>
-        <textarea
+        <TextArea
           name="body"
           required
           maxLength={MESSAGE_MAX_LENGTH}
           rows={5}
           placeholder="say hi, ask anything"
-          className={`${fieldClass} resize-y leading-relaxed`}
         />
       </label>
       <label className="block">
         <span className="sr-only">name or where you’re from (optional)</span>
-        <input
+        <TextInput
           name="sender"
           maxLength={SENDER_MAX_LENGTH}
           autoComplete="off"
           placeholder="name or where you’re from (optional)"
-          className={fieldClass}
         />
       </label>
       {/* Honeypot: hidden from people and screen readers; bots fill it in. */}

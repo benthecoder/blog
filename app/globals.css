@@ -208,8 +208,8 @@
 :root[data-palette="gold"],
 .colophon-swatch[data-palette="gold"] {
   --color-ink-muted: #8d6d1f;
-  --color-ink-soft: #85651a;
-  --color-ink: #896818;
+  --color-ink-soft: #896818;
+  --color-ink: #826317;
   --color-ink-strong: #745814;
   --color-chalk: #d9b65a;
   --color-chalk-muted: #a58a44;

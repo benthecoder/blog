@@ -63,7 +63,7 @@ const RenderPost = ({
     .join(" · ");
 
   const heading = (
-    <h1 className="font-bold text-2xl md:text-4xl leading-tight tracking-tight text-balance text-ink dark:text-chalk-strong">
+    <h1 className="font-bold text-2xl md:text-4xl leading-tight tracking-tight text-balance text-primary">
       {title}
     </h1>
   );
@@ -77,7 +77,7 @@ const RenderPost = ({
         />
       )}
       <header className="mb-10">
-        {slug ? <Link href={`/posts/${slug}`}>{heading}</Link> : heading}
+        {heading}
         {meta && <p className="mt-2 text-sm text-meta">{meta}</p>}
       </header>
 
