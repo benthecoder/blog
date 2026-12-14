@@ -138,7 +138,11 @@ export function SidebarNav() {
 
   return (
     <>
-      <nav aria-label="Site navigation" data-chrome>
+      <nav
+        aria-label="Site navigation"
+        data-chrome
+        className="lg:fixed lg:top-[max(50%,24.5rem)] lg:left-10 lg:-translate-y-1/2"
+      >
         {/* Mobile: quiet serif toggle mirrors FloatingControls on the right,
             and unfurls a 2-column icon + label index so phones don't rely on
             unlabeled icons or hover tooltips. */}
@@ -208,7 +212,7 @@ export function SidebarNav() {
         </div>
 
         {/* Desktop: fixed vertical hand-drawn mark rail with anchored tooltips. */}
-        <div className="hidden lg:fixed lg:top-[max(50%,24.5rem)] lg:left-10 lg:flex lg:-translate-y-1/2 lg:flex-col lg:flex-nowrap lg:gap-2">
+        <div className="hidden lg:flex lg:flex-col lg:flex-nowrap lg:gap-2">
           {links.map(({ path, text, icon }) => {
             const active = isActivePath(pathname, path);
             return (
