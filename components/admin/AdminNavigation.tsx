@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function AdminNavigation({
   section,
 }: {
-  section: "posts" | "messages";
+  section: "posts" | "wiki" | "messages";
 }) {
   return (
     <nav
@@ -13,6 +13,7 @@ export default function AdminNavigation({
       {(
         [
           ["posts", "/admin", "Posts"],
+          ["wiki", "/admin/wiki", "Wiki"],
           ["messages", "/admin/messages", "Messages"],
         ] as const
       ).map(([id, href, label]) => (
