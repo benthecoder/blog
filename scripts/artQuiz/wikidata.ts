@@ -52,6 +52,11 @@ export type PoolWork = {
   cma: string | null;
 };
 
+/** Explicit depicts (P180) and genre (P136) items excluded at pool fetch time:
+ * vulva, pubic hair, female genitalia, human penis, erotica, shunga, erotic art. */
+const EXCLUDED_SUBJECTS =
+  "wd:Q219223 wd:Q429795 wd:Q10695 wd:Q4618 wd:Q192920 wd:Q579787 wd:Q182116";
+
 /** Every attributed artwork of the types above with at least `floor` sitelinks. */
 export async function fetchPool(
   floor: number,
@@ -69,6 +74,10 @@ export async function fetchPool(
       VALUES ?type { ${types} }
       ?w wdt:P31 ?type ; wikibase:sitelinks ?sl .
       FILTER(?sl >= ${floor})
+      FILTER NOT EXISTS {
+        VALUES ?excluded { ${EXCLUDED_SUBJECTS} }
+        ?w wdt:P180|wdt:P136 ?excluded .
+      }
     }`);
     for (const row of rows) {
       if (!row.w) continue;

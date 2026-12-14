@@ -13,6 +13,7 @@ export type DialogProps = AccessibleName & {
   "aria-describedby"?: string;
   /** Clicking the backdrop closes the dialog. Defaults to true. */
   closeOnBackdrop?: boolean;
+  size?: "md" | "wide";
   className?: string;
   children: ReactNode;
 };
@@ -26,6 +27,7 @@ export function Dialog({
   open,
   onClose,
   closeOnBackdrop = true,
+  size = "md",
   className,
   children,
   ...aria
@@ -67,7 +69,8 @@ export function Dialog({
         if (closeOnBackdrop && event.target === dialogRef.current) onClose();
       }}
       className={cx(
-        "m-auto w-[calc(100vw-2rem)] max-w-md rounded-xs bg-raised p-8 text-primary shadow-lg outline-none backdrop:bg-night/40",
+        "m-auto w-[calc(100vw-2rem)] rounded-xs bg-raised p-8 text-primary shadow-lg outline-none backdrop:bg-night/40",
+        size === "wide" ? "max-w-5xl" : "max-w-md",
         className
       )}
       {...aria}

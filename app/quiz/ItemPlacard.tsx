@@ -56,11 +56,12 @@ export function ItemPlacard({
   return (
     <Dialog
       open
+      size="wide"
       onClose={onClose}
       aria-label={
         hideIdentity ? "Inspect work" : `${item.title}, by ${item.answer}`
       }
-      className="max-h-[92svh] max-w-5xl overflow-y-auto bg-surface p-5 sm:p-8 backdrop:bg-night/80"
+      className="max-h-[92svh] overflow-y-auto bg-surface p-5 sm:p-8 backdrop:bg-night/80"
     >
       <div>
         <div className="mb-4 flex items-center justify-between gap-4">

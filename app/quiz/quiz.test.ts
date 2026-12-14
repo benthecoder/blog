@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ART_QUIZ_JSON } from "@/config/paths";
-import { ART_QUIZ_SCORING, MOVEMENTS } from "@/scripts/artQuiz/config";
+import { ART_QUIZ_SCORING, CUTS, MOVEMENTS } from "@/scripts/artQuiz/config";
 import {
   deal,
   deriveChoices,
@@ -134,6 +134,7 @@ describe("art quiz deck invariants", () => {
 
     expect(deck.length).toBeGreaterThanOrEqual(900);
     expect(new Set(deck.map((item) => item.id)).size).toBe(deck.length);
+    expect(deck.filter((item) => item.id in CUTS)).toEqual([]);
 
     const perArtist = new Map<string, number>();
     for (const item of deck) {
