@@ -155,6 +155,24 @@ export default defineConfig(
           "typescript/no-meaningless-void-operator": "error",
 
           "import/no-anonymous-default-export": "error",
+          "no-restricted-imports": [
+            "error",
+            {
+              paths: [
+                {
+                  name: "gray-matter",
+                  message:
+                    "Use utils/content/markdown.ts (readMarkdownFile / scanMarkdownDir) instead of gray-matter.",
+                },
+                {
+                  name: "@/utils/content/frontmatter",
+                  importNames: ["parseFrontmatter", "stringifyFrontmatter"],
+                  message:
+                    "Read/write markdown through utils/content/markdown.ts (readMarkdownFile / scanMarkdownDir) instead of parsing frontmatter directly.",
+                },
+              ],
+            },
+          ],
 
           "jsx-a11y/click-events-have-key-events": "off",
           "jsx-a11y/no-static-element-interactions": "off",
@@ -173,6 +191,12 @@ export default defineConfig(
             rules: {
               "typescript/no-explicit-any": "warn",
               "typescript/no-require-imports": "off",
+            },
+          },
+          {
+            files: ["utils/content/**", "app/admin/edit/**"],
+            rules: {
+              "no-restricted-imports": "off",
             },
           },
         ],
