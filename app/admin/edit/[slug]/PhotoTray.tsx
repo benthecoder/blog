@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { Button } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
 import { ImageOff } from "lucide-react";
 import type { CropRect } from "./ImageCropper";
 
@@ -164,18 +166,23 @@ export function PhotoTray({
     <aside
       aria-label="Photos"
       inert={!open}
-      className={`fixed bottom-0 right-0 z-30 h-[70dvh] w-full lg:inset-y-0 lg:h-dvh lg:w-80 flex flex-col bg-surface max-lg:shadow-lg ${ease} motion-reduce:translate-x-0! motion-reduce:translate-y-0! ${
+      className={cx(
+        "fixed bottom-0 right-0 z-30 h-[70dvh] w-full lg:inset-y-0 lg:h-dvh lg:w-80 flex flex-col bg-surface max-lg:shadow-lg",
+        ease,
         open
           ? "opacity-100 translate-x-0 translate-y-0 transition-[opacity,translate] duration-200"
-          : "invisible opacity-0 lg:translate-x-4 max-lg:translate-y-4 transition-[opacity,translate,visibility] duration-140"
-      }`}
+          : "invisible opacity-0 motion-safe:lg:translate-x-4 motion-safe:max-lg:translate-y-4 transition-[opacity,translate,visibility] duration-140"
+      )}
     >
       <div className="h-14 shrink-0 px-4 flex items-center text-xs text-muted lowercase">
         {date ? formatDay(date) : "photos"}
       </div>
 
       <div
-        className={`flex-1 overflow-y-auto px-4 pb-4 admin-scrollbar ${empty ? "flex flex-col items-center justify-center gap-2" : ""}`}
+        className={cx(
+          "flex-1 overflow-y-auto px-4 pb-4 admin-scrollbar",
+          empty && "flex flex-col items-center justify-center gap-2"
+        )}
         onKeyDown={onKeyDown}
       >
         {loading && photos.length === 0 && (
@@ -192,13 +199,13 @@ export function PhotoTray({
           <div className="mb-2 text-xs" role="alert">
             <p className="text-danger">{error}</p>
             {!loading && photos.length === 0 && (
-              <button
-                type="button"
+              <Button
+                size="inline"
                 onClick={() => setReload((value) => value + 1)}
-                className="min-h-11 underline underline-offset-2 text-accent focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="min-h-11 underline underline-offset-2 text-accent"
               >
                 try again
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -249,7 +256,10 @@ export function PhotoTray({
                   event.dataTransfer.setData("text/plain", payload);
                 }}
                 aria-label={`${photo.name}, taken ${photo.time}${isUsed(photo) ? ", used in this post" : ""}`}
-                className={`block h-full w-full overflow-hidden rounded-sm bg-raised transition-[scale] duration-100 ease-out motion-safe:active:scale-[0.97] focus-visible:outline-none ${index === current ? "outline-2 outline-accent" : ""}`}
+                className={cx(
+                  "block h-full w-full overflow-hidden rounded-sm bg-raised transition-[scale] duration-100 ease-out motion-safe:active:scale-[0.97] focus-visible:outline-none",
+                  index === current && "outline-2 outline-accent"
+                )}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
