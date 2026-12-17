@@ -967,13 +967,6 @@ body {
   padding-inline: 3%;
 }
 
-.photo-row[data-n="2"] {
-  --n: 2;
-}
-.photo-row[data-n="3"] {
-  --n: 3;
-}
-
 /* Prints in a row are smaller film. Each is its side borders plus a share
    of the row in proportion to its format, so every window stands the same
    height and the borders match. */
@@ -985,22 +978,15 @@ body {
   margin: 0;
   display: flex;
   flex-direction: column;
+  /* Its place in the row, counted from 0, and how many prints share it. */
+  --i: calc(sibling-index() - 1);
+  --n: sibling-count();
   /* Each print's origin is the row's shared pivot, given relative to that
      print: about one print width per step from the middle of the row. */
   --step: calc(var(--i) - (var(--n) - 1) / 2);
   transform-origin: calc(50% - var(--step) * 103%) 220%;
   transform: rotate(calc(var(--step) * var(--spread)));
   transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.photo-row > .photo-print:nth-child(1) {
-  --i: 0;
-}
-.photo-row > .photo-print:nth-child(2) {
-  --i: 1;
-}
-.photo-row > .photo-print:nth-child(3) {
-  --i: 2;
 }
 
 /* The strip takes up whatever height the row leaves, so prints with a
@@ -1180,6 +1166,12 @@ body {
         opacity 200ms ease-out;
     }
   }
+}
+
+/* The loading dots pulse in turn, each a step behind the one before it. */
+.loader-dot {
+  animation-delay: calc((sibling-index() - 1) * 200ms);
+  animation-duration: 1400ms;
 }
 
 /* ==========================================================================
