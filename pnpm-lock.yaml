@@ -247,8 +247,8 @@ importers:
         specifier: ^10.0.0
         version: 10.0.0
       outtrue:
-        specifier: 0.5.0
-        version: 0.5.0(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
+        specifier: 1.1.1
+        version: 1.1.1(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
       oxlint:
         specifier: 1.96.0
         version: 1.96.0(oxlint-tsgolint@7.0.2009)
@@ -3037,12 +3037,21 @@ packages:
     resolution: {integrity: sha512-jlxvSlLi1aKgPUnRf8NMjwyor1CM4K+faxuycHYTvygjjtkM596tQBXGEp/PQAVqzftrCBMRJlw6+RAJS5nOtQ==}
     engines: {node: '>=22'}
 
-  outtrue@0.5.0:
-    resolution: {integrity: sha512-fbiiEyrgPIiWYZ1MeS1mCpCeW6JuYXqrvNlLJjeC523Wn0dnXS1ohhMsoPTIKFvbItvTAGXwCS35CKvZM89g6w==}
+  outtrue@1.1.1:
+    resolution: {integrity: sha512-0pqQGviKkiPdgUXwXPckDGhrmndYUFQVJhJo3+ISaeIi3Om0z0gPC6byvmo1bvFCJggaKOaZVvtiI1MB9rsw3A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
+      '@typescript-eslint/parser': '>=8.40.0'
+      eslint: '>=9.30.0'
       oxlint: '>=1.92.0 <2'
+    peerDependenciesMeta:
+      '@typescript-eslint/parser':
+        optional: true
+      eslint:
+        optional: true
+      oxlint:
+        optional: true
 
   oxc-parser@0.148.0:
     resolution: {integrity: sha512-syxUKHeUll89RIABQADcI7sikYrwyssvA6gj4phSSIPezKVM8yMaLAiLLSc7fmzVvrwybfFGFbW5zme9sX87rg==}
@@ -6250,8 +6259,8 @@ snapshots:
       stdin-discarder: 0.3.2
       string-width: 8.3.0
 
-  outtrue@0.5.0(oxlint@1.96.0(oxlint-tsgolint@7.0.2009)):
-    dependencies:
+  outtrue@1.1.1(oxlint@1.96.0(oxlint-tsgolint@7.0.2009)):
+    optionalDependencies:
       oxlint: 1.96.0(oxlint-tsgolint@7.0.2009)
 
   oxc-parser@0.148.0:

@@ -24,33 +24,38 @@ import recommendedLandmines from "@interfere/landmines/configs/recommended.json"
  */
 const designSystem = {
   // tokens and palette
-  "design-system/semantic-tokens-only": "error",
-  "design-system/no-theme-overrides": "error",
+  "outtrue/semantic-tokens-only": "error",
+  "outtrue/no-theme-overrides": "error",
   // raw values
-  "design-system/no-raw-values": ["error", { functions: ["cx"] }],
-  "design-system/no-inline-style": "error",
-  "design-system/no-important": "error",
+  "outtrue/no-raw-values": ["error", { functions: ["cx"] }],
+  "outtrue/no-inline-style": "error",
+  "outtrue/no-important": "error",
   // class hygiene
-  "design-system/no-template-classname": ["error", { compose: "cx" }],
-  "design-system/prefer-shorthand": "error",
+  "outtrue/no-template-classname": ["error", { compose: "cx" }],
+  "outtrue/prefer-shorthand": "error",
   // icons and buttons
-  "design-system/icon-button-label": [
+  "outtrue/icon-button-label": [
     "error",
     { components: ["Button", "ButtonLink", "IconButton"] },
   ],
-  "design-system/no-rebuilt-primitives": [
+  "outtrue/no-rebuilt-primitives": [
     "error",
     { elements: { button: "Button, IconButton or Chip" } },
   ],
   // import layering
-  "design-system/one-way-imports": [
+  "outtrue/one-way-imports": [
     "error",
     { layers: ["components/ui", "components", "app"] },
   ],
-  "design-system/no-cross-surface-imports": [
+  "outtrue/no-cross-surface-imports": [
     "error",
     { surfaces: ["components"], shared: ["hooks"] },
   ],
+  // typography and motion
+  "outtrue/text-wrap": "error",
+  "outtrue/smart-punctuation": "error",
+  "outtrue/tabular-numbers": "error",
+  "outtrue/reduced-motion-guard": "error",
 } as const;
 
 /** Rules in the recommended set that accept a per-file `allow` count. */
@@ -211,7 +216,7 @@ export default defineConfig(
         ],
         jsPlugins: [
           "@shadcn/lint",
-          { name: "design-system", specifier: "outtrue" },
+          { name: "outtrue", specifier: "outtrue" },
           { name: "landmines", specifier: "@interfere/landmines" },
         ],
         settings: {
@@ -219,7 +224,7 @@ export default defineConfig(
             componentImports: ["^@/components/"],
             note: "Use role tokens from app/globals.css (text-primary, bg-surface, border-line).",
           },
-          "design-system": {
+          outtrue: {
             alias: { "@/": "" },
             primitives: "components/ui",
             functions: ["cx"],

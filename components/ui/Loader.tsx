@@ -20,16 +20,13 @@ export default function Loader({ text, size = "md" }: LoaderProps) {
     <div className="flex flex-col items-center justify-center gap-3">
       <div className={`flex items-center ${gapClasses[size]}`}>
         <div
-          className={`${sizeClasses[size]} rounded-[1px] bg-accent animate-pulse`}
-          style={{ animationDelay: "0ms", animationDuration: "1400ms" }}
+          className={`${sizeClasses[size]} rounded-[1px] bg-accent animate-pulse loader-dot`}
         />
         <div
-          className={`${sizeClasses[size]} rounded-[1px] bg-accent animate-pulse`}
-          style={{ animationDelay: "200ms", animationDuration: "1400ms" }}
+          className={`${sizeClasses[size]} rounded-[1px] bg-accent animate-pulse loader-dot`}
         />
         <div
-          className={`${sizeClasses[size]} rounded-[1px] bg-accent animate-pulse`}
-          style={{ animationDelay: "400ms", animationDuration: "1400ms" }}
+          className={`${sizeClasses[size]} rounded-[1px] bg-accent animate-pulse loader-dot`}
         />
       </div>
       {text && <p className="text-xs text-accent/50 font-light">{text}</p>}
