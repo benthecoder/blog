@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   draftRecoveryKey,
@@ -66,5 +67,58 @@ describe("writing recovery", () => {
       false
     );
     expect(readDraftBackup("draft")).toEqual(backup);
+  });
+
+  it("matches a reference map across arbitrary write/remove/corrupt sequences", () => {
+    const keyArb = fc.constantFrom(
+      draftRecoveryKey("new", "2026-12-14"),
+      draftRecoveryKey("new", "2026-12-15"),
+      draftRecoveryKey("essay-slug", null)
+    );
+    const cmdArb = fc.oneof(
+      fc.record({
+        kind: fc.constant("write" as const),
+        key: keyArb,
+        markdown: fc.string({ maxLength: 120 }),
+        date: fc.string({ maxLength: 20 }),
+        timestamp: fc.integer({ min: 0, max: 1e12 }),
+      }),
+      fc.record({ kind: fc.constant("remove" as const), key: keyArb }),
+      fc.record({
+        kind: fc.constant("corrupt" as const),
+        key: keyArb,
+        raw: fc.constantFrom("{bad", "null", "[]", '{"markdown": 42}'),
+      })
+    );
+
+    fc.assert(
+      fc.property(fc.array(cmdArb, { maxLength: 30 }), (commands) => {
+        entries.clear();
+        const model = new Map<
+          string,
+          { markdown: string; date: string; timestamp: number } | null
+        >();
+        for (const cmd of commands) {
+          let writeOk = true;
+          if (cmd.kind === "write") {
+            const payload = {
+              markdown: cmd.markdown,
+              date: cmd.date,
+              timestamp: cmd.timestamp,
+            };
+            writeOk = writeDraftBackup(cmd.key, payload);
+            model.set(cmd.key, payload);
+          } else if (cmd.kind === "remove") {
+            removeDraftBackup(cmd.key);
+            model.set(cmd.key, null);
+          } else {
+            entries.set(cmd.key, cmd.raw);
+            model.set(cmd.key, null);
+          }
+          expect(writeOk).toBe(true);
+          expect(readDraftBackup(cmd.key)).toEqual(model.get(cmd.key) ?? null);
+        }
+      })
+    );
   });
 });
