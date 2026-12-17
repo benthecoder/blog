@@ -44,6 +44,8 @@ Start `pnpm dev` if `localhost:3000` is down, then:
 pnpm pr:screenshot /changed/route                       # after, from localhost
 pnpm pr:screenshot --base https://bneo.xyz /changed/route  # before, from production
 pnpm pr:screenshot --mobile /changed/route              # add when layout changes
+pnpm pr:screenshot --dark /changed/route                # dark mode capture
+pnpm pr:screenshot --mobile --click 'button:has-text("menu")' /  # interactive state
 ```
 
 Each command saves PNGs under `.cache/pr-screenshots/<branch>/` and prints markdown image lines plus `--attach` flags. Paste the markdown lines under `## screenshots` (before then after) and pass those `--attach <file>` flags to `gh pr create` or `gh pr edit` — `gh` uploads the images natively and rewrites the local paths in place.

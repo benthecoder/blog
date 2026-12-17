@@ -70,7 +70,7 @@ See any existing file in those directories for the frontmatter shape. All direct
 
 ## Critical rule
 
-All markdown file I/O goes through `utils/content/markdown.ts` (`readMarkdownFile`, `scanMarkdownDir`). Do not add raw `fs.readFileSync + matter()` calls anywhere else. Higher-level content access goes through `utils/content/posts.ts`, `utils/content/links.ts`, `utils/content/recipes.ts`, or `utils/content/photostream.ts`.
+All markdown file I/O goes through `utils/content/markdown.ts` (`readMarkdownFile`, `scanMarkdownDir`) — enforced by `oxlint` (`no-restricted-imports`). Higher-level content access goes through `utils/content/posts.ts`, `utils/content/links.ts`, `utils/content/recipes.ts`, `utils/content/photostream.ts`, or `utils/wiki/wiki.ts`.
 
 ## Not markdown
 
@@ -78,7 +78,7 @@ All markdown file I/O goes through `utils/content/markdown.ts` (`readMarkdownFil
 
 ## Color
 
-All color lives in `app/globals.css`. Never hardcode a hex value in a component. `/map` keeps its own fixed palette (`--map-*`) and does not follow `data-palette`, including the basemap tile colors.
+All color lives in `app/globals.css` (enforced by `pnpm lint:design` and `oxlint`). `/map` keeps its own fixed palette (`--map-*`) and does not follow `data-palette`, including the basemap tile colors.
 
 Before any color or theme change, load the `blog-design-system` skill: it holds the tokens, the role utilities (`text-primary` over raw `ink-*`/`chalk-*` pairs), palettes, and the contrast and Tailwind gotchas.
 
