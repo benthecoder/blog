@@ -10,6 +10,8 @@ type Props = ComponentProps<"div"> & {
   nextHref?: string;
   previousSrc?: string;
   nextSrc?: string;
+  /** Matches this photo's frame on the contact sheet, for Back. */
+  transitionName?: string;
 };
 
 // Arrow keys and swipes move between photos; neighbours are warmed up front.
@@ -18,6 +20,7 @@ export function PhotoStepper({
   nextHref,
   previousSrc,
   nextSrc,
+  transitionName,
   ...props
 }: Props) {
   const router = useRouter();
@@ -52,5 +55,17 @@ export function PhotoStepper({
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  return <div {...props} {...swipe} />;
+  return (
+    <div
+      {...props}
+      {...swipe}
+      ref={(element) => {
+        const picture = element?.querySelector("img");
+        if (picture && transitionName) {
+          picture.style.viewTransitionName = transitionName;
+          picture.style.viewTransitionClass = "ph-lift";
+        }
+      }}
+    />
+  );
 }
