@@ -74,7 +74,7 @@ export function PhotoViewer({
     // Keys act on the viewer itself, not on whichever button is first.
     dialog.focus();
     const box = panel.getBoundingClientRect();
-    animateIn(panel, {
+    const pace = animateIn(panel, {
       from: origin ? 0.5 : 0.96,
       duration: 180,
       origin: origin
@@ -82,7 +82,7 @@ export function PhotoViewer({
         : "50% 50%",
     });
     dialog.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 160,
+      duration: 160 * pace,
       easing: "ease-out",
     });
     return () => {
