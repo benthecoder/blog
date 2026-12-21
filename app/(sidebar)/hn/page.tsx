@@ -40,7 +40,7 @@ export default function HackerNewsPage() {
     <div className="w-full">
       <h1 className="sr-only">hn</h1>
       {isLoading ? (
-        <p className="text-muted">flibbertigibbeting...</p>
+        <p className="text-muted">flibbertigibbeting…</p>
       ) : isError ? (
         <p className="text-muted">couldn&apos;t reach hacker news</p>
       ) : (

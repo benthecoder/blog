@@ -139,7 +139,7 @@ export default function CurriculumMap({
             <i
               key={level}
               title={`${level}`}
-              className={`inline-block w-3 h-3 border ${swatch}`}
+              className={`inline-block size-3 border ${swatch}`}
             />
           ))}
         </span>

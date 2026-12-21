@@ -260,7 +260,7 @@ export default function PostImage({
               close();
             }}
             onClick={close}
-            className={`fixed inset-0 z-100 m-0 h-full max-h-none w-full max-w-none border-0 flex flex-col items-center justify-center gap-4 p-6 sm:p-12 cursor-zoom-out bg-night/90 backdrop:bg-transparent backdrop-blur-sm transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+            className={`fixed inset-0 z-100 m-0 size-full max-h-none max-w-none border-0 flex flex-col items-center justify-center gap-4 p-6 sm:p-12 cursor-zoom-out bg-night/90 backdrop:bg-transparent backdrop-blur-sm transition-opacity duration-200 ease-out motion-reduce:transition-none ${
               entered ? "opacity-100" : "opacity-0"
             }`}
           >

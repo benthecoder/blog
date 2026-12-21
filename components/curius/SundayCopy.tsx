@@ -29,7 +29,7 @@ export default function SundayCopy({ markdown }: { markdown: string }) {
         {copied === "copied"
           ? "copied"
           : copied === "failed"
-            ? "couldn't copy"
+            ? "couldn’t copy"
             : "copy draft"}
       </Button>
     </p>

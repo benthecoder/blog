@@ -19,7 +19,7 @@ const ChronologyPage = () => (
       type="application/ld+json"
       dangerouslySetInnerHTML={{ __html: serializeJsonLd(personJsonLd) }}
     />
-    <div className="min-h-screen font-serif">
+    <div className="min-h-dvh font-serif">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div className="mb-8 pb-4">
           <h1 className="text-base text-accent">

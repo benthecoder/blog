@@ -40,7 +40,7 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface">
+    <div className="min-h-dvh flex items-center justify-center bg-surface">
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-sm p-8 border border-line bg-raised"

@@ -16,7 +16,7 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="min-h-screen px-4 py-8 sm:px-8 sm:py-10 bg-surface">
+    <div className="min-h-dvh px-4 py-8 sm:px-8 sm:py-10 bg-surface">
       <div className="mx-auto w-full max-w-6xl">
         <AdminNavigation section="posts" />
         <Suspense fallback={null}>

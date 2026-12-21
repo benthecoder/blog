@@ -237,7 +237,7 @@ export function WikiEditor({
           value={content}
           onChange={(event) => setContent(event.target.value)}
           rows={18}
-          placeholder="Write notes here..."
+          placeholder="Write notes here…"
           className={fieldClass}
         />
       </label>
