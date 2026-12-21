@@ -1,4 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
+import { Button } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
 
 /**
  * Plain text control for the photo viewer. It sits on the dim scrim, which is
@@ -6,17 +8,21 @@ import type { ButtonHTMLAttributes } from "react";
  */
 export function ViewerButton({
   pressed,
-  className = "",
+  className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { pressed?: boolean }) {
   return (
-    <button
-      type="button"
+    <Button
+      size="inline"
       aria-pressed={pressed}
       // Clicking must not steal focus from the viewer, or Enter would
       // re-press the button instead of inserting.
       onMouseDown={(event) => event.preventDefault()}
-      className={`min-h-9 px-2 text-sm lowercase text-chalk-strong underline-offset-4 transition-transform duration-100 hover:underline disabled:no-underline disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk motion-safe:active:scale-[0.97] ${pressed ? "underline" : ""} ${className}`}
+      className={cx(
+        "min-h-9 px-2 text-sm lowercase text-chalk-strong underline-offset-4 hover:underline disabled:no-underline disabled:opacity-40 focus-visible:outline-chalk",
+        pressed && "underline",
+        className
+      )}
       {...props}
     />
   );

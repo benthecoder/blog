@@ -1,7 +1,4 @@
 {
-  "no-important": {
-    "app/admin/edit/[slug]/PhotoTray.tsx": 2
-  },
   "no-inline-style": {
     "app/(sidebar)/page.tsx": 1,
     "app/admin/edit/[slug]/ImageCropper.tsx": 3,
@@ -21,12 +18,10 @@
     "app/(sidebar)/posts/ArchiveClient.tsx": 1,
     "app/(sidebar)/sketch/page.tsx": 3,
     "app/admin/edit/[slug]/DefineBubble.tsx": 1,
-    "app/admin/edit/[slug]/DraftNavigation.tsx": 3,
     "app/admin/edit/[slug]/Editor.tsx": 9,
-    "app/admin/edit/[slug]/PhotoTray.tsx": 2,
+    "app/admin/edit/[slug]/PhotoTray.tsx": 1,
     "app/admin/edit/[slug]/PhotoViewer.tsx": 1,
     "app/admin/edit/[slug]/TemplatePicker.tsx": 1,
-    "app/admin/edit/[slug]/ViewerButton.tsx": 1,
     "app/admin/layout.tsx": 1,
     "app/map/PlacesExplorer.tsx": 3,
     "app/map/PlacesMap.tsx": 4,
@@ -51,8 +46,6 @@
     "app/(sidebar)/page.tsx": 3,
     "app/admin/edit/[slug]/DefineBubble.tsx": 1,
     "app/admin/edit/[slug]/Editor.tsx": 8,
-    "app/admin/edit/[slug]/PhotoTray.tsx": 3,
-    "app/admin/edit/[slug]/ViewerButton.tsx": 1,
     "app/design/page.tsx": 1,
     "app/layout.tsx": 1,
     "app/map/PlacesExplorer.tsx": 1,

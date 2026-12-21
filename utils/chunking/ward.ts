@@ -87,6 +87,7 @@ export function pointSilhouettes(
       for (const j of other) s += dist(p, points[j]);
       b = Math.min(b, s / other.length);
     }
-    return (b - a) / Math.max(a, b);
+    const denom = Math.max(a, b);
+    return denom === 0 ? 0 : (b - a) / denom;
   });
 }

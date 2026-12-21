@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import { nextDraft, type DraftSummary } from "@/utils/adminDraftQueue";
 
-const actionCls =
-  "min-h-10 rounded-xs px-3 text-accent transition-[background-color,opacity,scale] duration-150 ease-out hover:bg-raised motion-safe:active:scale-[0.97] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent";
+const actionCls = "min-h-10 rounded-xs px-3 text-accent hover:bg-raised";
 
 export function DraftNavigation({
   slug,
@@ -63,26 +63,26 @@ export function DraftNavigation({
       <div className="shrink-0 flex items-center gap-3">
         <span className="hidden sm:inline">{saveStatus}</span>
         {!isDraft && dirty ? (
-          <button
-            type="button"
+          <Button
+            size="sm"
             disabled={disabled}
             title="update (⌘⏎)"
             onClick={onSave}
             className={actionCls}
           >
             update
-          </button>
+          </Button>
         ) : failed ? (
-          <button
-            type="button"
+          <Button
+            size="inline"
             onClick={() => setRetry((value) => value + 1)}
-            className="focus-ring min-h-9 underline"
+            className="min-h-9 underline"
           >
             couldn’t load drafts, try again
-          </button>
+          </Button>
         ) : queue && (next || isDraft) ? (
-          <button
-            type="button"
+          <Button
+            size="sm"
             disabled={disabled || moving}
             title={
               (isDraft
@@ -110,7 +110,7 @@ export function DraftNavigation({
                   ? "publish & next →"
                   : "publish"
                 : "next draft →"}
-          </button>
+          </Button>
         ) : null}
       </div>
     </nav>

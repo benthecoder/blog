@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   SRS_INTERVALS_DAYS,
@@ -68,5 +69,40 @@ describe("wiki spaced repetition", () => {
         })
       )
     ).toEqual({ good: { box: 2, dueAt: NOW } });
+  });
+
+  it("holds invariants across arbitrary rating sequences and timestamps", () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            rating: fc.constantFrom("again" as const, "good" as const),
+            deltaMs: fc.integer({ min: 0, max: 60 * DAY_MS }),
+          }),
+          { maxLength: 30 }
+        ),
+        (steps) => {
+          let state: { box: number; dueAt: number } | undefined;
+          let now = NOW;
+          for (const { rating, deltaMs } of steps) {
+            now += deltaMs;
+            const next = gradeCard(state, rating, now);
+            expect(next.box).toBeGreaterThanOrEqual(0);
+            expect(next.box).toBeLessThan(SRS_INTERVALS_DAYS.length);
+            expect(next.dueAt).toBeGreaterThanOrEqual(now);
+            const ratingInvariant =
+              rating === "again"
+                ? next.box === 0 && next.dueAt === now
+                : next.dueAt > now;
+            expect(ratingInvariant).toBe(true);
+            const roundTripped = parseSrsStore(
+              JSON.stringify({ card: next })
+            ).card;
+            expect(roundTripped).toEqual(next);
+            state = next;
+          }
+        }
+      )
+    );
   });
 });
