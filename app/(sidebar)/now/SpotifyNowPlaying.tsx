@@ -75,7 +75,7 @@ export default function SpotifyNowPlaying() {
                 />
               )}
               <div className="min-w-0">
-                <p className="text-[13px] font-medium text-primary truncate">
+                <p className="text-sm font-medium text-primary truncate">
                   {track.title}
                 </p>
                 <p className="text-caption truncate">{track.artist}</p>

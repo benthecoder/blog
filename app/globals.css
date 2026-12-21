@@ -458,6 +458,28 @@ body {
      phone. Only breaks a word that can't fit on its own line; <pre> keeps
      its own horizontal scroll. */
   overflow-wrap: anywhere;
+  /* Opening quotes sit in the margin, so the text edge stays straight.
+     Safari only; other engines ignore it. */
+  hanging-punctuation: first allow-end last;
+}
+
+/* Bringhurst micro-typography: balanced headings, no single-word last
+   lines, and digits that line up in tables. */
+.prose :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.prose :is(p, li) {
+  text-wrap: pretty;
+}
+
+.prose table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Code keeps its own spacing, so quotes there never hang. */
+.prose :is(pre, code) {
+  hanging-punctuation: none;
 }
 
 .dark .prose {
