@@ -1,11 +1,13 @@
 /**
  * Ratchet for the strictest TypeScript flags. `noUncheckedIndexedAccess` and
  * `exactOptionalPropertyTypes` report ~600 existing errors, so they are not in
- * tsconfig yet. This runs tsc with them on and fails only when a file gets
+ * tsconfig yet. This runs the native TypeScript compiler (tsgo, from
+ * `@typescript/native`) with them on and fails only when a file gets
  * worse than scripts/strict-baseline.json. Fix a file, then shrink the
  * baseline with `pnpm typecheck:strict --update`.
  */
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -20,11 +22,20 @@ const STRICT_FLAGS = [
   "--exactOptionalPropertyTypes",
 ];
 
-const tsc = spawnSync(
-  "pnpm",
+// Resolve the native compiler directly so the ratchet never falls back to the
+// TypeScript 6 `tsc6` kept for the compiler API.
+const nativeCompiler = path.join(
+  path.dirname(
+    createRequire(import.meta.url).resolve("@typescript/native/package.json")
+  ),
+  "bin",
+  "tsc"
+);
+
+const checked = spawnSync(
+  process.execPath,
   [
-    "exec",
-    "tsc",
+    nativeCompiler,
     "--noEmit",
     "--pretty",
     "false",
@@ -34,8 +45,15 @@ const tsc = spawnSync(
   ],
   { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
 );
-if (tsc.error) throw tsc.error;
-const current = countStrictErrors(tsc.stdout);
+if (checked.error) throw checked.error;
+// 0 is clean and 1 or 2 means type errors, which the baseline expects.
+// Anything else (a crash, a bad flag) must fail loudly, not count as zero.
+if (checked.status === null || checked.status > 2) {
+  throw new Error(
+    `native tsc exited with ${checked.status ?? checked.signal}:\n${checked.stderr}`
+  );
+}
+const current = countStrictErrors(checked.stdout);
 const total = Object.values(current).reduce((sum, n) => sum + n, 0);
 
 if (process.argv.includes("--update")) {
