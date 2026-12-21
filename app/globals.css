@@ -1168,10 +1168,64 @@ body {
   }
 }
 
-/* The loading dots pulse in turn, each a step behind the one before it. */
-.loader-dot {
-  animation-delay: calc((sibling-index() - 1) * 200ms);
-  animation-duration: 1400ms;
+/* The loading mark: a short ink stroke travels the ring once every 1.4s,
+   starting at twelve o'clock. Still under reduced motion, where the ring and
+   its stroke stay as a quiet static mark. */
+.loader-mark-arc {
+  transform-origin: center;
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loader-mark-arc {
+    animation: loader-turn 1400ms linear infinite;
+  }
+}
+
+@keyframes loader-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+/* Colophon inks: each swatch is a quiet button that sets the site's ink.
+   The active one carries a hairline under its hex, drawn in its own ink. */
+.colophon-swatch.colophon-swatch {
+  min-height: 0;
+  padding: 0.125rem 0;
+  color: var(--role-meta);
+}
+
+.colophon-swatch:hover {
+  color: var(--role-accent);
+}
+
+.colophon-ink-hex {
+  border-bottom: 1px solid transparent;
+  padding-bottom: 1px;
+}
+
+.colophon-swatch[aria-pressed="true"] {
+  color: var(--role-accent);
+}
+
+.colophon-swatch[aria-pressed="true"] .colophon-ink-hex {
+  border-bottom-color: currentColor;
+}
+
+/* Type specimen in the active ink, set in the body face (Averia Serif Libre). */
+.colophon-specimen-display {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.colophon-specimen-text {
+  font-family: var(--font-body);
+  font-style: italic;
 }
 
 /* ==========================================================================

@@ -1,21 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "@/utils/pageMetadata";
+import ColophonInks from "./ColophonInks";
 
 export const metadata: Metadata = pageMetadata({
   title: "colophon",
   description: "Colophon for bneo.xyz.",
   path: "/colophon",
 });
-
-const inks = [
-  ["indigo", "#4d5f9e"],
-  ["olive", "#47502f"],
-  ["gold", "#896818"],
-  ["steel", "#3f6d99"],
-  ["vermillion", "#ab4322"],
-  ["rose", "#93495c"],
-] as const;
 
 const corners = [
   {
@@ -48,23 +40,7 @@ export default function ColophonPage() {
           </a>
         </li>
         <li>
-          Colors:{" "}
-          <span className="inline-flex flex-wrap gap-x-3 gap-y-1 align-middle">
-            {inks.map(([name, hex]) => (
-              <span
-                key={name}
-                data-palette={name}
-                className="colophon-swatch inline-flex items-center gap-1.5 text-accent"
-                title={name}
-              >
-                <span
-                  className="inline-block size-3.5 rounded-full bg-accent"
-                  aria-hidden="true"
-                />
-                <span className="font-mono text-xs">{hex}</span>
-              </span>
-            ))}
-          </span>
+          <ColophonInks />
         </li>
         <li>Icons: homemade</li>
         <li>
