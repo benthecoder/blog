@@ -5,6 +5,8 @@
  *                                  no-raw-colors in `pnpm lint`)
  *   one-off                        arbitrary px/rem values such as p-[13px]
  *   limit-per-view                 more than one solid Button in a file
+ *   unknown-token                  var(--x) where nothing declares --x: a typo
+ *                                  or a token that was renamed or deleted
  *
  * Every rule fails the check. Limit-per-view skips the /design specimen page.
  *
@@ -61,7 +63,61 @@ const HINTS = {
     "use a spacing or size token (p-3, gap-4, w-8, h-16, rounded-sm) instead of a one-off [Npx]/[Nrem]",
   "limit-per-view":
     'more than 1 solid <Button> in this view. Two solid pills compete; use variant="outline" or "quiet" for the rest',
+  "unknown-token":
+    "no stylesheet, inline style, or next/font declaration defines this custom property",
 } as const;
+
+/**
+ * Custom properties that come from outside the repo's own CSS:
+ * Tailwind's default theme, and the --shiki-dark* variables Shiki writes on
+ * each highlighted token for its dark theme.
+ */
+export const EXTERNAL_TOKEN_PREFIXES = ["--tw-", "--shiki-"] as const;
+
+const CSS_DECL_RE = /(?:^|[\s{;(])(--[A-Za-z0-9_-]+)\s*:/gm;
+const PROPERTY_RULE_RE = /@property\s+(--[A-Za-z0-9_-]+)/g;
+/** "--x": value, '--x': value, [--x:value] in a class, variable: "--x". */
+const CODE_DECL_RE =
+  /["'`](--[A-Za-z0-9_-]+)["'`]\s*:|\[(--[A-Za-z0-9_-]+):|\bvariable:\s*["'`](--[A-Za-z0-9_-]+)["'`]|setProperty\(\s*["'`](--[A-Za-z0-9_-]+)["'`]/g;
+const VAR_REF_RE = /var\(\s*(--[A-Za-z0-9_-]+)/g;
+
+/** Every custom property the given stylesheets and modules declare. */
+export function collectDeclaredTokens(
+  sources: { file: string; source: string }[]
+): Set<string> {
+  const declared = new Set<string>();
+  for (const { file, source } of sources) {
+    const text = stripComments(source);
+    if (file.endsWith(".css")) {
+      for (const m of text.matchAll(CSS_DECL_RE)) {
+        if (m[1]) declared.add(m[1]);
+      }
+      for (const m of text.matchAll(PROPERTY_RULE_RE)) {
+        if (m[1]) declared.add(m[1]);
+      }
+    } else {
+      for (const m of text.matchAll(CODE_DECL_RE)) {
+        const name = m[1] ?? m[2] ?? m[3] ?? m[4];
+        if (name) declared.add(name);
+      }
+    }
+  }
+  return declared;
+}
+
+/** Blank out comments but keep newlines, so line numbers stay put. */
+function stripComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "))
+    .replace(
+      /(^|[^:"'`\\])\/\/[^\n]*/g,
+      (c, lead: string) => lead + " ".repeat(c.length - lead.length)
+    );
+}
+
+function isExternalToken(name: string): boolean {
+  return EXTERNAL_TOKEN_PREFIXES.some((prefix) => name.startsWith(prefix));
+}
 
 function oneOffHint(match: string): string {
   return /(?:^|:)text-\[/.test(match)
@@ -122,6 +178,13 @@ function openingTag(source: string, start: number): string | null {
 export type LintOptions = {
   allow?: AllowEntry[];
   specimenFiles?: readonly string[];
+  /**
+   * Declared custom properties (see collectDeclaredTokens). When given, every
+   * var(--x) in the linted files must name one of them.
+   */
+  declaredTokens?: ReadonlySet<string>;
+  /** Run only these rules, e.g. ["unknown-token"] for stylesheets. */
+  only?: readonly string[];
 };
 
 export function lintDesign(
@@ -131,6 +194,7 @@ export function lintDesign(
   const allow = options.allow ?? [];
   const specimens = new Set(options.specimenFiles ?? SPECIMEN_FILES);
   const findings: Finding[] = [];
+  const runs = (rule: string) => !options.only || options.only.includes(rule);
 
   const lineRules: Array<{
     rule: string;
@@ -149,6 +213,7 @@ export function lintDesign(
     lines.forEach((line, index) => {
       if (isCommentLine(line)) return;
       for (const rule of lineRules) {
+        if (!runs(rule.rule)) continue;
         rule.re.lastIndex = 0;
         for (const match of line.matchAll(rule.re)) {
           if (allowed(allow, file, match[0])) continue;
@@ -164,7 +229,27 @@ export function lintDesign(
       }
     });
 
-    if (!specimens.has(file)) {
+    if (options.declaredTokens && runs("unknown-token")) {
+      const declared = options.declaredTokens;
+      const text = stripComments(source);
+      for (const match of text.matchAll(VAR_REF_RE)) {
+        const name = match[1];
+        if (!name || declared.has(name) || isExternalToken(name)) continue;
+        if (allowed(allow, file, name)) continue;
+        const index = match.index + match[0].lastIndexOf(name);
+        const { line, column } = lineColumn(text, index);
+        findings.push({
+          file,
+          line,
+          column,
+          rule: "unknown-token",
+          match: name,
+          hint: HINTS["unknown-token"],
+        });
+      }
+    }
+
+    if (!specimens.has(file) && runs("limit-per-view")) {
       const solid: Finding[] = [];
       BUTTON_OPEN_RE.lastIndex = 0;
       for (const match of source.matchAll(BUTTON_OPEN_RE)) {

@@ -12,7 +12,6 @@
     "app/(sidebar)/connections/page.tsx": 2,
     "app/(sidebar)/now/SpotifyNowPlaying.tsx": 1,
     "app/admin/edit/[slug]/DefineBubble.tsx": 1,
-    "components/ui/Loader.tsx": 3,
     "components/visualizations/Heatmap.tsx": 5,
     "components/visualizations/KnowledgeMap.tsx": 3,
     "components/visualizations/Timeline.tsx": 4
@@ -66,7 +65,6 @@
     "components/posts/RenderPost.tsx": 1,
     "components/syllabus/CurriculumMap.tsx": 3,
     "components/thoughts/ThoughtComposer.tsx": 1,
-    "components/ui/Loader.tsx": 4,
     "components/ui/SketchIcon.tsx": 1,
     "components/visualizations/Heatmap.tsx": 5,
     "components/visualizations/KnowledgeMap.tsx": 2,

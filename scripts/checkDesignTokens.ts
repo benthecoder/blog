@@ -9,6 +9,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  collectDeclaredTokens,
   countByRule,
   lintDesign,
   type AllowEntry,
@@ -20,42 +21,6 @@ import {
  * An entry covers every occurrence in that file, so keep these narrow.
  */
 const ALLOW: AllowEntry[] = [
-  {
-    file: "app/(sidebar)/colophon/page.tsx",
-    match: "#4d5f9e",
-    reason:
-      "colophon palette swatches: a second copy of the PALETTES block in globals.css, until the page reads computed css vars (plan step 5)",
-  },
-  {
-    file: "app/(sidebar)/colophon/page.tsx",
-    match: "#47502f",
-    reason:
-      "colophon palette swatches: a second copy of the PALETTES block in globals.css, until the page reads computed css vars (plan step 5)",
-  },
-  {
-    file: "app/(sidebar)/colophon/page.tsx",
-    match: "#896818",
-    reason:
-      "colophon palette swatches: a second copy of the PALETTES block in globals.css, until the page reads computed css vars (plan step 5)",
-  },
-  {
-    file: "app/(sidebar)/colophon/page.tsx",
-    match: "#3f6d99",
-    reason:
-      "colophon palette swatches: a second copy of the PALETTES block in globals.css, until the page reads computed css vars (plan step 5)",
-  },
-  {
-    file: "app/(sidebar)/colophon/page.tsx",
-    match: "#ab4322",
-    reason:
-      "colophon palette swatches: a second copy of the PALETTES block in globals.css, until the page reads computed css vars (plan step 5)",
-  },
-  {
-    file: "app/(sidebar)/colophon/page.tsx",
-    match: "#93495c",
-    reason:
-      "colophon palette swatches: a second copy of the PALETTES block in globals.css, until the page reads computed css vars (plan step 5)",
-  },
   {
     file: "app/(sidebar)/now/SpotifyNowPlaying.tsx",
     match: "text-[13px]",
@@ -82,41 +47,6 @@ const ALLOW: AllowEntry[] = [
     file: "components/visualizations/Heatmap.tsx",
     match: "w-[9px]",
     reason: "weekday gutter sized to a single character on the 12px cell grid",
-  },
-  {
-    file: "components/ui/Loader.tsx",
-    match: "w-[6px]",
-    reason: "typing-dot sizes; smaller than the 4px spacing scale steps",
-  },
-  {
-    file: "components/ui/Loader.tsx",
-    match: "h-[6px]",
-    reason: "typing-dot sizes; smaller than the 4px spacing scale steps",
-  },
-  {
-    file: "components/ui/Loader.tsx",
-    match: "w-[7px]",
-    reason: "typing-dot sizes; smaller than the 4px spacing scale steps",
-  },
-  {
-    file: "components/ui/Loader.tsx",
-    match: "h-[7px]",
-    reason: "typing-dot sizes; smaller than the 4px spacing scale steps",
-  },
-  {
-    file: "components/ui/Loader.tsx",
-    match: "w-[8px]",
-    reason: "typing-dot sizes; smaller than the 4px spacing scale steps",
-  },
-  {
-    file: "components/ui/Loader.tsx",
-    match: "h-[8px]",
-    reason: "typing-dot sizes; smaller than the 4px spacing scale steps",
-  },
-  {
-    file: "components/ui/Loader.tsx",
-    match: "rounded-[1px]",
-    reason: "almost-square dots; rounded-xs is larger than this mark",
   },
   {
     file: "components/visualizations/Timeline.tsx",
@@ -185,35 +115,71 @@ const ALLOW: AllowEntry[] = [
 
 const ROOTS = ["app", "components"];
 
-function walk(dir: string, out: string[] = []) {
+function walk(
+  dir: string,
+  keep: (file: string) => boolean,
+  out: string[] = []
+) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-      walk(full, out);
-    } else if (
-      (full.endsWith(".tsx") || full.endsWith(".ts")) &&
-      !full.endsWith(".test.tsx") &&
-      !full.endsWith(".test.ts")
-    ) {
+      walk(full, keep, out);
+    } else if (keep(full)) {
       out.push(full);
     }
   }
   return out;
 }
 
+const isSource = (file: string) =>
+  (file.endsWith(".tsx") || file.endsWith(".ts")) &&
+  !file.endsWith(".test.tsx") &&
+  !file.endsWith(".test.ts");
+
+function readAll(files: string[]) {
+  return files.sort().map((file) => ({
+    file: file.split(path.sep).join("/"),
+    source: readFileSync(file, "utf8"),
+  }));
+}
+
 function formatFinding(finding: Finding): string {
   return `${finding.file}:${finding.line}:${finding.column} ${finding.rule} ${finding.match} (${finding.hint})`;
 }
 
-const files = ROOTS.flatMap((root) => walk(root))
-  .sort()
-  .map((file) => ({
-    file: file.split(path.sep).join("/"),
-    source: readFileSync(file, "utf8"),
-  }));
+const sourceFiles = readAll(ROOTS.flatMap((root) => walk(root, isSource)));
+const cssFiles = readAll(
+  ROOTS.flatMap((root) => walk(root, (file) => file.endsWith(".css")))
+);
 
-const findings = lintDesign(files, { allow: ALLOW });
+// Declarations may live in any stylesheet or module, including .css files
+// the other rules don't lint, plus Tailwind's own default theme.
+const declaredTokens = collectDeclaredTokens([
+  ...sourceFiles,
+  ...cssFiles,
+  {
+    file: "tailwindcss/theme.css",
+    source: readFileSync(
+      path.join("node_modules", "tailwindcss", "theme.css"),
+      "utf8"
+    ),
+  },
+]);
+
+// Stylesheets get only the unknown-token rule: their raw colors are the
+// tokens themselves.
+const findings = [
+  ...lintDesign(sourceFiles, { allow: ALLOW, declaredTokens }),
+  ...lintDesign(cssFiles, {
+    allow: ALLOW,
+    declaredTokens,
+    only: ["unknown-token"],
+  }),
+].sort(
+  (a, b) =>
+    a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column
+);
 
 for (const finding of findings) {
   console.log(formatFinding(finding));
