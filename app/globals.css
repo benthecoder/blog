@@ -1981,11 +1981,13 @@ button.curius-week-mark[aria-expanded="true"] {
 
 @media (prefers-reduced-motion: no-preference) {
   .curius-note--rail {
-    animation: curius-note-rail-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: curius-note-rail-in calc(200ms * var(--curius-note-pace, 1))
+      cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
   .curius-note--rail[data-closing="true"] {
-    animation: curius-note-rail-out 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: curius-note-rail-out calc(200ms * var(--curius-note-pace, 1))
+      cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 }
 
@@ -2095,19 +2097,23 @@ button.curius-note-close:hover {
 
 @media (prefers-reduced-motion: no-preference) {
   .curius-note--sheet {
-    animation: curius-note-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: curius-note-in calc(280ms * var(--curius-note-pace, 1))
+      cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
   .curius-note--sheet[data-closing="true"] {
-    animation: curius-note-out 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: curius-note-out calc(280ms * var(--curius-note-pace, 1))
+      cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
   .curius-note-scrim {
-    animation: curius-note-scrim-in 200ms ease both;
+    animation: curius-note-scrim-in calc(200ms * var(--curius-note-pace, 1))
+      ease both;
   }
 
   .curius-note-scrim[data-closing="true"] {
-    animation: curius-note-scrim-out 200ms ease both;
+    animation: curius-note-scrim-out calc(200ms * var(--curius-note-pace, 1))
+      ease both;
   }
 }
 
