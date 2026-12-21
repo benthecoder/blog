@@ -154,16 +154,14 @@ export default function ThoughtsClient({
 
         {thoughts.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-sm text-accent">empty stream...</p>
+            <p className="text-sm text-accent">empty stream…</p>
           </div>
         )}
 
         {hasMore && (
           <div ref={observerRef} className="py-12 text-center">
             {loading && (
-              <p className="text-xs text-accent tracking-wide">
-                loading more...
-              </p>
+              <p className="text-xs text-accent tracking-wide">loading more…</p>
             )}
           </div>
         )}

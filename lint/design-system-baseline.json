@@ -1,11 +1,11 @@
 {
-  "no-inline-style": {
+  "outtrue/no-inline-style": {
     "app/(sidebar)/page.tsx": 1,
     "app/admin/edit/[slug]/ImageCropper.tsx": 3,
     "components/ui/SketchIcon.tsx": 6,
     "components/visualizations/KnowledgeMap.tsx": 1
   },
-  "no-raw-values": {
+  "outtrue/no-raw-values": {
     "app/(sidebar)/connections/page.tsx": 2,
     "app/(sidebar)/now/SpotifyNowPlaying.tsx": 1,
     "app/admin/edit/[slug]/DefineBubble.tsx": 1,
@@ -13,7 +13,7 @@
     "components/visualizations/KnowledgeMap.tsx": 3,
     "components/visualizations/Timeline.tsx": 4
   },
-  "no-rebuilt-primitives": {
+  "outtrue/no-rebuilt-primitives": {
     "app/(sidebar)/hn/page.tsx": 2,
     "app/(sidebar)/posts/ArchiveClient.tsx": 1,
     "app/(sidebar)/sketch/page.tsx": 3,
@@ -41,7 +41,7 @@
     "components/visualizations/KnowledgeMap.tsx": 7,
     "components/visualizations/Timeline.tsx": 1
   },
-  "no-template-classname": {
+  "outtrue/no-template-classname": {
     "app/(sidebar)/now/SpotifyNowPlaying.tsx": 1,
     "app/(sidebar)/page.tsx": 3,
     "app/admin/edit/[slug]/DefineBubble.tsx": 1,
@@ -63,24 +63,7 @@
     "components/visualizations/KnowledgeMap.tsx": 2,
     "components/visualizations/UMAPLoader.tsx": 1
   },
-  "prefer-shorthand": {
-    "app/(sidebar)/about/page.tsx": 1,
-    "app/admin/edit/[slug]/Editor.tsx": 2,
-    "app/admin/edit/[slug]/PhotoTray.tsx": 1,
-    "app/admin/login/page.tsx": 1,
-    "app/admin/page.tsx": 1,
-    "components/posts/PostImage.tsx": 1,
-    "components/syllabus/CurriculumMap.tsx": 1
-  },
-  "smart-punctuation": {
-    "app/(sidebar)/hn/page.tsx": 1,
-    "app/(sidebar)/thoughts/ThoughtsClient.tsx": 2,
-    "app/admin/wiki/edit/[slug]/WikiEditor.tsx": 1,
-    "app/map/PlacesMap.tsx": 1,
-    "components/curius/SundayCopy.tsx": 1,
-    "components/visualizations/UMAPLoader.tsx": 1
-  },
-  "text-wrap": {
+  "outtrue/text-wrap": {
     "app/(sidebar)/about/page.tsx": 1,
     "app/(sidebar)/connections/page.tsx": 1,
     "app/(sidebar)/contact/MessageForm.tsx": 1,

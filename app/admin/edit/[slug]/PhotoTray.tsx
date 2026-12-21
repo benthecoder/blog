@@ -257,7 +257,7 @@ export function PhotoTray({
                 }}
                 aria-label={`${photo.name}, taken ${photo.time}${isUsed(photo) ? ", used in this post" : ""}`}
                 className={cx(
-                  "block h-full w-full overflow-hidden rounded-sm bg-raised transition-[scale] duration-100 ease-out motion-safe:active:scale-[0.97] focus-visible:outline-none",
+                  "block size-full overflow-hidden rounded-sm bg-raised transition-[scale] duration-100 ease-out motion-safe:active:scale-[0.97] focus-visible:outline-none",
                   index === current && "outline-2 outline-accent"
                 )}
               >

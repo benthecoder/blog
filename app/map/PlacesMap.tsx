@@ -553,7 +553,7 @@ export default function PlacesMap({
         <div className="map-status" role="status">
           {error
             ? "map unavailable in this browser. the list still works."
-            : "Loading map..."}
+            : "Loading map…"}
         </div>
       )}
     </>

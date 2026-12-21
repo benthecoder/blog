@@ -502,7 +502,7 @@ export function Editor() {
       className={`h-dvh bg-surface lg:transition-[padding] duration-200 ease-out motion-reduce:transition-none ${showTray ? "lg:pr-80" : ""}`}
     >
       <div
-        className={`editor-column mx-auto w-full h-full min-w-0 flex flex-col relative ${widths[widthIndex].cls} sm:border-x border-line transition-[max-width] duration-200 ease-out motion-reduce:transition-none`}
+        className={`editor-column mx-auto size-full min-w-0 flex flex-col relative ${widths[widthIndex].cls} sm:border-x border-line transition-[max-width] duration-200 ease-out motion-reduce:transition-none`}
       >
         {/* Top bar */}
         <div
@@ -523,7 +523,7 @@ export function Editor() {
               <span className="inline-flex items-center gap-1.5 text-xs text-meta">
                 <span
                   aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full ${draft.isDraft ? "bg-muted" : "bg-success"}`}
+                  className={`size-1.5 rounded-full ${draft.isDraft ? "bg-muted" : "bg-success"}`}
                 />
                 {draft.isDraft ? "draft" : "live"}
               </span>
