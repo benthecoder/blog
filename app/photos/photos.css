@@ -95,9 +95,45 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--ph-side);
-  border-bottom: 1px solid var(--ph-line);
-  background: color-mix(in srgb, var(--ph-bg) 90%, transparent);
-  backdrop-filter: blur(12px);
+}
+/* The bar is glass: a light tint of the darkroom over a deep blur, so the
+   frames passing under it bloom through instead of disappearing. The layer
+   is fixed to the viewport and runs 28px past the 52px bar, where a mask
+   feathers it out, with no hard bottom rule. It sits on .photo-site rather
+   than the bar because WebKit paints a sticky element's negative z-index
+   child under the sticky month label, which would hide the feather. At
+   z-index 9 it covers the month label (5) and stays under the bar (10),
+   so the summary and nav stay sharp. */
+.photo-site::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 80px;
+  z-index: 9;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ph-bg) 80%, transparent),
+    color-mix(in srgb, var(--ph-bg) 68%, transparent) 52px
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 52px,
+    rgb(0 0 0 / 0.55) 66px,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 52px,
+    rgb(0 0 0 / 0.55) 66px,
+    transparent 100%
+  );
 }
 /* Geist Mono's ↗ is 4.6px tall on the baseline beside 7.8px capitals;
    lift it to sit centred on them. */
