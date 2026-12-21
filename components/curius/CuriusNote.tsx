@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { PREVIEW_RAIL_WIDTH_PX } from "@/utils/postPreviewCard";
 import type { CuriusSave } from "@/utils/curiusSearch";
+import { nextDecayedDuration } from "@/utils/animationDecay";
 
 /** Matches the post sidenote: 240px wide, hanging 40px past the reading column. */
 const RAIL_GUTTER_PX = 40;
@@ -27,6 +28,13 @@ export default function CuriusNote({
   onClose: () => void;
   onExited?: () => void;
 }) {
+  const aside = useRef<HTMLElement>(null);
+  const scrim = useRef<HTMLDivElement>(null);
+  // Share of the usual length this opening runs, after the session's
+  // repeat decay (1, 0.5 or 0), with the matching exit time in ms.
+  const timing = useRef<{ openId: string; pace: number; ms: number } | null>(
+    null
+  );
   const [layout, setLayout] = useState<"rail" | "sheet" | null>(null);
   const [pos, setPos] = useState<{
     top: number;
@@ -90,6 +98,22 @@ export default function CuriusNote({
     };
   }, [anchorId, save]);
 
+  // Each opening in a tab session plays a little quicker, until repeats
+  // snap open. Closing keeps the timing of the opening it ends, so the
+  // exit timer below never outlasts the animation.
+  useLayoutEffect(() => {
+    if (!layout) return;
+    if (timing.current?.openId !== openId) {
+      if (closing) return;
+      const base = layout === "sheet" ? SHEET_CLOSE_MS : RAIL_CLOSE_MS;
+      const ms = nextDecayedDuration("curius-note", base);
+      timing.current = { openId, pace: ms / base, ms };
+    }
+    const pace = String(timing.current.pace);
+    aside.current?.style.setProperty("--curius-note-pace", pace);
+    scrim.current?.style.setProperty("--curius-note-pace", pace);
+  }, [closing, layout, openId]);
+
   useEffect(() => {
     if (!closing) return;
     const reduced = window.matchMedia(
@@ -99,7 +123,9 @@ export default function CuriusNote({
       onExited?.();
       return;
     }
-    const ms = layout === "sheet" ? SHEET_CLOSE_MS : RAIL_CLOSE_MS;
+    const ms =
+      timing.current?.ms ??
+      (layout === "sheet" ? SHEET_CLOSE_MS : RAIL_CLOSE_MS);
     const timer = window.setTimeout(() => onExited?.(), ms);
     return () => window.clearTimeout(timer);
   }, [closing, layout, onExited]);
@@ -108,6 +134,7 @@ export default function CuriusNote({
 
   const body = (
     <aside
+      ref={aside}
       id={`curius-open-${openId}`}
       className={
         layout === "rail"
@@ -166,6 +193,7 @@ export default function CuriusNote({
     return createPortal(
       <>
         <div
+          ref={scrim}
           className="curius-note-scrim"
           data-closing={closing ? "true" : undefined}
           aria-hidden="true"

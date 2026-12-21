@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import type { StreamPhoto } from "@/types/photostream";
@@ -8,6 +8,7 @@ import { frameNumber } from "@/utils/photoCamera";
 import { blurBackground, photoAlt } from "@/utils/photoCaption";
 import { PhotoMeta } from "./PhotoMeta";
 import { preloadPhoto } from "./preloadPhoto";
+import { canLift, holdFrameName } from "./photoLift";
 import { useSwipe } from "./useSwipe";
 
 type Props = {
@@ -21,8 +22,22 @@ export function PhotoLightbox({ photos, index, onIndex }: Props) {
   const triggerRef = useRef<HTMLElement | null>(null);
   const isOpen = index !== null;
   const photo = index === null ? null : photos[index];
+  const photoId = photo?.id ?? null;
+
+  // While a photo is in the viewer, its frame on the sheet has no name.
+  useLayoutEffect(() => {
+    if (!photoId) return;
+    holdFrameName(null, photoId);
+    return () => holdFrameName(photoId, null);
+  }, [photoId]);
 
   useEffect(() => {
+    if (!canLift()) dialog.current?.removeAttribute("data-lift");
+  }, []);
+
+  // A layout effect, so the dialog opens or closes inside the flushSync of
+  // a view transition, before the browser snapshots the new state.
+  useLayoutEffect(() => {
     if (!isOpen) return;
     triggerRef.current =
       document.activeElement instanceof HTMLElement
@@ -52,8 +67,17 @@ export function PhotoLightbox({ photos, index, onIndex }: Props) {
     <dialog
       ref={dialog}
       className="ph-lightbox"
+      // Where the photo lifts out of its frame, the lift replaces the fade.
+      data-lift=""
       aria-label="Photo viewer"
       onClose={() => onIndex(null)}
+      // Escape closes a modal dialog before its close event, which would
+      // leave nothing to lift back into the frame. Keep it open and close
+      // through the same path as the close button.
+      onCancel={(event) => {
+        event.preventDefault();
+        onIndex(null);
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onIndex(null);
       }}

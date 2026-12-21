@@ -5,6 +5,7 @@ import type { StreamPhoto } from "@/types/photostream";
 import { photoAlt } from "@/utils/photoCaption";
 import { exposureLine, frameNumber, shortCamera } from "@/utils/photoCamera";
 import { FadeImage } from "./FadeImage";
+import { frameTransitionName } from "./photoTransitionName";
 
 type Props = {
   photos: StreamPhoto[];
@@ -26,6 +27,8 @@ export function ContactSheet({ photos, offset = 0, onOpen }: Props) {
           >
             <button
               className="focus-ring ph-frame"
+              data-photo-frame={photo.id}
+              data-photo-vt={frameTransitionName(photo.id)}
               aria-label={`Open photo: ${photoAlt(photo)}`}
               onClick={() => onOpen(offset + index)}
             >
