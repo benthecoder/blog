@@ -8,6 +8,7 @@ import { photoJsonLd } from "@/utils/photoJsonLd";
 import { serializeJsonLd } from "@/utils/jsonLd";
 import { FadeImage } from "@/components/photos/FadeImage";
 import { PhotoStepper } from "@/components/photos/PhotoStepper";
+import { frameTransitionName } from "@/components/photos/photoTransitionName";
 import { PhotoMeta } from "@/components/photos/PhotoMeta";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
@@ -51,6 +52,7 @@ export default async function PhotoPage({ params }: Props) {
         nextHref={next && photoHref(next.id)}
         previousSrc={previous?.src}
         nextSrc={next?.src}
+        transitionName={frameTransitionName(id)}
       >
         <FadeImage
           src={photo.src}

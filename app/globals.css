@@ -1168,6 +1168,66 @@ body {
   }
 }
 
+/* Reading progress. The rail's rule fills with muted ink as the page
+   scrolls, driven by the root scroll timeline, so it needs no listener or
+   state. The fill is the rule's own 1px, a step darker than the rule and a
+   step quieter than the accent tick, which stays the mark for where you
+   are. Below xl the rail collapses into the Contents block, so the same
+   fill runs along the top edge of the viewport instead.
+   @see https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-timeline */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes toc-read-down {
+      from {
+        transform: scaleY(0);
+      }
+      to {
+        transform: scaleY(1);
+      }
+    }
+
+    @keyframes toc-read-across {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    [data-toc-rail]::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 1px;
+      background: var(--color-muted);
+      transform-origin: top;
+      animation: toc-read-down linear both;
+      animation-timeline: scroll(root);
+      pointer-events: none;
+    }
+
+    @media (max-width: 79.99rem) {
+      [data-toc]::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        z-index: 30;
+        background: var(--color-muted);
+        transform-origin: left;
+        animation: toc-read-across linear both;
+        animation-timeline: scroll(root);
+        pointer-events: none;
+      }
+    }
+  }
+}
+
 /* The loading mark: a short ink stroke travels the ring once every 1.4s,
    starting at twelve o'clock. Still under reduced motion, where the ring and
    its stroke stay as a quiet static mark. */
@@ -2035,11 +2095,13 @@ button.curius-week-mark[aria-expanded="true"] {
 
 @media (prefers-reduced-motion: no-preference) {
   .curius-note--rail {
-    animation: curius-note-rail-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: curius-note-rail-in calc(200ms * var(--curius-note-pace, 1))
+      cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
   .curius-note--rail[data-closing="true"] {
-    animation: curius-note-rail-out 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: curius-note-rail-out calc(200ms * var(--curius-note-pace, 1))
+      cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 }
 
@@ -2149,19 +2211,23 @@ button.curius-note-close:hover {
 
 @media (prefers-reduced-motion: no-preference) {
   .curius-note--sheet {
-    animation: curius-note-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: curius-note-in calc(280ms * var(--curius-note-pace, 1))
+      cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
   .curius-note--sheet[data-closing="true"] {
-    animation: curius-note-out 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: curius-note-out calc(280ms * var(--curius-note-pace, 1))
+      cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
   .curius-note-scrim {
-    animation: curius-note-scrim-in 200ms ease both;
+    animation: curius-note-scrim-in calc(200ms * var(--curius-note-pace, 1))
+      ease both;
   }
 
   .curius-note-scrim[data-closing="true"] {
-    animation: curius-note-scrim-out 200ms ease both;
+    animation: curius-note-scrim-out calc(200ms * var(--curius-note-pace, 1))
+      ease both;
   }
 }
 
