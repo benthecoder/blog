@@ -23,7 +23,11 @@ export function hasLlmKey(): boolean {
 function rethrow(error: unknown): never {
   // after its retries the SDK wraps the last failure in a RetryError
   const cause = RetryError.isInstance(error) ? error.lastError : error;
-  if (APICallError.isInstance(cause) && cause.statusCode === 429) {
+  if (
+    (APICallError.isInstance(cause) &&
+      (cause.statusCode === 429 || cause.statusCode === 503)) ||
+    (cause instanceof DOMException && cause.name === "TimeoutError")
+  ) {
     throw new RateLimitError(cause.message);
   }
   throw error;

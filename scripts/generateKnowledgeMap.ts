@@ -218,15 +218,20 @@ async function generateKnowledgeMap() {
         existing = JSON.parse(
           fs.readFileSync(outputPath, "utf8")
         ) as KnowledgeMapOutput;
-        const hasFallbackLabel = Object.values(
-          existing.clusterLabels ?? {}
-        ).some((label) => /^Cluster -?\d+$/.test(label));
+        const existingLabels = existing.clusterLabels ?? {};
+        const hasMissingLabels =
+          existing.numClusters > 0 &&
+          Object.keys(existingLabels).length < existing.numClusters;
+        const hasFallbackLabel = Object.values(existingLabels).some((label) =>
+          /^Cluster -?\d+$/.test(label)
+        );
         const summariesPending = pendingSummaries(
           loadSummaryInputs(existing.data.map((n) => n.postSlug)),
           loadCache<SummaryCache>(SUMMARY_CACHE, {})
         ).length;
         if (
           existing.sourceFingerprint === sourceFingerprint &&
+          !hasMissingLabels &&
           !hasFallbackLabel &&
           (summariesPending === 0 || !process.env.OPENROUTER_API_KEY)
         ) {
@@ -424,19 +429,21 @@ async function generateKnowledgeMap() {
 
     // Label clusters, reusing the previous map's labels where the
     // membership still matches so only new/changed clusters hit the model
-    let clusterLabels: Record<number, string> | undefined;
-
-    try {
-      const labelsMap = await labelClusters(clusterMap, {
-        previous: previousClusterLabels(existing),
-        terms,
-      });
-      if (labelsMap.size > 0) clusterLabels = Object.fromEntries(labelsMap);
-    } catch (error) {
-      console.warn("⚠️  Cluster labeling failed, continuing without labels");
-      console.warn(
-        "⚠️  Error:",
-        error instanceof Error ? error.message : error
+    const labelsMap = await labelClusters(clusterMap, {
+      previous: previousClusterLabels(existing),
+      terms,
+    });
+    const clusterLabels =
+      labelsMap.size > 0 ? Object.fromEntries(labelsMap) : undefined;
+    const hasUnlabeled =
+      !clusterLabels ||
+      Object.keys(clusterLabels).length < numClusters ||
+      Object.values(clusterLabels).some((label) =>
+        /^Cluster -?\d+$/.test(label)
+      );
+    if (numClusters > 0 && hasUnlabeled) {
+      throw new Error(
+        `Refusing to write unlabeled knowledge map: labeled ${Object.keys(clusterLabels ?? {}).length} of ${numClusters} clusters (check GEMINI_API_KEY).`
       );
     }
 
