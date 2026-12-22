@@ -1,6 +1,6 @@
 import fs from "fs";
 import { describe, expect, it } from "vitest";
-import { KNOWLEDGE_MAP_JSON } from "@/config/paths";
+import { KNOWLEDGE_MAP_JSON, KNOWLEDGE_MAP_NODES_JSON } from "@/config/paths";
 import type { KnowledgeMapOutput } from "@/types/knowledgeMap";
 import { getWikiEntries, loadWikiPage } from "@/utils/wiki/wiki";
 import { getPostContent, getPostMetadata, getPostSlugs } from "./posts";
@@ -37,6 +37,27 @@ describe("site links", () => {
     const missing = map.data
       .map((node) => node.postSlug)
       .filter((slug) => !slugs.has(slug));
+    expect(missing).toEqual([]);
+  });
+
+  it("labels every non-noise cluster in the browser knowledge map", () => {
+    const nodes = JSON.parse(
+      fs.readFileSync(KNOWLEDGE_MAP_NODES_JSON, "utf8")
+    ) as {
+      data: Array<{ cluster: number }>;
+      clusterLabels?: Record<string, string>;
+    };
+    const labels = nodes.clusterLabels ?? {};
+    const clusterIds = [
+      ...new Set(
+        nodes.data.map((node) => node.cluster).filter((id) => id !== -1)
+      ),
+    ];
+    const missing = clusterIds.filter((id) => {
+      const label = labels[String(id)]?.trim() ?? "";
+      return !label || /^Cluster -?\d+$/.test(label);
+    });
+    expect(clusterIds.length).toBeGreaterThan(0);
     expect(missing).toEqual([]);
   });
 
