@@ -58,6 +58,7 @@ const PhotoViewer = dynamic(() =>
   import("./PhotoViewer").then((m) => m.PhotoViewer)
 );
 const PhotoTray = dynamic(() => import("./PhotoTray").then((m) => m.PhotoTray));
+const DraftDiffView = dynamic(() => import("./DraftDiffView"));
 
 export function Editor() {
   const params = useParams();
@@ -68,6 +69,7 @@ export function Editor() {
 
   const [message, setMessage] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [showChanges, setShowChanges] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [photosOpen, setPhotosOpen] = useState(false);
   const [modalConfig, setModalConfig] = useState<ConfirmConfig | null>(null);
@@ -296,7 +298,12 @@ export function Editor() {
   }, [slug, isNew, searchParams, draft.date]);
   // The PhotoKit helper only runs locally; the photo routes 404 in production.
   const photoDate = process.env.NODE_ENV === "production" ? null : dayDate;
-  const showTray = photosOpen && !focusMode && !showPreview;
+  // The changes view only means something while the draft differs from the save.
+  const changesOpen = showChanges && draft.hasUnsavedChanges && !focusMode;
+  // Once the draft matches the save again, forget the view, so the next edit
+  // starts in the editor rather than reopening the redline.
+  if (showChanges && !draft.hasUnsavedChanges) setShowChanges(false);
+  const showTray = photosOpen && !focusMode && !showPreview && !changesOpen;
 
   const bodyWords = useMemo(() => {
     // Count the writing, not frontmatter or Markdown image destinations.
@@ -344,6 +351,7 @@ export function Editor() {
     setFocusMode(on);
     if (on) {
       setShowPreview(false);
+      setShowChanges(false);
       photosOpenRef.current = false;
       setPhotosOpen(false);
     }
@@ -423,6 +431,7 @@ export function Editor() {
         setTray(!photosOpenRef.current);
       } else if (key === "p" && event.shiftKey) {
         claim();
+        setShowChanges(false);
         setShowPreview((value) => !value);
       } else if (key === "/") {
         claim();
@@ -539,6 +548,21 @@ export function Editor() {
           </div>
 
           <div className="flex items-center gap-1">
+            {draft.hasUnsavedChanges && (
+              <Button
+                variant="quiet"
+                size="sm"
+                aria-pressed={changesOpen}
+                title="Compare with the last save"
+                className={changesOpen ? "text-accent" : "text-meta"}
+                onClick={() => {
+                  setShowPreview(false);
+                  setShowChanges(!changesOpen);
+                }}
+              >
+                {changesOpen ? "edit" : "changes"}
+              </Button>
+            )}
             <IconButton
               size="sm"
               aria-label="Photos"
@@ -555,6 +579,7 @@ export function Editor() {
                     type="button"
                     onClick={() => {
                       close();
+                      setShowChanges(false);
                       setShowPreview(!showPreview);
                     }}
                     className={menuItemCls}
@@ -670,7 +695,12 @@ export function Editor() {
             className="h-full overflow-y-auto [scrollbar-width:none]"
             onScroll={() => setBubble(null)}
           >
-            {showPreview ? (
+            {changesOpen ? (
+              <DraftDiffView
+                saved={draft.savedMarkdown}
+                draft={draft.markdown}
+              />
+            ) : showPreview ? (
               <div className="p-8">
                 {(() => {
                   let parsed;
@@ -737,7 +767,7 @@ export function Editor() {
               </div>
             )}
           </div>
-          {images.isDragging && !showPreview && (
+          {images.isDragging && !showPreview && !changesOpen && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="text-2xl text-accent font-light tracking-wide">
                 Drop images here
@@ -817,7 +847,7 @@ export function Editor() {
           />
         )}
 
-        {bubble && !showPreview && !focusMode && (
+        {bubble && !showPreview && !changesOpen && !focusMode && (
           <DefineBubble
             selection={bubble}
             expanded={bubble.expanded}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { draftQueue } from "@/utils/adminDraftQueue";
 import { Button } from "@/components/ui/Button";
@@ -35,44 +35,33 @@ export default function CalendarView({ posts }: CalendarViewProps) {
   const { year, month } = currentMonth;
   const monthParam = formatMonthParam(year, month);
 
-  const syncMonthUrl = useCallback((next: MonthKey) => {
+  const syncMonthUrl = (next: MonthKey) => {
     const param = formatMonthParam(next.year, next.month);
     const url = new URL(window.location.href);
     if (url.searchParams.get("month") !== param) {
       url.searchParams.set("month", param);
       window.history.replaceState(null, "", url.pathname + url.search);
     }
-  }, []);
+  };
 
-  const goToMonth = useCallback(
-    (next: MonthKey) => {
-      setCurrentMonth(next);
-      syncMonthUrl(next);
-    },
-    [syncMonthUrl]
+  const goToMonth = (next: MonthKey) => {
+    setCurrentMonth(next);
+    syncMonthUrl(next);
+  };
+
+  const prevMonth = () => goToMonth(shiftMonth(year, month, -1));
+
+  const nextMonth = () => goToMonth(shiftMonth(year, month, 1));
+
+  const goToToday = () =>
+    goToMonth({ year: today.getFullYear(), month: today.getMonth() });
+
+  const { byDate, draftMonths, nonDailyDrafts } = indexCalendarPosts(
+    posts,
+    today.getFullYear()
   );
 
-  const prevMonth = useCallback(
-    () => goToMonth(shiftMonth(year, month, -1)),
-    [goToMonth, year, month]
-  );
-
-  const nextMonth = useCallback(
-    () => goToMonth(shiftMonth(year, month, 1)),
-    [goToMonth, year, month]
-  );
-
-  const goToToday = useCallback(
-    () => goToMonth({ year: today.getFullYear(), month: today.getMonth() }),
-    [goToMonth, today]
-  );
-
-  const { byDate, draftMonths, nonDailyDrafts } = useMemo(
-    () => indexCalendarPosts(posts, today.getFullYear()),
-    [posts, today]
-  );
-
-  const drafts = useMemo(() => draftQueue(posts), [posts]);
+  const drafts = draftQueue(posts);
   const oldest = drafts[0];
 
   useEffect(() => {
@@ -98,20 +87,13 @@ export default function CalendarView({ posts }: CalendarViewProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [prevMonth, nextMonth, goToToday, oldest, router]);
 
-  const datedPosts = useMemo(
-    () =>
-      [...byDate.entries()]
-        .filter(([key]) => key.startsWith(`${monthParam}-`))
-        .map(([, post]) => post),
-    [byDate, monthParam]
-  );
+  const datedPosts = [...byDate.entries()]
+    .filter(([key]) => key.startsWith(`${monthParam}-`))
+    .map(([, post]) => post);
   const monthDrafts = datedPosts.filter((post) => post.isDraft);
   const monthPublished = datedPosts.length - monthDrafts.length;
 
-  const calendarDays = useMemo(
-    () => buildMonthCells(year, month),
-    [year, month]
-  );
+  const calendarDays = buildMonthCells(year, month);
 
   const isToday = (day: number) =>
     day === today.getDate() &&
