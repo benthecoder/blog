@@ -45,6 +45,7 @@
     "@codemirror/view": "^6.44.2",
     "@floating-ui/react": "^0.27.20",
     "@lezer/highlight": "^1.2.5",
+    "@lukeed/diff": "^1.1.0",
     "@neondatabase/serverless": "^1.2.2",
     "@shikijs/themes": "4.6.0",
     "@uiw/react-codemirror": "^4.25.14",

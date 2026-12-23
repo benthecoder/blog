@@ -1863,6 +1863,28 @@ html {
   border-color: var(--color-night-rule);
 }
 
+/* Changes view: a replaced phrase keeps a word space between the old and new text. */
+.draft-diff del + ins,
+.draft-diff ins + del {
+  margin-inline-start: 0.3em;
+}
+
+/* Stateful thought actions: the check draws itself once its label shows. */
+.state-check {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.state-check[data-drawn="true"] {
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .state-check {
+    transition: stroke-dashoffset 240ms ease-out 60ms;
+  }
+}
+
 .thought-entry {
   scroll-margin-top: 4rem;
   border-radius: 0.25em;

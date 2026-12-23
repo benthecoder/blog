@@ -93,6 +93,8 @@ export function usePostDraft({
   const [template, setTemplate] = useState<PeriodKind | "blank">("blank");
   const [templateLoading, setTemplateLoading] = useState(false);
   const initialContentRef = useRef({ markdown: "" });
+  // The saved baseline as state, so the changes view can compare against it.
+  const [savedMarkdown, setSavedMarkdown] = useState("");
 
   // Replace the editor with the blank daily template or a period template
   // (sunday links / highlights / reflection) built server-side.
@@ -108,6 +110,7 @@ export function usePostDraft({
       if (controller.signal.aborted) return;
       setMarkdown(md);
       initialContentRef.current = { markdown: md };
+      setSavedMarkdown(md);
       setTemplate(kind);
     };
 
@@ -234,6 +237,7 @@ export function usePostDraft({
           setDate(data.date);
           setIsDraft(data.isDraft ?? false);
           initialContentRef.current = { markdown: rawContent };
+          setSavedMarkdown(rawContent);
           offerRecovery(data.date, rawContent);
           setLoadedKey(recoveryKey);
         })
@@ -251,6 +255,7 @@ export function usePostDraft({
         // Baseline is the untouched template, not "" — otherwise a fresh
         // new-post page reports unsaved changes before any typing happens.
         initialContentRef.current = { markdown: templateWithDate };
+        setSavedMarkdown(templateWithDate);
 
         const hasSavedDraft = offerRecovery(formattedDate, templateWithDate);
         setLoadedKey(recoveryKey);
@@ -266,6 +271,7 @@ export function usePostDraft({
       } else {
         setMarkdown(DEFAULT_POST_TEMPLATE);
         initialContentRef.current = { markdown: DEFAULT_POST_TEMPLATE };
+        setSavedMarkdown(DEFAULT_POST_TEMPLATE);
         offerRecovery("", DEFAULT_POST_TEMPLATE);
         setLoadedKey(recoveryKey);
       }
@@ -335,6 +341,7 @@ export function usePostDraft({
             }
           }
           initialContentRef.current = { markdown: toSave };
+          setSavedMarkdown(toSave);
 
           if (latestMarkdownRef.current !== toSave) {
             notify("✓ Saved earlier version; newer edits still need saving");
@@ -387,9 +394,9 @@ export function usePostDraft({
   // Publish/unpublish rewrite image URLs in the file; mirror that in the
   // editor so the next save doesn't write the old URLs back.
   const rewriteImagePaths = (rewrite: (markdown: string) => string) => {
-    initialContentRef.current = {
-      markdown: rewrite(initialContentRef.current.markdown),
-    };
+    const rewritten = rewrite(initialContentRef.current.markdown);
+    initialContentRef.current = { markdown: rewritten };
+    setSavedMarkdown(rewritten);
     const next = rewrite(latestMarkdownRef.current);
     if (next !== latestMarkdownRef.current) {
       latestMarkdownRef.current = next;
@@ -487,6 +494,7 @@ export function usePostDraft({
             notify("✓ Post deleted");
             deleted = true;
             initialContentRef.current = { markdown: latestMarkdownRef.current };
+            setSavedMarkdown(latestMarkdownRef.current);
             wasDirtyRef.current = false;
             setHasUnsavedChanges(false);
             router.replace(data.nextHref || "/admin");
@@ -652,6 +660,7 @@ export function usePostDraft({
     publishing,
     deleting,
     hasUnsavedChanges,
+    savedMarkdown,
     savedFlash,
     isDraft,
     template,

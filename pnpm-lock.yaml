@@ -54,6 +54,9 @@ importers:
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
+      '@lukeed/diff':
+        specifier: ^1.1.0
+        version: 1.1.0
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -865,6 +868,9 @@ packages:
 
   '@lezer/markdown@1.8.3':
     resolution: {integrity: sha512-rI5BN6IpWmigtUPwvWvFck8/nptMhyYshEKCnyponMu8B+lBlt1d9rMbwHm4ejS+wd1fwd6P7hgAWZirfZ1lYg==}
+
+  '@lukeed/diff@1.1.0':
+    resolution: {integrity: sha512-Bf/fZPsfZ7idK1W5DBbpz5xiPSO0bxXPiCJxVx/JKyD/ioYgYjnC46wwSSNoSFsrEF6jDVirUJiGQJ0QO+yJ0g==}
 
   '@mapbox/jsonlint-lines-primitives@2.0.3':
     resolution: {integrity: sha512-0SElaV0uMxEnxzBhhX9WTuPyUeMsAN/SS0i16tjuba4/mio63MG9khjC1a0JAiPGXAwvwm4UfHJURCN7nyudQg==}
@@ -4279,6 +4285,8 @@ snapshots:
     dependencies:
       '@lezer/common': 1.5.4
       '@lezer/highlight': 1.2.5
+
+  '@lukeed/diff@1.1.0': {}
 
   '@mapbox/jsonlint-lines-primitives@2.0.3': {}
 

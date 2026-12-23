@@ -2,7 +2,7 @@
 
 import { findNearestMapNode } from "@/utils/chunking/mapHitTest";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { scaleLinear } from "d3-scale";
@@ -32,6 +32,46 @@ import {
   type ZoomState,
 } from "@/utils/chunking/mapZoom";
 import UMAPLoader from "./UMAPLoader";
+
+function clusterStatsOf(articles: ArticleNode[]) {
+  const byCluster = new Map<number, ArticleNode[]>();
+  for (const a of articles) {
+    const list = byCluster.get(a.cluster);
+    if (list) list.push(a);
+    else byCluster.set(a.cluster, [a]);
+  }
+  const anchors: ClusterAnchor[] = [];
+  const medoids = new Map<number, { x: number; y: number }>();
+  byCluster.forEach((members, id) => {
+    if (id === -1) return;
+    const m = medoid(members);
+    medoids.set(id, m);
+    anchors.push({ id, x: m.x, y: m.y, count: members.length });
+  });
+  const slots = assignClusterColors(anchors, CLUSTER_COLORS_LIGHT.length);
+  return { byCluster, medoids, slots };
+}
+
+// Closest entries by similarity, one per post; a post can have several nodes.
+function closestConnections(
+  selected: ArticleNode | null,
+  neighborsById: Map<string, { id: string; sim: number }[]>,
+  articles: ArticleNode[]
+): ArticleNode[] {
+  if (!selected) return [];
+  const byId = new Map(articles.map((a) => [a.id, a]));
+  const seen = new Set([selected.postSlug]);
+  const closest: ArticleNode[] = [];
+  const neighbors = [...(neighborsById.get(selected.id) ?? [])];
+  for (const { id } of neighbors.sort((a, b) => b.sim - a.sim)) {
+    const article = byId.get(id);
+    if (!article || seen.has(article.postSlug)) continue;
+    seen.add(article.postSlug);
+    closest.push(article);
+    if (closest.length === 3) break;
+  }
+  return closest;
+}
 
 // Canvas can't use CSS classes, so palette colors are read off the document
 // element — which is where the [data-palette] custom properties resolve.
@@ -130,41 +170,18 @@ export default function KnowledgeMap({
     return () => controller.abort();
   }, [hasFocusedNode, edgesUrl, connectionsLoaded, articles]);
 
-  const filtered = useMemo(
-    () =>
-      selectedCluster === null
-        ? articles
-        : articles.filter((article) => article.cluster === selectedCluster),
-    [articles, selectedCluster]
-  );
+  const filtered =
+    selectedCluster === null
+      ? articles
+      : articles.filter((article) => article.cluster === selectedCluster);
 
-  const clusterStats = useMemo(() => {
-    const byCluster = new Map<number, ArticleNode[]>();
-    for (const a of articles) {
-      const list = byCluster.get(a.cluster);
-      if (list) list.push(a);
-      else byCluster.set(a.cluster, [a]);
-    }
-    const anchors: ClusterAnchor[] = [];
-    const medoids = new Map<number, { x: number; y: number }>();
-    byCluster.forEach((members, id) => {
-      if (id === -1) return;
-      const m = medoid(members);
-      medoids.set(id, m);
-      anchors.push({ id, x: m.x, y: m.y, count: members.length });
-    });
-    const slots = assignClusterColors(anchors, CLUSTER_COLORS_LIGHT.length);
-    return { byCluster, medoids, slots };
-  }, [articles]);
+  const clusterStats = clusterStatsOf(articles);
 
-  // Stable identity required: dep of the canvas render effect below
-  const getClusterColor = useCallback(
-    (cluster: number, isDark: boolean): string => {
-      const palette = isDark ? CLUSTER_COLORS_DARK : CLUSTER_COLORS_LIGHT;
-      return palette[(clusterStats.slots.get(cluster) ?? 0) % palette.length];
-    },
-    [clusterStats]
-  );
+  // Dep of the canvas render effect below; React Compiler keeps it stable.
+  const getClusterColor = (cluster: number, isDark: boolean): string => {
+    const palette = isDark ? CLUSTER_COLORS_DARK : CLUSTER_COLORS_LIGHT;
+    return palette[(clusterStats.slots.get(cluster) ?? 0) % palette.length];
+  };
 
   // Pan/zoom write here and redraw on the next frame; React state is only
   // updated when a gesture ends, so dragging never re-renders the tree.
@@ -173,13 +190,13 @@ export default function KnowledgeMap({
   const filteredRef = useRef(filtered);
   const drawRef = useRef<() => void>(() => {});
   const frameRef = useRef(0);
-  const scheduleDraw = useCallback(() => {
+  const scheduleDraw = () => {
     if (frameRef.current) return;
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = 0;
       drawRef.current();
     });
-  }, []);
+  };
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
   const labelCacheRef = useRef<{
     key: string;
@@ -196,7 +213,7 @@ export default function KnowledgeMap({
   }, [filtered]);
 
   const cancelZoomRef = useRef<() => void>(() => {});
-  const animateTo = useCallback((target: ZoomState, immediate = false) => {
+  const animateTo = (target: ZoomState, immediate = false) => {
     const canvas = canvasRef.current;
     const behavior = zoomBehaviorRef.current;
     if (!canvas || !behavior) return;
@@ -214,7 +231,7 @@ export default function KnowledgeMap({
           immediate || prefersReducedMotion(window.matchMedia.bind(window)),
       }
     );
-  }, []);
+  };
 
   useEffect(() => {
     zoomToClusterRef.current = (id: number, immediate = false) => {
@@ -621,22 +638,11 @@ export default function KnowledgeMap({
   const control =
     "inline-flex size-8 items-center justify-center text-accent hover:bg-accent/10 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent";
 
-  // Closest entries by similarity, one per post; a post can have several nodes.
-  const selectedConnections = useMemo(() => {
-    if (!selectedArticleNode) return [];
-    const byId = new Map(articles.map((a) => [a.id, a]));
-    const seen = new Set([selectedArticleNode.postSlug]);
-    const closest: ArticleNode[] = [];
-    const neighbors = [...(neighborsById.get(selectedArticleNode.id) ?? [])];
-    for (const { id } of neighbors.sort((a, b) => b.sim - a.sim)) {
-      const article = byId.get(id);
-      if (!article || seen.has(article.postSlug)) continue;
-      seen.add(article.postSlug);
-      closest.push(article);
-      if (closest.length === 3) break;
-    }
-    return closest;
-  }, [selectedArticleNode, neighborsById, articles]);
+  const selectedConnections = closestConnections(
+    selectedArticleNode,
+    neighborsById,
+    articles
+  );
 
   const previewWidth = Math.min(248, Math.max(0, plotSize.width - 24));
   const previewHeight = 200;
