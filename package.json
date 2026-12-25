@@ -14,8 +14,8 @@
     "test": "vitest run",
     "test:browser": "playwright test",
     "test:watch": "vitest",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "generate:knowledge-map": "tsx scripts/generateKnowledgeMap.ts",
     "generate:image-meta": "tsx scripts/generateImageMeta.ts",
     "image": "tsx scripts/prepareImage.ts",
@@ -114,9 +114,9 @@
     "next-sitemap": "^4.2.3",
     "ora": "^10.0.0",
     "outtrue": "1.1.1",
+    "oxfmt": "0.84.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
-    "prettier": "^3.9.10",
     "tailwindcss": "^4.3.4",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@6.0.2",
@@ -126,10 +126,10 @@
   "lint-staged": {
     "*.{ts,tsx}": [
       "oxlint",
-      "prettier --write"
+      "oxfmt --no-error-on-unmatched-pattern"
     ],
     "*.{js,jsx,json,css,md,mjs}": [
-      "prettier --write"
+      "oxfmt --no-error-on-unmatched-pattern"
     ]
   }
 }

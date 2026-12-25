@@ -91,10 +91,8 @@ function removeBareUrl(content: string, url: string): string {
   for (const variant of urlVariants(url)) {
     const escaped = escapeRegExp(variant);
     result = result.replace(new RegExp("<" + escaped + ">", "g"), "");
-    result = result.replace(
-      new RegExp(escaped, "g"),
-      (match, offset: number) =>
-        isMarkdownDestination(result, offset) ? match : ""
+    result = result.replace(new RegExp(escaped, "g"), (match, offset: number) =>
+      isMarkdownDestination(result, offset) ? match : ""
     );
   }
   return result

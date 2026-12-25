@@ -808,6 +808,22 @@ body {
     0 10px 26px -8px rgba(0, 0, 0, 0.55);
 }
 
+/* Continuous corners. Where the browser knows `corner-shape`, rounded
+   surfaces use a squircle instead of a circular arc, so the curve eases
+   into the straight edge the way a paper corner cut with a knife does.
+   Only surfaces that are rounded today change: bare images in prose, the
+   floating post preview card, and the fields of the thought composer. The
+   rail preview is square already, and the instant prints (.photo-print,
+   .photo-plate) keep their nearly sharp die-cut corners on purpose. */
+@supports (corner-shape: squircle) {
+  .prose img:not(.not-prose, .not-prose *),
+  .post-link-preview,
+  .thought-compose-field textarea,
+  .thought-link-field input {
+    corner-shape: squircle;
+  }
+}
+
 /* ---- Instant print ------------------------------------------------------
    Every post photo is an instant print on real film proportions. The photo
    is cropped to the nearest format (Mini 46×62, Square 62×62, Wide 99×62;
@@ -2647,5 +2663,55 @@ button.curius-note-close:hover {
     transition:
       opacity 280ms cubic-bezier(0.33, 1, 0.68, 1),
       visibility 0s linear 280ms;
+  }
+}
+
+/* Reading-zone labels on /thoughts and /curius. Each date or week label
+   rests in muted ink, as it always has, and settles into the stronger
+   secondary ink while its section is the one being read. The section runs
+   a view timeline that flips one custom property, --in-view, on while the
+   section covers the middle band of the viewport; the label reads that
+   property with if(style()). Only the label changes, and only between two
+   legible inks, so nothing is ever washed out. The body text never moves.
+
+   The timeline sits on the section, not the label, and the range is a band
+   of `cover` rather than `contain`: a day or week taller than the viewport
+   is never fully contained, so `contain` would leave its label unlit for
+   most of the read. Browsers without view timelines or if(style()), and
+   readers who prefer reduced motion, see the static muted labels. */
+@supports (animation-timeline: view()) and
+  (color: if(style(--in-view: yep): red; else: blue)) {
+  @media (prefers-reduced-motion: no-preference) {
+    @property --in-view {
+      syntax: "<custom-ident>";
+      inherits: true;
+      initial-value: nope;
+    }
+
+    @keyframes reading-zone {
+      0%,
+      100% {
+        --in-view: nope;
+      }
+      0.01%,
+      99.99% {
+        --in-view: yep;
+      }
+    }
+
+    .thought-day,
+    .curius-week-section {
+      animation: reading-zone linear both;
+      animation-timeline: view();
+      animation-range: cover 35% cover 65%;
+    }
+
+    .thought-day-label,
+    .curius-week-heading {
+      color: if(
+        style(--in-view: yep): var(--color-secondary); else: var(--color-muted)
+      );
+      transition: color 240ms ease;
+    }
   }
 }

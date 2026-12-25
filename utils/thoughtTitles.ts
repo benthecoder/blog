@@ -7,7 +7,8 @@ const TITLE_BUDGET_MS = 8000;
 const FAILURE_TTL_MS = 30 * 60 * 1000;
 
 type CacheEntry =
-  { kind: "title"; title: string } | { kind: "miss"; at: number };
+  | { kind: "title"; title: string }
+  | { kind: "miss"; at: number };
 
 const memory = new Map<string, CacheEntry>();
 

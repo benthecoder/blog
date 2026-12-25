@@ -114,9 +114,9 @@ export default function ThoughtsClient({
       <h1 className="sr-only">thoughts</h1>
       <div className="space-y-8">
         {dates.map((date) => (
-          <div key={date} className="relative">
+          <div key={date} className="thought-day relative">
             <div className="mb-2 pb-2 border-b border-line">
-              <p className="text-xs text-muted tracking-wide lowercase text-center">
+              <p className="thought-day-label text-xs text-muted tracking-wide lowercase text-center">
                 {date}
               </p>
             </div>
