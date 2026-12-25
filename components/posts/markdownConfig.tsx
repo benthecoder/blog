@@ -69,7 +69,8 @@ export function createBaseComponents(
   return {
     p({ node, children }) {
       const first = node?.children[0] as
-        { tagName?: string; properties?: Record<string, unknown> } | undefined;
+        | { tagName?: string; properties?: Record<string, unknown> }
+        | undefined;
       if (first?.tagName === "img") {
         const src = first.properties?.src as string;
         const alt = (first.properties?.alt as string) ?? "";

@@ -47,36 +47,34 @@ export async function GET(req: NextRequest) {
   ]);
 
   const imageResponse = new ImageResponse(
-    (
+    <div
+      style={{
+        height: "100%",
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        justifyContent: "center",
+        backgroundImage: `url(${background})`,
+        fontFamily: '"Averia Serif Libre", serif',
+      }}
+    >
       <div
         style={{
-          height: "100%",
-          width: "100%",
+          marginLeft: 190,
+          marginRight: 190,
           display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-start",
-          justifyContent: "center",
-          backgroundImage: `url(${background})`,
-          fontFamily: '"Averia Serif Libre", serif',
+          fontSize: 130,
+          letterSpacing: "-0.05em",
+          fontStyle: "normal",
+          color: "black",
+          lineHeight: "120px",
+          whiteSpace: "pre-wrap",
         }}
       >
-        <div
-          style={{
-            marginLeft: 190,
-            marginRight: 190,
-            display: "flex",
-            fontSize: 130,
-            letterSpacing: "-0.05em",
-            fontStyle: "normal",
-            color: "black",
-            lineHeight: "120px",
-            whiteSpace: "pre-wrap",
-          }}
-        >
-          {postTitle}
-        </div>
+        {postTitle}
       </div>
-    ),
+    </div>,
     {
       width: 1920,
       height: 1080,

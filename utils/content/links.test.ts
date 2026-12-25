@@ -24,9 +24,8 @@ describe("published link graph snapshot", () => {
   it("shares one scan/resolver/graph across deployed requests and keeps wiki precedence", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("VERCEL", "1");
-    const { getLinkIndex, getLinkGraph, getBacklinks } = await import(
-      "./links"
-    );
+    const { getLinkIndex, getLinkGraph, getBacklinks } =
+      await import("./links");
     const index = getLinkIndex(),
       graph = getLinkGraph();
     expect(getLinkIndex()).toBe(index);
