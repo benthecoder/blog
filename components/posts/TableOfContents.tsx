@@ -32,6 +32,16 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
           current = id;
         }
       }
+      // At the end of the page the last headings may sit below the reading
+      // line with nowhere left to scroll, so the bottom belongs to the last.
+      const root = document.documentElement;
+      const scrollable = root.scrollHeight > window.innerHeight + 2;
+      if (
+        scrollable &&
+        window.innerHeight + window.scrollY >= root.scrollHeight - 2
+      ) {
+        current = items[items.length - 1]?.id ?? current;
+      }
       setActiveId(current);
       if (current) setTickId(current);
     };
