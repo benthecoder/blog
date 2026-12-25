@@ -50,3 +50,35 @@ test("the tick glides, unless motion is reduced", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await transition()).toBe("0s");
 });
+
+test("the rail carries only the active tick, with no scroll-progress hairline", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the rail is a wide-screen layout");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/posts/learning-programmers");
+  const rail = page.locator("[data-toc-rail]");
+  await expect(rail.getByRole("link").first()).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 3000));
+  const before = await rail.evaluate(
+    (el) => getComputedStyle(el, "::before").content
+  );
+  expect(before).toBe("none");
+});
+
+test("the last entry is active once the page reaches the bottom", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the rail is a wide-screen layout");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/posts/learning-programmers");
+  const links = page.locator("[data-toc-rail]").getByRole("link");
+  await expect(links.first()).toBeVisible();
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  );
+  await expect(links.last()).toHaveAttribute("aria-current", "location");
+  await expect(page.locator("[data-toc-rail] [aria-current]")).toHaveCount(1);
+});
