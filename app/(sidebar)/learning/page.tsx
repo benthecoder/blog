@@ -26,6 +26,12 @@ function statusClass(status: SessionStatus): string | undefined {
   return undefined;
 }
 
+/** Done is the expected case, so only exceptions (missed, upcoming) are labeled. */
+function StatusLabel({ status }: { status: SessionStatus }) {
+  if (status === "done") return null;
+  return <span className={statusClass(status)}> · {status}</span>;
+}
+
 function statLine(session: Stat110Session): string {
   return [session.lecture, session.score].filter(Boolean).join(" · ");
 }
@@ -72,10 +78,8 @@ export default function LearningPage() {
             <dl className="mt-4 space-y-4">
               <div>
                 <dt className="m-0 text-sm text-primary">
-                  Stat 110{" "}
-                  <span className={statusClass(week.stat110.status)}>
-                    · {week.stat110.status}
-                  </span>
+                  Stat 110
+                  <StatusLabel status={week.stat110.status} />
                 </dt>
                 <dd className="m-0 mt-0.5 text-sm text-muted">
                   {statLine(week.stat110)}
@@ -83,10 +87,8 @@ export default function LearningPage() {
               </div>
               <div>
                 <dt className="m-0 text-sm text-primary">
-                  Alchemy{" "}
-                  <span className={statusClass(week.alchemy.status)}>
-                    · {week.alchemy.status}
-                  </span>
+                  Alchemy
+                  <StatusLabel status={week.alchemy.status} />
                 </dt>
                 <dd className="m-0 mt-0.5 text-sm text-muted">
                   {alchemyLine(week.alchemy)}

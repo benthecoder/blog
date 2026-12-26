@@ -349,13 +349,12 @@ export function PlayRound({
         )}
       </div>
 
-      {zoomed && (
-        <ItemPlacard
-          item={item}
-          hideIdentity={open}
-          onClose={() => setZoomed(false)}
-        />
-      )}
+      <ItemPlacard
+        open={zoomed}
+        item={item}
+        hideIdentity={open}
+        onClose={() => setZoomed(false)}
+      />
     </section>
   );
 }

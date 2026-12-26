@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -9,33 +9,66 @@ import { PanFrame } from "./PanFrame";
 import { isWide, type QuizItem } from "./quiz";
 import { cue } from "./sound";
 
-/** Full-frame inspection dialog with a museum-style wall placard.
- * Pass `hideIdentity` during an active quiz round to zoom without spoilers. */
-export function ItemPlacard({
-  item,
-  hideIdentity = false,
-  related = [],
-  onSelect,
-  onPrev,
-  onNext,
-  onClose,
-}: {
-  item: QuizItem;
+type PlacardProps = {
+  /** The work to show, or null while closed. */
+  item: QuizItem | null;
+  /** Keeps the dialog mounted while closed so it can fade out. */
+  open: boolean;
   hideIdentity?: boolean;
   related?: QuizItem[];
   onSelect?: ((item: QuizItem) => void) | undefined;
   onPrev?: (() => void) | undefined;
   onNext?: (() => void) | undefined;
   onClose: () => void;
-}) {
+};
+
+/** Whether two sets of placard props show the same thing. Callbacks are left
+ * out: parents recreate them every render, and the shown copy is only read
+ * while closed, when nothing in it can be clicked. */
+function sameContent(a: PlacardProps, b: PlacardProps | null): boolean {
+  return (
+    b !== null &&
+    a.item === b.item &&
+    a.hideIdentity === b.hideIdentity &&
+    (a.related ?? []).map((other) => other.id).join() ===
+      (b.related ?? []).map((other) => other.id).join() &&
+    Boolean(a.onPrev) === Boolean(b.onPrev) &&
+    Boolean(a.onNext) === Boolean(b.onNext) &&
+    Boolean(a.onSelect) === Boolean(b.onSelect)
+  );
+}
+
+/** Full-frame inspection dialog with a museum-style wall placard.
+ * Pass `hideIdentity` during an active quiz round to zoom without spoilers.
+ * Stays mounted after its first open, holding the last work on screen while
+ * the closed dialog fades out. */
+export function ItemPlacard(props: PlacardProps) {
+  const [shown, setShown] = useState<PlacardProps | null>(null);
+  if (props.open && props.item && !sameContent(props, shown)) setShown(props);
+  const current = props.open && props.item ? props : shown;
+  if (!current?.item) return null;
+  return <Placard {...current} item={current.item} open={props.open} />;
+}
+
+function Placard({
+  item,
+  open,
+  hideIdentity = false,
+  related = [],
+  onSelect,
+  onPrev,
+  onNext,
+  onClose,
+}: PlacardProps & { item: QuizItem }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const wide = isWide(item);
 
   useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
+    if (open) closeRef.current?.focus();
+  }, [open]);
 
   useEffect(() => {
+    if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "ArrowLeft" && onPrev) {
         event.preventDefault();
@@ -49,13 +82,13 @@ export function ItemPlacard({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onPrev, onNext]);
+  }, [open, onPrev, onNext]);
 
   const details = [item.medium, item.dimensions].filter(Boolean).join(" · ");
 
   return (
     <Dialog
-      open
+      open={open}
       size="wide"
       onClose={onClose}
       aria-label={

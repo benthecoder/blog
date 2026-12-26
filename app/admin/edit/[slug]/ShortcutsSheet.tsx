@@ -4,9 +4,11 @@ import { useId } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 
 export function ShortcutsSheet({
+  open,
   primary,
   onClose,
 }: {
+  open: boolean;
   /** What ⌘⏎ does here: save, update, or publish. */
   primary: string;
   onClose: () => void;
@@ -39,7 +41,7 @@ export function ShortcutsSheet({
 
   return (
     <Dialog
-      open
+      open={open}
       onClose={onClose}
       aria-labelledby={titleId}
       className="max-w-sm"

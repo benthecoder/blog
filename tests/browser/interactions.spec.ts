@@ -234,7 +234,10 @@ test("shared controls meet the 44px target in a landscape phone viewport", async
   test.skip(!isMobile, "landscape squeeze is a phone layout");
   await page.goto("/design");
   await page.setViewportSize({ width: 844, height: 390 });
-  const controls = page.locator("[data-ui]:not(:disabled)");
+  // Closed dialogs stay mounted so they can fade out; they are not targets.
+  const controls = page
+    .locator("[data-ui]:not(:disabled)")
+    .filter({ visible: true });
   const touchSizes = await controls.evaluateAll((elements) =>
     elements.map((element) => {
       const { width, height } = element.getBoundingClientRect();
@@ -252,7 +255,10 @@ test("shared controls meet target sizes in every theme without overlapping", asy
   isMobile,
 }) => {
   await page.goto("/design");
-  const controls = page.locator("[data-ui]:not(:disabled)");
+  // Closed dialogs stay mounted so they can fade out; they are not targets.
+  const controls = page
+    .locator("[data-ui]:not(:disabled)")
+    .filter({ visible: true });
   const sizes = await controls.evaluateAll((elements) =>
     elements.map((element) => {
       const rect = element.getBoundingClientRect();
