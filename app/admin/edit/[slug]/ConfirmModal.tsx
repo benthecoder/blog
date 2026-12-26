@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 
@@ -16,14 +16,18 @@ export function ConfirmModal({
   config,
   onCancel,
 }: {
-  config: ConfirmConfig;
+  /** The pending question, or null while closed. */
+  config: ConfirmConfig | null;
   onCancel: () => void;
 }) {
   const titleId = useId();
   const descriptionId = useId();
+  // Keep the last question on screen while the closed dialog fades out.
+  const [shown, setShown] = useState(config);
+  if (config && config !== shown) setShown(config);
   return (
     <Dialog
-      open
+      open={config !== null}
       onClose={onCancel}
       closeOnBackdrop={false}
       aria-labelledby={titleId}
@@ -33,17 +37,17 @@ export function ConfirmModal({
         id={titleId}
         className="text-lg font-light mb-4 text-accent tracking-wide"
       >
-        {config.title}
+        {shown?.title}
       </h2>
       <p id={descriptionId} className="text-sm text-meta mb-8">
-        {config.message}
+        {shown?.message}
       </p>
       <div className="flex gap-3 justify-end">
         <Button variant="outline" onClick={onCancel}>
-          {config.labels[0]}
+          {shown?.labels[0]}
         </Button>
-        <Button variant="solid" onClick={config.onConfirm}>
-          {config.labels[1]}
+        <Button variant="solid" onClick={shown?.onConfirm}>
+          {shown?.labels[1]}
         </Button>
       </div>
     </Dialog>

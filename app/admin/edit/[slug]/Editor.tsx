@@ -870,19 +870,16 @@ export function Editor() {
           />
         )}
 
-        {showShortcuts && (
-          <ShortcutsSheet
-            primary={publishing ? "publish" : isNew ? "save" : "update"}
-            onClose={() => setShowShortcuts(false)}
-          />
-        )}
+        <ShortcutsSheet
+          open={showShortcuts}
+          primary={publishing ? "publish" : isNew ? "save" : "update"}
+          onClose={() => setShowShortcuts(false)}
+        />
 
-        {modalConfig && (
-          <ConfirmModal
-            config={modalConfig}
-            onCancel={() => setModalConfig(null)}
-          />
-        )}
+        <ConfirmModal
+          config={modalConfig}
+          onCancel={() => setModalConfig(null)}
+        />
       </div>
 
       {focusMode && (

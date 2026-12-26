@@ -260,31 +260,28 @@ export function Gallery({
         </div>
       )}
 
-      {activeItem && (
-        <ItemPlacard
-          item={activeItem}
-          related={related}
-          onSelect={(other) => setInspectOverride(other)}
-          onPrev={
-            inspectOverride === null &&
-            inspectIndex !== null &&
-            inspectIndex > 0
-              ? () => setInspectIndex(inspectIndex - 1)
-              : undefined
-          }
-          onNext={
-            inspectOverride === null &&
-            inspectIndex !== null &&
-            inspectIndex < filtered.length - 1
-              ? () => setInspectIndex(inspectIndex + 1)
-              : undefined
-          }
-          onClose={() => {
-            setInspectIndex(null);
-            setInspectOverride(null);
-          }}
-        />
-      )}
+      <ItemPlacard
+        open={Boolean(activeItem)}
+        item={activeItem ?? null}
+        related={related}
+        onSelect={(other) => setInspectOverride(other)}
+        onPrev={
+          inspectOverride === null && inspectIndex !== null && inspectIndex > 0
+            ? () => setInspectIndex(inspectIndex - 1)
+            : undefined
+        }
+        onNext={
+          inspectOverride === null &&
+          inspectIndex !== null &&
+          inspectIndex < filtered.length - 1
+            ? () => setInspectIndex(inspectIndex + 1)
+            : undefined
+        }
+        onClose={() => {
+          setInspectIndex(null);
+          setInspectOverride(null);
+        }}
+      />
     </section>
   );
 }

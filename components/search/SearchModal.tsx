@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { Dialog } from "@/components/ui/Dialog";
 
 const SearchExplorer = dynamic(
   () => import("@/components/search/SearchExplorer"),
@@ -16,14 +17,17 @@ const SearchExplorer = dynamic(
 
 export default function SearchModal() {
   const [open, setOpen] = useState(false);
+  // Bumped on every open so the explorer remounts empty, while the previous
+  // contents stay in place through the closing transition.
+  const [session, setSession] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openRef = useRef(false);
-  const triggerRef = useRef<HTMLElement | null>(null);
 
   // Open on cmd+K / ctrl+K, or custom "openSearch" event (from sidebar button).
   // State resets happen when opening, so a fresh modal is shown each time.
   useEffect(() => {
     const openFresh = () => {
+      setSession((count) => count + 1);
       setOpen(true);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -50,41 +54,24 @@ export default function SearchModal() {
 
   useEffect(() => {
     openRef.current = open;
-    if (!open) return;
-
-    triggerRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-
-    return () => {
-      dialog?.close();
-      if (triggerRef.current?.isConnected) {
-        triggerRef.current?.focus({ preventScroll: true });
-      }
-      triggerRef.current = null;
-    };
   }, [open]);
 
   return (
-    <dialog
+    <Dialog
       ref={dialogRef}
+      open={open}
+      onClose={() => setOpen(false)}
+      size="full"
       aria-label="Search posts"
-      className="fixed inset-0 z-100 m-0 hidden size-full max-h-none max-w-none flex-col items-center border-0 bg-surface p-0 pt-[8vh] pb-10 text-inherit backdrop:bg-transparent open:flex"
-      onCancel={(event) => {
-        event.preventDefault();
-        setOpen(false);
-      }}
-      onClick={() => setOpen(false)}
     >
       <div
         className="relative mx-auto flex min-h-0 w-full min-w-0 max-w-5xl flex-1 flex-col px-2 text-primary"
         onClick={(event) => event.stopPropagation()}
       >
-        {open && <SearchExplorer onNavigate={() => setOpen(false)} />}
+        {session > 0 && (
+          <SearchExplorer key={session} onNavigate={() => setOpen(false)} />
+        )}
       </div>
-    </dialog>
+    </Dialog>
   );
 }
