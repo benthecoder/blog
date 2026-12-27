@@ -5,6 +5,10 @@ import { postFrontmatterSchema } from "@/utils/content/schemas";
 import { NextRequest, NextResponse } from "next/server";
 import { checkAdminAuth } from "@/utils/adminAuth";
 import { POSTS_DIR, DRAFTS_DIR } from "@/config/paths";
+import {
+  isCloudDraftsEnabled,
+  listCloudDrafts,
+} from "@/utils/content/cloudDrafts";
 
 const dateCache = new Map<string, { mtimeMs: number; timestamp: number }>();
 
@@ -35,6 +39,13 @@ export async function GET(request: NextRequest) {
       }
     };
 
+    const cloudPosts = isCloudDraftsEnabled()
+      ? (await listCloudDrafts()).map((draft) => ({
+          slug: draft.slug,
+          timestamp: new Date(draft.data.date).getTime() || 0,
+        }))
+      : [];
+
     const allPosts = [
       ...publishedFiles.map((f) => ({
         slug: f.replace(".md", ""),
@@ -44,6 +55,7 @@ export async function GET(request: NextRequest) {
         slug: f.replace(".md", ""),
         timestamp: getPostDate(path.join(DRAFTS_DIR, f)),
       })),
+      ...cloudPosts,
     ];
 
     // Remove duplicates (keep the one with valid timestamp)

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { checkAdminAuth } from "@/utils/adminAuth";
 import { IMAGES_DRAFTS_DIR, isSafeSlug } from "@/config/paths";
 import { r2PutImage } from "@/utils/r2";
+import { isCloudDraftsEnabled } from "@/utils/content/cloudDrafts";
 
 const cropSchema = z.object({
   x: z.number().finite(),
@@ -119,10 +120,9 @@ export async function POST(request: NextRequest) {
       .toBuffer();
 
     // Drafts stage locally and get promoted to R2 by publish-post. A post
-    // that is already published never runs that step again, so its images
-    // have to go straight to R2 — otherwise they'd sit in drafts forever,
-    // resolving locally but 404ing in production.
-    if (published) {
+    // that is already published — or any upload on the live site where disk
+    // is read-only — goes straight to R2.
+    if (published || isCloudDraftsEnabled()) {
       await r2PutImage(fileName, output);
       return NextResponse.json({
         success: true,

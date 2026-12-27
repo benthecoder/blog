@@ -102,31 +102,32 @@ describe("admin session access", () => {
     expect(checkAdminAuth(req)?.status).toBe(500);
   });
 
-  it("keeps production admin pages closed even with a valid cookie", () => {
+  it.each([
+    "/admin",
+    "/admin/edit/new",
+    "/admin/edit/281026",
+    "/admin/messages",
+  ])("opens %s in production behind the session", (path) => {
     production();
     expect(
-      proxy(request("/admin/edit/new", sessionToken(SECRET))).headers.get(
-        "location"
-      )
-    ).toBe("https://example.test/");
-  });
-
-  it("opens the messages inbox in production behind the session", () => {
-    production();
-    expect(
-      proxy(request("/admin/messages", sessionToken(SECRET))).headers.get(
+      proxy(request(path, sessionToken(SECRET))).headers.get(
         "x-middleware-next"
       )
     ).toBe("1");
-    expect(proxy(request("/admin/messages")).headers.get("location")).toBe(
-      "https://example.test/admin/login?next=%2Fadmin%2Fmessages"
+    expect(proxy(request(path)).headers.get("location")).toBe(
+      `https://example.test/admin/login?next=${encodeURIComponent(path)}`
     );
-    expect(
-      proxy(request("/admin/messages/x", sessionToken(SECRET))).headers.get(
-        "location"
-      )
-    ).toBe("https://example.test/");
   });
+
+  it.each(["/admin/wiki", "/admin/messages/x", "/admin/edit/a/b"])(
+    "keeps local-only admin page %s closed in production even with a valid cookie",
+    (path) => {
+      production();
+      expect(
+        proxy(request(path, sessionToken(SECRET))).headers.get("location")
+      ).toBe("https://example.test/");
+    }
+  );
 
   it.each(["/admin/login", "/api/admin/login"])(
     "allows the login endpoint %s",

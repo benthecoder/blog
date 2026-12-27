@@ -25,6 +25,8 @@
     "spotify-auth": "tsx scripts/spotifyAuth.ts",
     "backup": "sh scripts/backup/run.sh",
     "draft": "tsx scripts/draft.ts",
+    "drafts:pull": "tsx scripts/cloudDrafts.ts pull",
+    "drafts:push": "tsx scripts/cloudDrafts.ts push",
     "analyze-vector-db": "tsx scripts/analyzeVectorDB.ts",
     "prepare": "husky",
     "photos:build": "sh scripts/photokit/build.sh",
