@@ -3,6 +3,7 @@ import { z } from "zod";
 import { checkAdminAuth } from "@/utils/adminAuth";
 import { isSafeSlug } from "@/config/paths";
 import { acquirePostTransition } from "@/utils/content/postTransition";
+import { isCloudDraftsEnabled } from "@/utils/content/cloudDrafts";
 
 const postTransitionBodySchema = z.object({
   slug: z.string().optional(),
@@ -37,6 +38,12 @@ export async function handlePostTransition(
 ): Promise<NextResponse> {
   const authError = checkAdminAuth(request);
   if (authError) return authError;
+  if (isCloudDraftsEnabled()) {
+    return fail(
+      "Publishing happens locally — run pnpm drafts:pull to sync cloud drafts first",
+      400
+    );
+  }
 
   const body = postTransitionBodySchema.safeParse(
     await request.json().catch(() => null)

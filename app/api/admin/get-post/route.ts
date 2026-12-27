@@ -5,6 +5,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { postFrontmatterSchema } from "@/utils/content/schemas";
 import { checkAdminAuth } from "@/utils/adminAuth";
 import { getDraftPath, getPostPath, isSafeSlug } from "@/config/paths";
+import {
+  getCloudDraft,
+  isCloudDraftsEnabled,
+} from "@/utils/content/cloudDrafts";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -22,6 +26,20 @@ export async function GET(request: NextRequest) {
   const authError = checkAdminAuth(request);
   if (authError) return authError;
   try {
+    if (isCloudDraftsEnabled()) {
+      const cloud = await getCloudDraft(slug);
+      if (cloud) {
+        return NextResponse.json({
+          format: cloud.data.format,
+          title: cloud.data.title,
+          tags: cloud.data.tags ?? "",
+          date: cloud.data.date,
+          content: cloud.content,
+          isDraft: true,
+        });
+      }
+    }
+
     const publishedPath = getPostPath(slug);
     const draftPath = getDraftPath(slug);
 

@@ -12,6 +12,11 @@ import {
   IMAGES_DRAFTS_DIR,
   isSafeSlug,
 } from "@/config/paths";
+import {
+  deleteCloudDraft,
+  getCloudDraft,
+  isCloudDraftsEnabled,
+} from "@/utils/content/cloudDrafts";
 
 export async function DELETE(request: NextRequest) {
   const authError = checkAdminAuth(request);
@@ -32,6 +37,36 @@ export async function DELETE(request: NextRequest) {
     // Check both drafts and published folders
     const draftPath = getDraftPath(slug);
     const publishedPath = getPostPath(slug);
+
+    if (isCloudDraftsEnabled()) {
+      const cloud = await getCloudDraft(slug);
+      if (!cloud) {
+        if (fs.existsSync(draftPath) || fs.existsSync(publishedPath)) {
+          return NextResponse.json(
+            {
+              error:
+                "Only cloud drafts can be deleted on the live site; delete committed posts locally.",
+            },
+            { status: 400 }
+          );
+        }
+        return NextResponse.json({ error: "Post not found" }, { status: 404 });
+      }
+      const nextDay = nextPostDay(slug, cloud.data.date);
+      await deleteCloudDraft(slug);
+      const nextExists = Boolean(
+        nextDay &&
+        ((await getCloudDraft(nextDay.slug)) ||
+          fs.existsSync(getDraftPath(nextDay.slug)) ||
+          fs.existsSync(getPostPath(nextDay.slug)))
+      );
+      return NextResponse.json({
+        success: true,
+        deletedFrom: "cloud",
+        imagesDeleted: 0,
+        nextHref: nextDayHref(nextDay, nextExists),
+      });
+    }
 
     const fileToDelete = fs.existsSync(draftPath) ? draftPath : publishedPath;
     const nextDay = fs.existsSync(fileToDelete)

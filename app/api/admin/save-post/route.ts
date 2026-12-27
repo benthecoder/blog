@@ -9,6 +9,11 @@ import {
   postFrontmatterSchema,
 } from "@/utils/content/schemas";
 import { describeIssues, FrontmatterError } from "@/utils/content/frontmatter";
+import {
+  getCloudDraft,
+  isCloudDraftsEnabled,
+  upsertCloudDraft,
+} from "@/utils/content/cloudDrafts";
 
 // What usePostDraft sends. Title and slug presence get their own message.
 const saveBodySchema = z.object({
@@ -55,9 +60,17 @@ export async function POST(request: NextRequest) {
 
     const publishedPath = getPostPath(slug);
     const draftPath = getDraftPath(slug);
+    const cloudMode = isCloudDraftsEnabled();
+    const existingCloud = cloudMode ? await getCloudDraft(slug) : null;
 
     // Check if post already exists (in either location) when creating new
     if (isNew) {
+      if (existingCloud) {
+        return NextResponse.json(
+          { error: "A draft already exists for this date" },
+          { status: 409 }
+        );
+      }
       if (fs.existsSync(publishedPath)) {
         return NextResponse.json(
           { error: "A post already exists for this date" },
@@ -79,9 +92,11 @@ export async function POST(request: NextRequest) {
 
     // Check the merged frontmatter with the same schema the site build uses,
     // so the editor can never save a file that would fail to render.
-    const existing = fs.existsSync(filePath)
-      ? readMarkdownFile(filePath, postFrontmatterSchema).data
-      : {};
+    const existing = existingCloud
+      ? existingCloud.data
+      : fs.existsSync(filePath)
+        ? readMarkdownFile(filePath, postFrontmatterSchema).data
+        : {};
     const merged = postFrontmatterSchema.safeParse({
       ...existing,
       title,
@@ -94,6 +109,16 @@ export async function POST(request: NextRequest) {
         { error: describeIssues(merged.error) },
         { status: 400 }
       );
+    }
+
+    if (cloudMode) {
+      await upsertCloudDraft(slug, merged.data, content);
+      return NextResponse.json({
+        success: true,
+        slug,
+        isDraft: true,
+        cloud: true,
+      });
     }
 
     writeMarkdownFile(filePath, merged.data, content, {
