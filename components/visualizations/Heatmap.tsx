@@ -4,6 +4,7 @@ import { useState, Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import { hoverTick } from "@/utils/hoverTick";
 import { PostMetadata } from "@/types/post";
+import { calendarYear } from "@/utils/dateUtils";
 import {
   DayData,
   buildWeeks,
@@ -169,7 +170,9 @@ const Heatmap = ({
   const [hoveredDay, setHoveredDay] = useState<DayData | null>(null);
   const [now] = useState(() => new Date());
 
-  const postYears = posts.map((post) => new Date(post.date).getFullYear());
+  const postYears = posts.map(
+    (post) => calendarYear(post.date) ?? new Date(post.date).getFullYear()
+  );
   const minYear = Math.min(...postYears);
   // Use maxYear or current year, whichever is greater (for future posts)
   const maxYear = Math.max(...postYears, now.getFullYear());

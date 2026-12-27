@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
 import { textFragment } from "@/utils/searchTextFragment";
 import { isZen, matchesZenQuery, toggleZen, zenAvailable } from "@/utils/zen";
+import { formatDay } from "@/utils/dateUtils";
 
 // One row of the listbox: the marker sits in a reserved gutter so the text
 // never shifts when the selection moves.
@@ -343,15 +344,11 @@ export default function SearchExplorer({
               </h2>
               {selected.published_date && (
                 <p className="mt-2 text-xs text-meta">
-                  {new Date(selected.published_date).toLocaleDateString(
-                    "en-US",
-                    {
-                      month: "long",
-                      day: "numeric",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    }
-                  )}
+                  {formatDay(selected.published_date, {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
                 </p>
               )}
               {selected.tags.length > 0 && (

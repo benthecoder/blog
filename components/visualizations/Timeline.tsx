@@ -1,22 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import type { FC, ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { CSSProperties, FC, ReactNode } from "react";
 import Image from "next/image";
-import {
-  useFloating,
-  autoUpdate,
-  offset,
-  flip,
-  shift,
-  useHover,
-  useFocus,
-  useClick,
-  useDismiss,
-  useRole,
-  useInteractions,
-  FloatingPortal,
-} from "@floating-ui/react";
+import { createPortal } from "react-dom";
 
 type ImageLink = {
   text: string;
@@ -40,56 +27,79 @@ type TimelineProps = {
   events: TimelineEvent[];
 };
 
-// Defined at module scope so React never sees a new component type per render.
+// Hover and focus preview the photo; a tap toggles it, since touch has no
+// hover. A mouse click leaves the hover preview alone. Position comes from
+// CSS anchor positioning, so nothing is measured here.
 const ImageLinkComponent: FC<{ link: ImageLink }> = ({ link }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const anchorName = `--timeline-image-${useId().replace(/[^a-zA-Z0-9_-]+/g, "")}`;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [tapped, setTapped] = useState(false);
+  const [escapeClosed, setEscapeClosed] = useState(false);
+  const isOpen = (hovered || focused || tapped) && !escapeClosed;
 
-  const { refs, floatingStyles, context } = useFloating({
-    open: isOpen,
-    onOpenChange: setIsOpen,
-    placement: "top",
-    whileElementsMounted: autoUpdate,
-    middleware: [
-      offset(8),
-      flip({ fallbackAxisSideDirection: "start" }),
-      shift({ padding: 8 }),
-    ],
-  });
+  useEffect(() => {
+    if (!hovered && !focused && !tapped) setEscapeClosed(false);
+  }, [hovered, focused, tapped]);
 
-  const hover = useHover(context, { move: false });
-  const focus = useFocus(context);
-  const click = useClick(context, { ignoreMouse: true });
-  const dismiss = useDismiss(context);
-  const role = useRole(context, { role: "tooltip" });
-
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    hover,
-    focus,
-    click,
-    dismiss,
-    role,
-  ]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        buttonRef.current?.contains(event.target)
+      )
+        return;
+      setTapped(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setTapped(false);
+        setEscapeClosed(true);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen]);
 
   return (
     <>
       <button
         type="button"
+        ref={buttonRef}
         aria-expanded={isOpen}
-        ref={refs.setReference}
-        {...getReferenceProps()}
-        className="inline text-left underline decoration-solid decoration-1 cursor-pointer decoration-secondary/40 underline-offset-2 transition-[text-decoration-color] duration-150 hover:decoration-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") setHovered(true);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch") setHovered(false);
+        }}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) setFocused(true);
+        }}
+        onBlur={() => setFocused(false)}
+        onClick={(event) => {
+          // Keyboard activation reports detail 0; touch taps toggle too.
+          const pointerType = (event.nativeEvent as PointerEvent).pointerType;
+          if (event.detail === 0 || pointerType === "touch")
+            setTapped((value) => !value);
+        }}
+        style={{ "--timeline-image-name": anchorName } as CSSProperties}
+        className="timeline-image-link inline text-left underline decoration-solid decoration-1 cursor-pointer decoration-secondary/40 underline-offset-2 transition-[text-decoration-color] duration-150 hover:decoration-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {link.text}
       </button>
-      {isOpen && (
-        <FloatingPortal>
+      {isOpen &&
+        createPortal(
           <div
-            // floating-ui's refs object exposes callback refs by design
-            // eslint-disable-next-line react-hooks/refs
-            ref={refs.setFloating}
-            style={floatingStyles}
-            {...getFloatingProps()}
-            className="z-50 pointer-events-none"
+            role="tooltip"
+            className="timeline-image-preview pointer-events-none z-50"
+            style={{ "--timeline-image-anchor": anchorName } as CSSProperties}
           >
             <Image
               src={link.imagePath}
@@ -99,9 +109,9 @@ const ImageLinkComponent: FC<{ link: ImageLink }> = ({ link }) => {
               height={600}
               loading="eager"
             />
-          </div>
-        </FloatingPortal>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 };

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PAPERS_ROUTE } from "@/config/paths";
 import { getPapers, groupPapersByTopic } from "@/utils/content/papers";
 import { pageMetadata } from "@/utils/pageMetadata";
+import { formatDay } from "@/utils/dateUtils";
 
 export const dynamic = "force-static";
 
@@ -19,13 +20,7 @@ export function generateMetadata(): Metadata {
 }
 
 function formatRead(date: string): string {
-  const parsed = new Date(`${date}T12:00:00Z`);
-  if (!date || Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDay(date, { month: "short", year: "numeric" });
 }
 
 const PapersPage = () => {

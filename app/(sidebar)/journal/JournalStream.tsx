@@ -5,6 +5,7 @@ import MarkdownContent from "@/components/posts/MarkdownContent";
 import { getPostsByFormat, getPostContent } from "@/utils/content/posts";
 import { pageMetadata } from "@/utils/pageMetadata";
 import { getJournalEchoes, journalDay } from "@/utils/content/journalEchoes";
+import { formatDay } from "@/utils/dateUtils";
 
 const JOURNAL_PER_PAGE = 10;
 
@@ -62,12 +63,11 @@ export function JournalStream({ page }: { page: number }) {
               <article>
                 <header className="mb-8">
                   <time dateTime={post.date} className="text-sm text-muted">
-                    {new Date(post.date).toLocaleDateString("en-US", {
+                    {formatDay(post.date, {
                       weekday: "long",
                       year: "numeric",
                       month: "long",
                       day: "numeric",
-                      timeZone: "UTC",
                     })}
                   </time>
                   <h2 className="mt-2 text-2xl font-bold">

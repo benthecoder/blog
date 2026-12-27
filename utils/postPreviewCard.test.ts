@@ -9,7 +9,6 @@ import {
   hidePostPreview,
   markPostPreviewOpen,
   parsePostPreviewData,
-  placePostPreview,
   previewPlacementFromGeometry,
   rememberPostPreview,
   resetPostPreviewCard,
@@ -87,52 +86,6 @@ describe("canPlacePreviewRail", () => {
     expect(
       canPlacePreviewRail({ contentRight: 1100, viewportWidth: 1280 })
     ).toBe(false);
-  });
-});
-
-describe("placePostPreview", () => {
-  const card = { width: 320, height: 120 };
-
-  it("sits above the anchor when there is room, pinned to the start", () => {
-    expect(
-      placePostPreview({
-        anchor: { top: 200, bottom: 220, left: 40 },
-        card,
-        viewport: { width: 800, height: 600 },
-      })
-    ).toEqual({ top: 66, left: 40, placement: "top" });
-  });
-
-  it("flips below when the top of the viewport is too tight", () => {
-    expect(
-      placePostPreview({
-        anchor: { top: 20, bottom: 40, left: 40 },
-        card,
-        viewport: { width: 800, height: 600 },
-      })
-    ).toEqual({ top: 54, left: 40, placement: "bottom" });
-  });
-
-  it("keeps the card inside the viewport horizontally", () => {
-    expect(
-      placePostPreview({
-        anchor: { top: 200, bottom: 220, left: 700 },
-        card,
-        viewport: { width: 800, height: 600 },
-      })
-    ).toEqual({ top: 66, left: 472, placement: "top" });
-  });
-
-  it("pins a rail card to the content edge and the row top", () => {
-    expect(
-      placePostPreview({
-        layout: "rail",
-        anchor: { top: 200, bottom: 220, left: 40 },
-        card,
-        viewport: { width: 1280, height: 600 },
-        contentRight: 1024,
-      })
-    ).toEqual({ top: 200, left: 1032, placement: "right" });
   });
 });
 

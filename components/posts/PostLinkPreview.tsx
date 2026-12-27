@@ -13,10 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import {
-  postPreviewAnchorName,
-  supportsCssAnchorPositioning,
-} from "@/utils/cssAnchor";
+import { postPreviewAnchorName } from "@/utils/cssAnchor";
 import {
   POST_PREVIEW_TOOLTIP_ID,
   cachedPostPreview,
@@ -26,7 +23,6 @@ import {
   getPostPreviewSnapshot,
   hidePostPreview,
   markPostPreviewOpen,
-  placePostPreview,
   previewPlacementFromGeometry,
   rememberPostPreview,
   resolvePreviewLayout,
@@ -35,6 +31,7 @@ import {
   type PreviewPlacement,
 } from "@/utils/postPreviewCard";
 import type { PostPreviewData } from "@/utils/content/preview";
+import { formatDay } from "@/utils/dateUtils";
 
 function usePostPreviewSnapshot() {
   return useSyncExternalStore(
@@ -42,18 +39,6 @@ function usePostPreviewSnapshot() {
     getPostPreviewSnapshot,
     getPostPreviewSnapshot
   );
-}
-
-function getAnchorMode(): "css" | "js" {
-  return supportsCssAnchorPositioning() ? "css" : "js";
-}
-
-function useAnchorMode(): "css" | "js" | null {
-  return useSyncExternalStore(subscribeNever, getAnchorMode, () => null);
-}
-
-function subscribeNever() {
-  return () => {};
 }
 
 function resolveLayoutFor(element: Element) {
@@ -147,11 +132,7 @@ export function PostPreviewHost() {
   const pathname = usePathname();
   const pathnameAtMount = useRef(pathname);
   const tooltipRef = useRef<HTMLDivElement>(null);
-  const mode = useAnchorMode();
   const [placement, setPlacement] = useState<PreviewPlacement>("top");
-  const [jsPos, setJsPos] = useState<{ top: number; left: number } | null>(
-    null
-  );
   const layout =
     snapshot.kind === "visible" && typeof document !== "undefined"
       ? resolveLayoutFor(snapshot.target.element)
@@ -170,7 +151,7 @@ export function PostPreviewHost() {
   }, [snapshot]);
 
   useLayoutEffect(() => {
-    if (snapshot.kind !== "visible" || !mode) return;
+    if (snapshot.kind !== "visible") return;
     const tooltip = tooltipRef.current;
     if (!tooltip) return;
 
@@ -180,26 +161,13 @@ export function PostPreviewHost() {
       // CSS cannot read by itself, so publish it as a custom property.
       tooltip.style.setProperty("--post-preview-height", `${rect.height}px`);
       const anchor = snapshot.target.element.getBoundingClientRect();
-      if (mode === "css") {
-        setPlacement(
-          layout === "float"
-            ? previewPlacementFromGeometry(rect, anchor)
-            : "right"
-        );
-        return;
-      }
-      const contentRight =
-        document.getElementById("content")?.getBoundingClientRect().right ??
-        window.innerWidth;
-      const next = placePostPreview({
-        layout,
-        anchor,
-        card: rect,
-        viewport: { width: window.innerWidth, height: window.innerHeight },
-        contentRight,
-      });
-      setPlacement(next.placement);
-      setJsPos({ top: next.top, left: next.left });
+      // Placement only picks the transform origin; CSS anchor positioning
+      // and its position-try fallback do the actual placing.
+      setPlacement(
+        layout === "float"
+          ? previewPlacementFromGeometry(rect, anchor)
+          : "right"
+      );
     };
 
     update();
@@ -213,7 +181,7 @@ export function PostPreviewHost() {
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [snapshot, mode, layout]);
+  }, [snapshot, layout]);
 
   useEffect(() => {
     if (snapshot.kind !== "visible") return;
@@ -235,19 +203,15 @@ export function PostPreviewHost() {
     };
   }, [snapshot]);
 
-  const card = snapshot.kind === "visible" && mode && (
+  const card = snapshot.kind === "visible" && (
     <div
       ref={tooltipRef}
       id={POST_PREVIEW_TOOLTIP_ID}
-      className={`post-preview-tooltip z-50${mode === "js" ? " post-preview-tooltip--js" : ""}`}
+      className="post-preview-tooltip z-50"
       style={
-        mode === "css"
-          ? ({
-              "--post-preview-anchor": snapshot.target.anchorName,
-            } as CSSProperties)
-          : jsPos
-            ? { top: jsPos.top, left: jsPos.left }
-            : { visibility: "hidden" }
+        {
+          "--post-preview-anchor": snapshot.target.anchorName,
+        } as CSSProperties
       }
       role="tooltip"
       data-placement={placement}
@@ -267,11 +231,7 @@ export function PostPreviewHost() {
           {snapshot.target.preview.title}
         </p>
         <p className="text-2xs text-secondary mb-1.5">
-          {new Date(snapshot.target.preview.date).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })}
+          {formatDay(snapshot.target.preview.date)}
         </p>
         <p className="text-caption leading-relaxed text-muted">
           {snapshot.target.preview.excerpt}

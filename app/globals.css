@@ -1166,6 +1166,45 @@ body {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
+/* About timeline photo preview. The photo is pinned above its underlined
+   word with CSS anchor positioning and flips below when the top of the
+   viewport is too tight. When neither side fits, it moves beside the word.
+   @see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning */
+@supports (anchor-name: --a) {
+  .timeline-image-link {
+    anchor-name: var(--timeline-image-name);
+  }
+
+  .timeline-image-preview {
+    position: fixed;
+    position-anchor: var(--timeline-image-anchor);
+    position-area: top;
+    inset: auto;
+    margin: 0 0 0.5rem;
+    width: max-content;
+    position-try-fallbacks:
+      --timeline-image-below, --timeline-image-left, --timeline-image-right,
+      flip-inline;
+  }
+
+  @position-try --timeline-image-below {
+    position-area: bottom;
+    margin: 0.5rem 0 0;
+  }
+
+  /* A tall photo can fit neither above nor below. floating-ui used to move
+     it beside the word in that case; do the same so it never covers it. */
+  @position-try --timeline-image-left {
+    position-area: left;
+    margin: 0 0.5rem 0 0;
+  }
+
+  @position-try --timeline-image-right {
+    position-area: right;
+    margin: 0 0 0 0.5rem;
+  }
+}
+
 /* Site nav hover label. Browsers with CSS anchor positioning pin one shared
    label to whichever icon is the current --site-nav-anchor; changing that
    variable glides the same element between icons. The JS path (left/top)
@@ -1367,8 +1406,7 @@ body {
 
 /* Post preview hover card. One shared card is pinned to whichever link is
    the current --post-preview-anchor; changing that variable glides the same
-   element between titles. The JS path (left/top) remains for browsers that
-   fail `CSS.supports("anchor-name", "--a")`.
+   element between titles. Positioning is CSS only.
    `rail` hangs in the right margin like a sidenote. `float` is the usual
    above/below popup for in-body links and narrow viewports.
    @see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning */
@@ -1434,10 +1472,6 @@ body {
         bottom 150ms cubic-bezier(0.23, 1, 0.32, 1);
     }
   }
-}
-
-.post-preview-tooltip--js {
-  position: fixed;
 }
 
 .post-preview-tooltip[data-layout="rail"] {

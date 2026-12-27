@@ -7,7 +7,6 @@ export const PREVIEW_OPEN_DELAY_MS = 50;
 /** Matches the CSS close fade on `.post-link-preview`. */
 export const PREVIEW_CLOSE_MS = 100;
 
-const PREVIEW_GAP_PX = 14;
 const PREVIEW_VIEWPORT_PAD_PX = 8;
 
 export const POST_PREVIEW_TOOLTIP_ID = "post-preview-tooltip";
@@ -110,53 +109,6 @@ export function fetchPostPreview(
     });
   inflight.set(slug, request);
   return request;
-}
-
-function clampTop(
-  top: number,
-  cardHeight: number,
-  viewportHeight: number,
-  padding: number
-): number {
-  return Math.min(
-    Math.max(top, padding),
-    Math.max(padding, viewportHeight - cardHeight - padding)
-  );
-}
-
-export function placePostPreview({
-  layout = "float",
-  anchor,
-  card,
-  viewport,
-  contentRight,
-  gap = PREVIEW_GAP_PX,
-  padding = PREVIEW_VIEWPORT_PAD_PX,
-}: {
-  layout?: PreviewLayout;
-  anchor: Pick<DOMRect, "top" | "bottom" | "left">;
-  card: Pick<DOMRect, "width" | "height">;
-  viewport: { width: number; height: number };
-  contentRight?: number;
-  gap?: number;
-  padding?: number;
-}): { top: number; left: number; placement: PreviewPlacement } {
-  if (layout === "rail" && contentRight != null) {
-    return {
-      top: clampTop(anchor.top, card.height, viewport.height, padding),
-      left: contentRight + PREVIEW_RAIL_GAP_PX,
-      placement: "right",
-    };
-  }
-
-  const above = anchor.top - gap - card.height;
-  const placement: PreviewPlacement = above < padding ? "bottom" : "top";
-  const top = placement === "top" ? above : anchor.bottom + gap;
-  const left = Math.min(
-    Math.max(anchor.left, padding),
-    Math.max(padding, viewport.width - card.width - padding)
-  );
-  return { top, left, placement };
 }
 
 /** Used placement after CSS `position-try` has run. */

@@ -40,6 +40,7 @@ import { wordBubble, type WordSelection } from "@/components/admin/wordBubble";
 import { postImages } from "@/utils/postImages";
 import { dayHref, monthHref, monthOf } from "@/utils/adminDayNav";
 import { readStoredString, writeStoredString } from "@/utils/browserStorage";
+import { calendarDateISO } from "@/utils/dateUtils";
 
 const widths = [
   { label: "narrow", cls: "max-w-[620px]" },
@@ -289,11 +290,8 @@ export function Editor() {
     if (m) return `20${m[3]}-${m[2]}-${m[1]}`;
     const param = searchParams.get("date");
     if (isNew && param && /^\d{4}-\d{2}-\d{2}$/.test(param)) return param;
-    const parsed = draft.date ? new Date(draft.date) : null;
-    if (parsed && !isNaN(parsed.getTime())) {
-      const pad = (n: number) => String(n).padStart(2, "0");
-      return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
-    }
+    const iso = draft.date ? calendarDateISO(draft.date) : undefined;
+    if (iso) return iso;
     return null;
   }, [slug, isNew, searchParams, draft.date]);
   // The PhotoKit helper only runs locally; the photo routes 404 in production.
