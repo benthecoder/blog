@@ -116,7 +116,7 @@ export async function upsertCloudDraft(
   const validated = postFrontmatterSchema.parse(data);
   const db = sql ?? cloudDraftsSql();
   await ensureCloudDraftsTable(db);
-  const rows = (await db`
+  const [row] = (await db`
     INSERT INTO admin_drafts (slug, frontmatter, content, updated_at)
     VALUES (${slug}, ${JSON.stringify(validated)}::jsonb, ${content}, now())
     ON CONFLICT (slug) DO UPDATE SET
@@ -125,7 +125,10 @@ export async function upsertCloudDraft(
       updated_at = now()
     RETURNING slug, frontmatter, content, updated_at
   `) as CloudDraftRow[];
-  return parseRow(rows[0]);
+  if (!row) {
+    throw new Error(`Upsert returned no row for slug "${slug}"`);
+  }
+  return parseRow(row);
 }
 
 export async function deleteCloudDraft(
