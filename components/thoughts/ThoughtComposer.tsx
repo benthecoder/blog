@@ -12,7 +12,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { THOUGHT_MAX_LENGTH } from "@/config/constants";
 import { Button } from "@/components/ui/Button";
-import { StateLabel } from "./StateLabel";
 import { linkHost, parsePublicUrl } from "@/utils/tweets/link";
 import { firstPublicUrl, isBarePublicUrl } from "@/utils/tweetAttach";
 import type { CuriusHit } from "@/utils/curiusSearch";
@@ -72,7 +71,6 @@ export default function ThoughtComposer({
   const attached = Boolean(attachedUrl);
   const host = attachedUrl ? linkHost(attachedUrl) : "";
   const searching = Boolean(mention) || picking;
-  const empty = !note.trim() && !link.trim();
 
   async function lookupHit(url: string): Promise<CuriusHit | null> {
     const id = ++lookupId.current;
@@ -215,8 +213,6 @@ export default function ThoughtComposer({
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current) return;
-    // The button stays enabled while it shows "published".
-    if (!note.trim() && !link.trim()) return;
     pending.current = true;
     setState({ kind: "publishing" });
     try {
@@ -460,30 +456,13 @@ export default function ThoughtComposer({
         <Button
           type="submit"
           variant="solid"
-          aria-busy={state.kind === "publishing"}
-          // After publishing, the fields are empty but the button still shows
-          // "published", so it stays at full strength instead of dimming.
           disabled={
             busy ||
-            (empty && state.kind !== "published") ||
+            (!note.trim() && !link.trim()) ||
             state.kind === "signed-out"
           }
         >
-          <StateLabel
-            state={
-              state.kind === "publishing"
-                ? "working"
-                : state.kind === "published"
-                  ? "done"
-                  : "idle"
-            }
-            idle="publish thought"
-            working="publishing…"
-            done="published"
-          />
-          <span role="status" className="sr-only">
-            {state.kind === "published" ? "published" : ""}
-          </span>
+          {state.kind === "publishing" ? "publishing…" : "publish thought"}
         </Button>
       </div>
       {state.kind === "error" && (
@@ -515,7 +494,8 @@ export default function ThoughtComposer({
         </p>
       )}
       {state.kind === "published" && (
-        <p className="text-sm text-primary">
+        <p role="status" className="text-sm text-primary">
+          published.{" "}
           <Link href="/thoughts" className="underline underline-offset-4">
             view your stream →
           </Link>
