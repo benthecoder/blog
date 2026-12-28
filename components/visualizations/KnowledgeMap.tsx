@@ -2,7 +2,7 @@
 
 import { findNearestMapNode } from "@/utils/chunking/mapHitTest";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { scaleLinear } from "d3-scale";
@@ -191,13 +191,16 @@ export default function KnowledgeMap({
   const filteredRef = useRef(filtered);
   const drawRef = useRef<() => void>(() => {});
   const frameRef = useRef(0);
-  const scheduleDraw = () => {
+  // Stable identity required: dep of the canvas init effect below. The React
+  // Compiler skips this component (try/finally in the load effect), so it
+  // cannot keep a plain function stable here.
+  const scheduleDraw = useCallback(() => {
     if (frameRef.current) return;
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = 0;
       drawRef.current();
     });
-  };
+  }, []);
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
   const labelCacheRef = useRef<{
     key: string;
