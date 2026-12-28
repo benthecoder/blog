@@ -19,6 +19,7 @@ import {
   isPostFormat,
   matchesFormat,
 } from "@/utils/content/formats";
+import { calendarYear } from "@/utils/dateUtils";
 
 type View = "all" | PostFormat | "places" | "tags";
 const VIEWS = [
@@ -30,7 +31,7 @@ const VIEWS = [
 const byYear = (posts: PostMetadata[]) => {
   const years = new Map<number, PostMetadata[]>();
   for (const post of posts) {
-    const year = new Date(post.date).getFullYear();
+    const year = calendarYear(post.date) ?? new Date(post.date).getFullYear();
     years.set(year, [...(years.get(year) ?? []), post]);
   }
   return [...years].sort(([a], [b]) => b - a);

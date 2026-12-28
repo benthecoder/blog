@@ -32,6 +32,7 @@ import {
   type ZoomState,
 } from "@/utils/chunking/mapZoom";
 import UMAPLoader from "./UMAPLoader";
+import { formatDay } from "@/utils/dateUtils";
 
 function clusterStatsOf(articles: ArticleNode[]) {
   const byCluster = new Map<number, ArticleNode[]>();
@@ -797,13 +798,10 @@ export default function KnowledgeMap({
                 </h3>
                 {selectedArticleNode.publishedDate && (
                   <p className="mt-1 text-xs text-muted">
-                    {new Date(
-                      selectedArticleNode.publishedDate
-                    ).toLocaleDateString("en-US", {
+                    {formatDay(selectedArticleNode.publishedDate, {
                       year: "numeric",
                       month: "short",
                       day: "numeric",
-                      timeZone: "UTC",
                     })}
                   </p>
                 )}

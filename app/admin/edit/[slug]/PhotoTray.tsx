@@ -8,6 +8,7 @@ import { ImageOff } from "lucide-react";
 import type { CropRect } from "./ImageCropper";
 
 import { PHOTO_TRANSFER_TYPE, photoFileUrl } from "@/utils/photoTransfer";
+import { formatDay } from "@/utils/dateUtils";
 
 const PhotoViewer = dynamic(() =>
   import("./PhotoViewer").then((m) => m.PhotoViewer)
@@ -23,17 +24,6 @@ const slugifyName = (filename: string) =>
     .replace(/\.[^/.]+$/, "")
     .replace(/[^a-zA-Z0-9-]/g, "-")
     .toLowerCase();
-
-// Same human format as the editor footer ("Mar 5, 2026"); parsed as a local
-// date so the day doesn't shift with the timezone.
-const formatDay = (ymd: string) => {
-  const [y, m, d] = ymd.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-};
 
 const statusCls = "text-xs text-center text-muted";
 const ease = "ease-[cubic-bezier(0.23,1,0.32,1)]";
@@ -175,7 +165,9 @@ export function PhotoTray({
       )}
     >
       <div className="h-14 shrink-0 px-4 flex items-center text-xs text-muted lowercase">
-        {date ? formatDay(date) : "photos"}
+        {date
+          ? formatDay(date, { month: "short", day: "numeric", year: "numeric" })
+          : "photos"}
       </div>
 
       <div

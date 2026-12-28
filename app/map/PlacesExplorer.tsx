@@ -19,15 +19,11 @@ import {
   type PlacesData,
 } from "@/utils/places";
 import "./map.css";
+import { formatDay } from "@/utils/dateUtils";
 
 const PlacesMap = dynamic(() => import("./PlacesMap"), { ssr: false });
 const formatDate = (date: string) =>
-  new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  formatDay(date, { month: "short", day: "numeric", year: "numeric" });
 
 export default function PlacesExplorer({
   data,

@@ -5,7 +5,7 @@ import type { RelatedPost } from "@/utils/content/related";
 import type { SameDayPost } from "@/utils/content/onThisDay";
 import type { TocEntry } from "@/utils/content/toc";
 import { extractTags } from "@/utils/content/tags";
-import { parsePostDate } from "@/utils/dateUtils";
+import { formatDay } from "@/utils/dateUtils";
 import OnThisDay from "./OnThisDay";
 import { FooterGroup, footerLink } from "./FooterGroup";
 import PostArrowKeys from "./PostArrowKeys";
@@ -51,12 +51,7 @@ const RenderPost = ({
       : null;
 
   const meta = [
-    date &&
-      parsePostDate(date).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
+    date && formatDay(date),
     readingTime && `${readingTime} min read`,
   ]
     .filter(Boolean)

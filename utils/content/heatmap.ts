@@ -1,4 +1,5 @@
 import type { PostMetadata } from "@/types/post";
+import { calendarDateISO } from "@/utils/dateUtils";
 
 export interface DayData {
   date: Date;
@@ -15,7 +16,8 @@ export function groupPostsByDate(
 ): Record<string, PostMetadata[]> {
   const map: Record<string, PostMetadata[]> = {};
   posts.forEach((post) => {
-    (map[dateKey(new Date(post.date))] ??= []).push(post);
+    (map[calendarDateISO(post.date) ?? dateKey(new Date(post.date))] ??=
+      []).push(post);
   });
   return map;
 }

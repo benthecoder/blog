@@ -414,7 +414,7 @@ export default function ThoughtComposer({
           onKeyDown={onPickerKeyDown}
           onPaste={onNotePaste}
           disabled={busy}
-          className={`${fieldClass} min-h-52 resize-y leading-relaxed`}
+          className={`${fieldClass} field-sizing-content max-h-[60vh] min-h-32 resize-none leading-relaxed`}
         />
         {mention ? picker : null}
         <p className="mt-2 text-right text-xs tabular-nums text-muted">

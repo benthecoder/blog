@@ -52,7 +52,6 @@
     "components/posts/CopyButton.tsx": 2,
     "components/posts/PlaceArchive.tsx": 1,
     "components/posts/PostImage.tsx": 3,
-    "components/posts/PostLinkPreview.tsx": 1,
     "components/posts/RenderPost.tsx": 1,
     "components/syllabus/CurriculumMap.tsx": 3,
     "components/thoughts/ThoughtComposer.tsx": 1,
