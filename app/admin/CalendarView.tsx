@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { draftQueue } from "@/utils/adminDraftQueue";
 import { Button } from "@/components/ui/Button";
@@ -23,6 +23,15 @@ interface CalendarViewProps {
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
+function syncMonthUrl(next: MonthKey) {
+  const param = formatMonthParam(next.year, next.month);
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("month") !== param) {
+    url.searchParams.set("month", param);
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }
+}
+
 export default function CalendarView({ posts }: CalendarViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -35,26 +44,25 @@ export default function CalendarView({ posts }: CalendarViewProps) {
   const { year, month } = currentMonth;
   const monthParam = formatMonthParam(year, month);
 
-  const syncMonthUrl = (next: MonthKey) => {
-    const param = formatMonthParam(next.year, next.month);
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("month") !== param) {
-      url.searchParams.set("month", param);
-      window.history.replaceState(null, "", url.pathname + url.search);
-    }
-  };
-
-  const goToMonth = (next: MonthKey) => {
+  const goToMonth = useCallback((next: MonthKey) => {
     setCurrentMonth(next);
     syncMonthUrl(next);
-  };
+  }, []);
 
-  const prevMonth = () => goToMonth(shiftMonth(year, month, -1));
+  const prevMonth = useCallback(
+    () => goToMonth(shiftMonth(year, month, -1)),
+    [goToMonth, year, month]
+  );
 
-  const nextMonth = () => goToMonth(shiftMonth(year, month, 1));
+  const nextMonth = useCallback(
+    () => goToMonth(shiftMonth(year, month, 1)),
+    [goToMonth, year, month]
+  );
 
-  const goToToday = () =>
-    goToMonth({ year: today.getFullYear(), month: today.getMonth() });
+  const goToToday = useCallback(
+    () => goToMonth({ year: today.getFullYear(), month: today.getMonth() }),
+    [goToMonth, today]
+  );
 
   const { byDate, draftMonths, nonDailyDrafts } = indexCalendarPosts(
     posts,

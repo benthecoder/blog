@@ -2,7 +2,7 @@
 
 import { findNearestMapNode } from "@/utils/chunking/mapHitTest";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { scaleLinear } from "d3-scale";
@@ -176,13 +176,17 @@ export default function KnowledgeMap({
       ? articles
       : articles.filter((article) => article.cluster === selectedCluster);
 
-  const clusterStats = clusterStatsOf(articles);
+  const clusterStats = useMemo(() => clusterStatsOf(articles), [articles]);
 
-  // Dep of the canvas render effect below; React Compiler keeps it stable.
-  const getClusterColor = (cluster: number, isDark: boolean): string => {
-    const palette = isDark ? CLUSTER_COLORS_DARK : CLUSTER_COLORS_LIGHT;
-    return palette[(clusterStats.slots.get(cluster) ?? 0) % palette.length];
-  };
+  // Stable identity required: dep of the canvas render effect below (React
+  // Compiler skips this component because of try/finally in the load effect).
+  const getClusterColor = useCallback(
+    (cluster: number, isDark: boolean): string => {
+      const palette = isDark ? CLUSTER_COLORS_DARK : CLUSTER_COLORS_LIGHT;
+      return palette[(clusterStats.slots.get(cluster) ?? 0) % palette.length];
+    },
+    [clusterStats]
+  );
 
   // Pan/zoom write here and redraw on the next frame; React state is only
   // updated when a gesture ends, so dragging never re-renders the tree.
@@ -217,7 +221,7 @@ export default function KnowledgeMap({
   }, [filtered]);
 
   const cancelZoomRef = useRef<() => void>(() => {});
-  const animateTo = (target: ZoomState, immediate = false) => {
+  const animateTo = useCallback((target: ZoomState, immediate = false) => {
     const canvas = canvasRef.current;
     const behavior = zoomBehaviorRef.current;
     if (!canvas || !behavior) return;
@@ -235,7 +239,7 @@ export default function KnowledgeMap({
           immediate || prefersReducedMotion(window.matchMedia.bind(window)),
       }
     );
-  };
+  }, []);
 
   useEffect(() => {
     zoomToClusterRef.current = (id: number, immediate = false) => {

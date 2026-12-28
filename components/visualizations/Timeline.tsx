@@ -40,10 +40,6 @@ const ImageLinkComponent: FC<{ link: ImageLink }> = ({ link }) => {
   const isOpen = (hovered || focused || tapped) && !escapeClosed;
 
   useEffect(() => {
-    if (!hovered && !focused && !tapped) setEscapeClosed(false);
-  }, [hovered, focused, tapped]);
-
-  useEffect(() => {
     if (!isOpen) return;
     const onPointerDown = (event: PointerEvent) => {
       if (
@@ -74,20 +70,28 @@ const ImageLinkComponent: FC<{ link: ImageLink }> = ({ link }) => {
         ref={buttonRef}
         aria-expanded={isOpen}
         onPointerEnter={(event) => {
-          if (event.pointerType !== "touch") setHovered(true);
+          if (event.pointerType !== "touch") {
+            setHovered(true);
+            setEscapeClosed(false);
+          }
         }}
         onPointerLeave={(event) => {
           if (event.pointerType !== "touch") setHovered(false);
         }}
         onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) setFocused(true);
+          if (event.currentTarget.matches(":focus-visible")) {
+            setFocused(true);
+            setEscapeClosed(false);
+          }
         }}
         onBlur={() => setFocused(false)}
         onClick={(event) => {
           // Keyboard activation reports detail 0; touch taps toggle too.
           const pointerType = (event.nativeEvent as PointerEvent).pointerType;
-          if (event.detail === 0 || pointerType === "touch")
+          if (event.detail === 0 || pointerType === "touch") {
             setTapped((value) => !value);
+            setEscapeClosed(false);
+          }
         }}
         style={{ "--timeline-image-name": anchorName } as CSSProperties}
         className="timeline-image-link inline text-left underline decoration-solid decoration-1 cursor-pointer decoration-secondary/40 underline-offset-2 transition-[text-decoration-color] duration-150 hover:decoration-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
