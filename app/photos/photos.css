@@ -642,7 +642,7 @@
    page during a lift. */
 .ph-frame[data-photo-vt] {
   view-transition-name: attr(data-photo-vt type(<custom-ident>));
-  view-transition-class: ph-lift;
+  view-transition-class: lift;
 }
 .ph-frame[data-lift-parked] {
   view-transition-name: none;
@@ -653,26 +653,7 @@
 @view-transition {
   navigation: auto;
 }
-/* The lifted photo keeps its own proportions while its box travels. */
-::view-transition-group(.ph-lift) {
-  animation-duration: 360ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-::view-transition-old(.ph-lift),
-::view-transition-new(.ph-lift) {
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  /* One picture travels: the new snapshot stays solid and covers the old. */
-  mix-blend-mode: normal;
-  animation: none;
-}
-::view-transition-old(.ph-lift) {
-  opacity: 0;
-}
-::view-transition-new(.ph-lift) {
-  opacity: 1;
-}
+/* The lift itself is styled once, with the rest of the site, in globals.css. */
 .ph-lightbox-image.ph-lift-blank {
   background-image: none !important;
 }

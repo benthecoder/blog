@@ -1,12 +1,6 @@
 import { flushSync } from "react-dom";
+import { LIFT_CLASS, canLift, markLift } from "@/utils/lift";
 import { frameTransitionName } from "./photoTransitionName";
-
-export function canLift() {
-  return (
-    "startViewTransition" in document &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 function frameFor(id: string) {
   return document.querySelector<HTMLElement>(
@@ -27,8 +21,8 @@ function setName(element: Element | null | undefined, value: string) {
     element.toggleAttribute("data-lift-parked", value === "");
     return;
   }
-  element.style.viewTransitionName = value;
-  element.style.viewTransitionClass = value ? "ph-lift" : "";
+  markLift(element, value || null);
+  element.style.viewTransitionClass = value ? LIFT_CLASS : "";
 }
 
 function reveal(viewer: Element | null) {
@@ -71,7 +65,7 @@ function addViewerStandIn(
   copy.style.width = `${width}px`;
   copy.style.height = `${height}px`;
   copy.style.viewTransitionName = name;
-  copy.style.viewTransitionClass = "ph-lift";
+  copy.style.viewTransitionClass = LIFT_CLASS;
   // Inside the open dialog when there is one: Safari does not capture
   // named elements hidden behind a modal dialog's top layer.
   const host = document.querySelector("dialog[open]") ?? document.body;

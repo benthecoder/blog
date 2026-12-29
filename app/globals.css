@@ -1123,20 +1123,83 @@ body {
   }
 }
 
-/* Opening a photo lifts it out of its print and carries it to the viewer
-   (a view transition; see PostImage). The cropped print and the whole
-   picture each cover the moving box, so one grows into the other instead
-   of stretching. The rest of the page dims over the same stretch. */
-::view-transition-group(photo-lift) {
-  animation-duration: 420ms;
+/* One lift for the whole site: opening a picture lifts it out of its place
+   on the page and carries it to the viewer, and closing settles it back
+   (post prints, the photo contact sheet, sketches; see utils/lift.ts).
+   Lifted elements are named through data-lift, or data-photo-vt on the
+   contact sheet, and share the `lift` view-transition-class. */
+[data-lift] {
+  view-transition-name: attr(data-lift type(<custom-ident>));
+  view-transition-class: lift;
+}
+
+/* The lifted picture keeps its own proportions while its box travels. One
+   picture travels: the new snapshot stays solid and covers the old. */
+::view-transition-group(.lift) {
+  animation-duration: 360ms;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+::view-transition-old(.lift),
+::view-transition-new(.lift) {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+::view-transition-old(.lift) {
+  opacity: 0;
+}
+
+::view-transition-new(.lift) {
+  opacity: 1;
+}
+
+/* A print's window is cropped to a film format, and the viewer shows the
+   whole picture. Each covers the moving box, so one grows into the other
+   instead of stretching. */
 ::view-transition-old(photo-lift),
 ::view-transition-new(photo-lift) {
-  height: 100%;
   object-fit: cover;
-  animation-duration: 420ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.lift),
+  ::view-transition-old(.lift),
+  ::view-transition-new(.lift) {
+    animation: none !important;
+  }
+}
+
+/* Opening or closing a wiki flashcard or the mobile Contents moves the
+   content below it along instead of jumping (an element-scoped view
+   transition; see DetailsTransition). Each <details>, and the article after
+   Contents, is named for the length of the transition through data-unfold
+   and moves as one piece, with the new state solid over the old so the two
+   never ghost. */
+[data-unfold] {
+  view-transition-name: attr(data-unfold type(<custom-ident>));
+}
+
+::view-transition-group(.unfold) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(.unfold),
+::view-transition-new(.unfold) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+::view-transition-old(.unfold) {
+  opacity: 0;
+}
+
+::view-transition-new(.unfold) {
+  opacity: 1;
 }
 
 ::view-transition-old(root),

@@ -8,7 +8,8 @@ import { frameNumber } from "@/utils/photoCamera";
 import { blurBackground, photoAlt } from "@/utils/photoCaption";
 import { PhotoMeta } from "./PhotoMeta";
 import { preloadPhoto } from "./preloadPhoto";
-import { canLift, holdFrameName } from "./photoLift";
+import { canLift } from "@/utils/lift";
+import { holdFrameName } from "./photoLift";
 import { useSwipe } from "./useSwipe";
 
 type Props = {

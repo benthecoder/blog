@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { cx } from "@/components/ui/cx";
+import { useDetailsTransition } from "@/components/ui/DetailsTransition";
 import { tocAnchorName } from "@/utils/cssAnchor";
 import type { TocEntry } from "@/utils/content/toc";
 
@@ -15,6 +16,10 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
   // after the first placement so a deep link doesn't slide in from the top.
   const [tickId, setTickId] = useState(items[0]?.id ?? null);
   const [glide, setGlide] = useState(false);
+  // The post column scopes the transition, so opening Contents moves the
+  // article below it along instead of jumping. The <details> stays a direct
+  // child of the column: the sidenote rules in globals.css select it there.
+  const contentsRef = useDetailsTransition<HTMLDetailsElement>();
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -121,6 +126,7 @@ const TableOfContents = ({ items }: { items: TocEntry[] }) => {
 
       {/* Mobile/tablet: collapsed block between title and body. */}
       <details
+        ref={contentsRef}
         data-toc
         data-chrome
         className="xl:hidden mb-8 text-sm text-meta"
