@@ -2,6 +2,7 @@
 
 import { useEffect, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
+import { LIFT_CLASS } from "@/utils/lift";
 import { preloadPhoto } from "./preloadPhoto";
 import { useSwipe } from "./useSwipe";
 
@@ -63,7 +64,7 @@ export function PhotoStepper({
         const picture = element?.querySelector("img");
         if (picture && transitionName) {
           picture.style.viewTransitionName = transitionName;
-          picture.style.viewTransitionClass = "ph-lift";
+          picture.style.viewTransitionClass = LIFT_CLASS;
         }
       }}
     />

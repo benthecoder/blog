@@ -10,17 +10,8 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { ImageMeta } from "@/utils/content/imageMeta";
+import { POST_LIFT as LIFT, canLift, markLift } from "@/utils/lift";
 import { filmFor } from "@/utils/photoFilm";
-
-// The name the photo carries from its print into the viewer and back.
-const LIFT = "photo-lift";
-
-function canLift() {
-  return (
-    "startViewTransition" in document &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 export default function PostImage({
   src,
@@ -93,9 +84,9 @@ export default function PostImage({
       return;
     }
     lifted.current = true;
-    plate.style.viewTransitionName = LIFT;
+    markLift(plate, LIFT);
     document.startViewTransition(() => {
-      plate.style.viewTransitionName = "";
+      markLift(plate, null);
       flushSync(() => {
         setEntered(true);
         setExpanded(true);
@@ -121,11 +112,11 @@ export default function PostImage({
     if (plate && viewImgRef.current && canLift() && lifted.current) {
       const lift = document.startViewTransition(() => {
         shut();
-        plate.style.viewTransitionName = LIFT;
+        markLift(plate, LIFT);
       });
       // A skipped transition rejects; clear the name either way.
       const clear = () => {
-        plate.style.viewTransitionName = "";
+        markLift(plate, null);
         lifted.current = false;
       };
       lift.finished.then(clear, clear);
@@ -271,7 +262,7 @@ export default function PostImage({
               ref={viewImgRef}
               src={viewSrc}
               alt={alt}
-              style={{ viewTransitionName: LIFT }}
+              data-lift={LIFT}
               onClick={(e) => e.stopPropagation()}
               className={`max-h-[85vh] max-w-full object-contain rounded-image cursor-default shadow-2xl transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
                 entered ? "scale-100" : "scale-[0.97]"

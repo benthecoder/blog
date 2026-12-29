@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import Backlinks from "@/components/content/Backlinks";
+import DetailsTransition from "@/components/ui/DetailsTransition";
 import MarkdownContent from "@/components/posts/MarkdownContent";
 import { getPostContent } from "@/utils/content/posts";
 import { pageMetadata } from "@/utils/pageMetadata";
@@ -114,7 +115,9 @@ export default async function WikiEntryPage({
               drill these →
             </Link>
           </div>
-          <div className="space-y-3">
+          {/* The list scopes the transition, so opening a card moves the
+              cards below it along instead of jumping. */}
+          <DetailsTransition className="space-y-3">
             {page.cards.map((card) => (
               <details key={card.id} className="group py-1">
                 <summary className="focus-ring cursor-pointer text-sm text-primary hover:text-accent">
@@ -125,7 +128,7 @@ export default async function WikiEntryPage({
                 </p>
               </details>
             ))}
-          </div>
+          </DetailsTransition>
         </section>
       )}
 
