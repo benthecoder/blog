@@ -141,15 +141,10 @@ export default function ThoughtComposer({
   const mentionOpen = Boolean(mention);
   const mentionQuery = mention?.query ?? "";
   const mentionStart = mention?.start ?? -1;
-  useEffect(() => {
-    if (mentionOpen && picking) setPicking(false);
-  }, [mentionOpen, picking]);
+  const visibleResults = searching ? results : [];
 
   useEffect(() => {
-    if (!searching) {
-      setResults([]);
-      return;
-    }
+    if (!searching) return;
     const query = mentionOpen ? mentionQuery : pickerQuery;
     const id = ++searchId.current;
     const timer = window.setTimeout(() => {
@@ -194,6 +189,7 @@ export default function ThoughtComposer({
   function openPicker() {
     setPicking(true);
     setPickerQuery("");
+    setResults([]);
     setState({ kind: "idle" });
     window.setTimeout(() => {
       pickerField.current?.focus();
@@ -269,21 +265,22 @@ export default function ThoughtComposer({
   }
 
   function onPickerKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (!searching || (results.length === 0 && event.key !== "Escape")) return;
+    if (!searching || (visibleResults.length === 0 && event.key !== "Escape"))
+      return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((value) => (value + 1) % Math.max(results.length, 1));
+      setActive((value) => (value + 1) % Math.max(visibleResults.length, 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActive(
         (value) =>
-          (value - 1 + Math.max(results.length, 1)) %
-          Math.max(results.length, 1)
+          (value - 1 + Math.max(visibleResults.length, 1)) %
+          Math.max(visibleResults.length, 1)
       );
     } else if (event.key === "Enter" || event.key === "Tab") {
       if (searching) event.preventDefault();
-      if (results.length === 0) return;
-      const hit = results[active] ?? results[0];
+      if (visibleResults.length === 0) return;
+      const hit = visibleResults[active] ?? visibleResults[0];
       if (hit) attach(hit);
     } else if (event.key === "Escape") {
       event.preventDefault();
@@ -328,7 +325,7 @@ export default function ThoughtComposer({
           className="thought-picker-query"
         />
       ) : null}
-      {results.map((hit, index) => (
+      {visibleResults.map((hit, index) => (
         <Button
           key={hit.id}
           type="button"
@@ -400,8 +397,17 @@ export default function ThoughtComposer({
           maxLength={THOUGHT_MAX_LENGTH}
           value={note}
           onChange={(event) => {
-            setNote(event.target.value);
-            setCaret(event.target.selectionStart);
+            const nextNote = event.target.value;
+            const nextCaret = event.target.selectionStart;
+            setNote(nextNote);
+            setCaret(nextCaret);
+            if (
+              picking &&
+              (mentionAt(nextNote, nextCaret) ??
+                mentionAt(nextNote, nextNote.length))
+            ) {
+              setPicking(false);
+            }
             setState({ kind: "idle" });
           }}
           onClick={(event) => setCaret(event.currentTarget.selectionStart)}

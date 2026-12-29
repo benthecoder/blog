@@ -96,7 +96,11 @@ export function useImageManager({
       prefix = `${day}${month}${year.slice(2)}`; // DDMMYY format
     }
     const fileName = `${prefix}-${name}.jpg`;
-    const url = `${isPublished ? "/images/" : "/images/drafts/"}${fileName}`;
+    // Matches upload-image: published posts and cloud drafts on production
+    // write straight to R2 (/images/) instead of local public/images/drafts/.
+    const goesStraightToR2 =
+      isPublished || process.env.NODE_ENV === "production";
+    const url = `${goesStraightToR2 ? "/images/" : "/images/drafts/"}${fileName}`;
     jobs.current.set(url, { file, crop, rotation });
     insertMarkdown(`![](${url})`);
     void send(url);
