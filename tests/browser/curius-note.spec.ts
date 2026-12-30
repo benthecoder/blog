@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Uses the sample reading list served when no database is configured
+// Uses the sample reading list served when Playwright sets CURIUS_FIXTURE=1
 // (utils/curiusFixture.ts). With a real database the page has its own saves,
 // so these checks only assert placement, not fixture content.
 
@@ -65,6 +65,9 @@ test.describe("curius margin note", () => {
     expect(opened.right).toBeLessThanOrEqual(opened.viewportWidth);
     expect(opened.bottom).toBeLessThanOrEqual(opened.viewportHeight);
 
+    // The note ends inside the viewport, above the bottom edge.
+    expect(opened.bottom).toBeLessThanOrEqual(opened.viewportHeight - 8);
+
     // A long list of highlights scrolls inside the note.
     expect(opened.scrollable).toBe(true);
     await note.hover();
@@ -84,6 +87,40 @@ test.describe("curius margin note", () => {
     const scrolled = (await geometry(page))!;
     expect(scrolled.bottom).toBeLessThanOrEqual(scrolled.viewportHeight);
     expect(Math.abs(scrolled.left - opened.left)).toBeLessThan(1);
+  });
+
+  test("stays in the viewport after its link scrolls off the top", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 480 });
+    await openMark(page, 1);
+    await page.mouse.move(600, 300);
+    await page.mouse.wheel(0, 2000);
+    await expect
+      .poll(async () => (await geometry(page))!.itemTop)
+      .toBeLessThan(0);
+    await expect
+      .poll(async () => Math.round((await geometry(page))!.top))
+      .toBeGreaterThanOrEqual(72);
+    const g = (await geometry(page))!;
+    expect(g.bottom).toBeLessThanOrEqual(g.viewportHeight);
+    expect(g.scrollable).toBe(true);
+  });
+
+  test("keeps a short note beside its link near the bottom", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 480 });
+    const last = page.locator(".curius-week-mark").last();
+    await last.evaluate((e) =>
+      window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 300)
+    );
+    await last.click();
+    await expect(page.locator(".curius-note--rail")).toBeVisible();
+    const g = (await geometry(page))!;
+    expect(g.itemTop).toBeGreaterThan(200);
+    expect(Math.abs(g.top - g.itemTop)).toBeLessThan(2);
+    expect(g.bottom).toBeLessThanOrEqual(g.viewportHeight);
   });
 
   test("closes with Escape and by clicking the highlight count again", async ({

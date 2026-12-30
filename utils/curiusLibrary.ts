@@ -35,7 +35,11 @@ import {
 const loadCachedRecords = unstable_cache(
   async () =>
     curiusFixtureEnabled() ? CURIUS_FIXTURE : loadCuriusRecordsFromDb(),
-  ["curius-library-db-v1"],
+  [
+    "curius-library-db-v1",
+    // Keep sample saves cached by a fixture run out of normal dev.
+    curiusFixtureEnabled() ? "fixture" : "db",
+  ],
   { revalidate: 60 }
 );
 

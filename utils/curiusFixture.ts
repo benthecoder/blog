@@ -1,7 +1,8 @@
 import type { CuriusSave } from "@/utils/curiusSearch";
 
-// Sample reading list for local development and browser tests, where no
-// database is configured. Never used in production.
+// Sample reading list for browser tests, which set CURIUS_FIXTURE=1.
+// Off unless asked for, so normal development never shows fake saves,
+// and never used in production.
 const day = 24 * 60 * 60 * 1000;
 
 function save(
@@ -58,5 +59,7 @@ export const CURIUS_FIXTURE: CuriusSave[] = [
 ];
 
 export function curiusFixtureEnabled() {
-  return process.env.NODE_ENV !== "production" && !process.env.POSTGRES_URL;
+  return (
+    process.env.NODE_ENV !== "production" && process.env.CURIUS_FIXTURE === "1"
+  );
 }

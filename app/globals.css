@@ -2255,34 +2255,86 @@ button.curius-week-mark[aria-expanded="true"] {
   }
 }
 
-/* The rail note hangs beside its link with CSS anchor positioning, so it
-   follows the link on scroll without measuring. Its top lines up with the
-   item, stays below the floating controls, and stops short of the bottom so
-   at least a few lines show. The height left below that top is the room the
-   note may use, so a long list scrolls inside it. Browsers without anchor
-   positioning get measured top, left and max-height inline instead.
+/* The rail note hangs beside its open link with CSS anchor positioning.
+   Chromium moves an anchored note on scroll without re-running clamp(), so
+   the link's position in the viewport comes from its view timeline instead:
+   --curius-note-progress runs from 0 to 1 while the link crosses the
+   viewport, which puts the link's top at
+   100dvh - progress * (100dvh + link height). The note's top follows that,
+   stays below the floating controls, and stops where at least a few lines
+   fit above the bottom edge. Its bottom edge is pinned near the bottom of
+   the viewport and max-height: fit-content caps it at the content height,
+   so a long list scrolls inside it. Narrow windows and browsers without
+   anchor positioning or scroll-driven animations open the highlights as a
+   sheet instead.
    @see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning */
-@supports (anchor-name: --a) {
-  .curius-note--rail[data-anchored] {
-    position-anchor: --curius-note;
-    --curius-note-top: clamp(
-      var(--curius-note-min-top, 8px),
-      anchor(top),
-      100dvh - 128px
-    );
-    top: var(--curius-note-top);
-    left: calc(anchor(right) + 40px);
-    /* anchor() only works in inset properties, so the room below the note is
-       set by pinning its bottom edge and letting max-height: fit-content fill
-       down to it, capped at the content height. */
-    bottom: 8px;
-    max-height: fit-content;
-    position-try-fallbacks: --curius-note-raised;
+@property --curius-note-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@supports (anchor-name: --a) and (animation-timeline: view()) {
+  body:has(.curius-week) {
+    timeline-scope: --curius-open;
   }
 
-  /* If the note would still run past the bottom of the viewport, lift it. */
-  @position-try --curius-note-raised {
-    top: calc(100dvh - 128px);
+  .curius-week-item[data-open="true"] {
+    anchor-name: --curius-note;
+    view-timeline: --curius-open block;
+  }
+
+  .curius-note--rail {
+    position-anchor: --curius-note;
+    top: clamp(
+      4.5rem,
+      calc(
+        100dvh - var(--curius-note-progress) * (100dvh + anchor-size(height))
+      ),
+      calc(100dvh - 8.5rem)
+    );
+    left: calc(anchor(right) + 40px);
+    bottom: 8px;
+    max-height: fit-content;
+    animation: curius-note-follow linear both;
+    animation-timeline: --curius-open;
+    animation-range: cover 0% cover 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Listed beside the open and close animations, which set the
+       animation shorthand, so following keeps running. */
+    .curius-note--rail {
+      animation:
+        curius-note-rail-in calc(200ms * var(--curius-note-pace, 1))
+          cubic-bezier(0.23, 1, 0.32, 1) both,
+        curius-note-follow linear both;
+      animation-timeline: auto, --curius-open;
+      animation-range:
+        normal,
+        cover 0% cover 100%;
+    }
+
+    .curius-note--rail[data-closing="true"] {
+      animation:
+        curius-note-rail-out calc(200ms * var(--curius-note-pace, 1))
+          cubic-bezier(0.23, 1, 0.32, 1) both,
+        curius-note-follow linear both;
+      animation-timeline: auto, --curius-open;
+      animation-range:
+        normal,
+        cover 0% cover 100%;
+    }
+  }
+}
+
+@keyframes curius-note-follow {
+  from {
+    --curius-note-progress: 0;
+  }
+
+  to {
+    --curius-note-progress: 1;
   }
 }
 

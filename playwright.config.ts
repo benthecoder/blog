@@ -20,6 +20,8 @@ export default defineConfig({
   ],
   webServer: {
     command: "pnpm exec next dev --port 3001",
+    // /curius serves sample saves only when asked (utils/curiusFixture.ts).
+    env: { CURIUS_FIXTURE: "1" },
     url: "http://localhost:3001/design",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
