@@ -6,6 +6,7 @@ import {
   loadThoughtsInRange,
 } from "@/utils/curiusDb";
 import { normalizeUrl } from "@/utils/curiusParse";
+import { CURIUS_FIXTURE, curiusFixtureEnabled } from "@/utils/curiusFixture";
 import { nextIssueNumber } from "@/utils/digest/collect";
 import {
   assembleSundayDraft,
@@ -32,7 +33,8 @@ import {
 } from "@/utils/curiusSearch";
 
 const loadCachedRecords = unstable_cache(
-  async () => loadCuriusRecordsFromDb(),
+  async () =>
+    curiusFixtureEnabled() ? CURIUS_FIXTURE : loadCuriusRecordsFromDb(),
   ["curius-library-db-v1"],
   { revalidate: 60 }
 );
@@ -59,6 +61,9 @@ export async function matchCuriusLibraryByUrl(
 
 export async function loadCuriusSave(id: string): Promise<CuriusSave | null> {
   if (!id.trim()) return null;
+  if (curiusFixtureEnabled()) {
+    return CURIUS_FIXTURE.find((save) => save.id === id.trim()) ?? null;
+  }
   return loadCuriusSaveFromDb(id.trim());
 }
 

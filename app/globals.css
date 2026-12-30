@@ -2255,6 +2255,37 @@ button.curius-week-mark[aria-expanded="true"] {
   }
 }
 
+/* The rail note hangs beside its link with CSS anchor positioning, so it
+   follows the link on scroll without measuring. Its top lines up with the
+   item, stays below the floating controls, and stops short of the bottom so
+   at least a few lines show. The height left below that top is the room the
+   note may use, so a long list scrolls inside it. Browsers without anchor
+   positioning get measured top, left and max-height inline instead.
+   @see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning */
+@supports (anchor-name: --a) {
+  .curius-note--rail[data-anchored] {
+    position-anchor: --curius-note;
+    --curius-note-top: clamp(
+      var(--curius-note-min-top, 8px),
+      anchor(top),
+      100dvh - 128px
+    );
+    top: var(--curius-note-top);
+    left: calc(anchor(right) + 40px);
+    /* anchor() only works in inset properties, so the room below the note is
+       set by pinning its bottom edge and letting max-height: fit-content fill
+       down to it, capped at the content height. */
+    bottom: 8px;
+    max-height: fit-content;
+    position-try-fallbacks: --curius-note-raised;
+  }
+
+  /* If the note would still run past the bottom of the viewport, lift it. */
+  @position-try --curius-note-raised {
+    top: calc(100dvh - 128px);
+  }
+}
+
 .dark .curius-note--rail {
   color: var(--color-chalk-muted);
 }

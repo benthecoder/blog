@@ -1,0 +1,5 @@
+interface:
+  display_name: "UI Slop"
+  short_description: "Spot AI-slop interface choices on bneo.xyz"
+policy:
+  allow_implicit_invocation: true

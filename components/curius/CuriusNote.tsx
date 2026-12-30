@@ -12,6 +12,9 @@ const RAIL_GUTTER_PX = 40;
 const RAIL_VIEWPORT_PAD_PX = 24;
 const RAIL_CLOSE_MS = 200;
 const SHEET_CLOSE_MS = 280;
+const RAIL_PAD_PX = 8;
+const RAIL_MIN_HEIGHT_PX = 120;
+const CURIUS_NOTE_ANCHOR = "--curius-note";
 
 export default function CuriusNote({
   save,
@@ -41,26 +44,37 @@ export default function CuriusNote({
     left: number;
     maxHeight: number;
   } | null>(null);
+  // With CSS anchor positioning the rail note is placed by CSS alone, so
+  // scrolling never measures or re-renders. Browsers without it keep the
+  // measured placement below.
+  const [anchored, setAnchored] = useState(false);
 
   useLayoutEffect(() => {
-    function place() {
+    const css = CSS.supports("anchor-name: --a");
+    setAnchored(css);
+
+    function chooseLayout() {
       const item = document.getElementById(anchorId);
-      const content = document.getElementById("content");
-      if (!item || !content) {
+      if (!item) {
         setLayout("sheet");
-        setPos(null);
-        return;
+        return false;
       }
-      const itemBox = item.getBoundingClientRect();
       const fits =
-        itemBox.right +
+        item.getBoundingClientRect().right +
           RAIL_GUTTER_PX +
           PREVIEW_RAIL_WIDTH_PX +
           RAIL_VIEWPORT_PAD_PX <=
         window.innerWidth;
-      if (fits) {
-        const pad = 8;
-        const minHeight = 120;
+      setLayout(fits ? "rail" : "sheet");
+      if (!fits) setPos(null);
+      return fits;
+    }
+
+    if (css) {
+      // Only the rail-or-sheet choice needs measuring, and only when the
+      // window or the list changes size.
+      const item = document.getElementById(anchorId);
+      const measureControls = () => {
         // Resting position, not the painted one: the controls slide away
         // while you scroll, and the note should not follow them up.
         const controls =
@@ -68,26 +82,50 @@ export default function CuriusNote({
         const controlsBottom = controls
           ? controls.offsetTop + controls.offsetHeight
           : 0;
-        const minTop = Math.max(pad, controlsBottom + pad);
-        const top = Math.min(
-          Math.max(minTop, itemBox.top),
-          window.innerHeight - pad - minHeight
+        document.documentElement.style.setProperty(
+          "--curius-note-min-top",
+          `${Math.max(RAIL_PAD_PX, controlsBottom + RAIL_PAD_PX)}px`
         );
-        const maxHeight = window.innerHeight - top - pad;
-        const left = Math.min(
-          itemBox.right + RAIL_GUTTER_PX,
-          window.innerWidth - PREVIEW_RAIL_WIDTH_PX - RAIL_VIEWPORT_PAD_PX
-        );
-        setLayout("rail");
-        setPos({
-          top,
-          left,
-          maxHeight,
-        });
-        return;
-      }
-      setLayout("sheet");
-      setPos(null);
+      };
+      const onResize = () => {
+        chooseLayout();
+        measureControls();
+      };
+      onResize();
+      window.addEventListener("resize", onResize);
+      const observer = new ResizeObserver(onResize);
+      if (item) observer.observe(item);
+      return () => {
+        window.removeEventListener("resize", onResize);
+        observer.disconnect();
+      };
+    }
+
+    function place() {
+      if (!chooseLayout()) return;
+      const item = document.getElementById(anchorId);
+      if (!item) return;
+      const itemBox = item.getBoundingClientRect();
+      const pad = RAIL_PAD_PX;
+      const minHeight = RAIL_MIN_HEIGHT_PX;
+      // Resting position, not the painted one: the controls slide away
+      // while you scroll, and the note should not follow them up.
+      const controls =
+        document.querySelector<HTMLElement>(".floating-controls");
+      const controlsBottom = controls
+        ? controls.offsetTop + controls.offsetHeight
+        : 0;
+      const minTop = Math.max(pad, controlsBottom + pad);
+      const top = Math.min(
+        Math.max(minTop, itemBox.top),
+        window.innerHeight - pad - minHeight
+      );
+      const maxHeight = window.innerHeight - top - pad;
+      const left = Math.min(
+        itemBox.right + RAIL_GUTTER_PX,
+        window.innerWidth - PREVIEW_RAIL_WIDTH_PX - RAIL_VIEWPORT_PAD_PX
+      );
+      setPos({ top, left, maxHeight });
     }
     place();
     window.addEventListener("resize", place);
@@ -97,6 +135,42 @@ export default function CuriusNote({
       window.removeEventListener("scroll", place);
     };
   }, [anchorId, save]);
+
+  // The open item is the rail note's anchor while the note is shown.
+  useLayoutEffect(() => {
+    if (!anchored || layout !== "rail") return;
+    const item = document.getElementById(anchorId);
+    if (!item) return;
+    item.style.setProperty("anchor-name", CURIUS_NOTE_ANCHOR);
+    return () => {
+      item.style.removeProperty("anchor-name");
+    };
+  }, [anchored, layout, anchorId]);
+
+  // Chromium can leave an anchored note's stretched height at the value it
+  // had when the note opened, so after scrolling the note may run past the
+  // bottom edge or stop short of it. Re-resolving the anchor on scroll lays
+  // it out again. This touches style only; React does not re-render.
+  useEffect(() => {
+    if (!anchored || layout !== "rail") return;
+    let frame = 0;
+    const refresh = () => {
+      // After the scroll has moved the anchor, not during it.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const note = aside.current;
+        if (!note) return;
+        note.style.positionAnchor = "none";
+        note.getBoundingClientRect();
+        note.style.positionAnchor = "";
+      });
+    };
+    window.addEventListener("scroll", refresh, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", refresh);
+    };
+  }, [anchored, layout]);
 
   // Each opening in a tab session plays a little quicker, until repeats
   // snap open. Closing keeps the timing of the opening it ends, so the
@@ -141,9 +215,10 @@ export default function CuriusNote({
           ? "curius-note curius-note--rail"
           : "curius-note curius-note--sheet"
       }
+      data-anchored={layout === "rail" && anchored && !pos ? "true" : undefined}
       data-closing={closing ? "true" : undefined}
       style={
-        layout === "rail" && pos
+        layout === "rail" && pos && !anchored
           ? { top: pos.top, left: pos.left, maxHeight: pos.maxHeight }
           : undefined
       }
