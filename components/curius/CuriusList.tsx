@@ -226,7 +226,6 @@ export default function CuriusList({
         <CuriusNote
           save={openSaveData}
           openId={noteId}
-          anchorId={`curius-hit-${noteId}`}
           closing={Boolean(exitId) && !openId}
           onClose={closeSave}
           onExited={() => setExitId("")}
