@@ -108,9 +108,11 @@ export function useDetailsTransition<T extends HTMLDetailsElement>() {
 export default function DetailsTransition({
   children,
   className,
+  openFromHash = false,
 }: {
   children: ReactNode;
   className?: string;
+  openFromHash?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -119,8 +121,27 @@ export default function DetailsTransition({
     if (!scope) return;
     const onClick = (event: MouseEvent) => toggleInTransition(scope, event);
     scope.addEventListener("click", onClick);
-    return () => scope.removeEventListener("click", onClick);
-  }, []);
+    if (!openFromHash) {
+      return () => scope.removeEventListener("click", onClick);
+    }
+
+    // Browsers open a <details> natively only when the fragment targets its
+    // content. Open the linked element itself so the page scrolls to the
+    // question, and do it after hydration to avoid a mismatch.
+    const openLinked = () => {
+      const id = window.location.hash.slice(1);
+      if (!id) return;
+      for (const details of scope.querySelectorAll("details")) {
+        if (details.id === id) details.open = true;
+      }
+    };
+    openLinked();
+    window.addEventListener("hashchange", openLinked);
+    return () => {
+      scope.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", openLinked);
+    };
+  }, [openFromHash]);
 
   return (
     <div ref={ref} className={className}>

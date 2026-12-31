@@ -7,6 +7,7 @@
 .pnp.js
 
 # testing
+/wiki/zz-linkable-flashcards-*.md
 /coverage
 /test-results/
 /playwright-report/
