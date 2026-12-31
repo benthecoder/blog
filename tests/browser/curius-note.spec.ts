@@ -107,6 +107,46 @@ test.describe("curius margin note", () => {
     expect(g.scrollable).toBe(true);
   });
 
+  test("keeps its place within the highlights when the page scrolls", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      document.body.style.minHeight = "3000px";
+    });
+    await openMark(page, 1);
+    const note = page.locator(".curius-note--rail");
+    await expect(note).toBeVisible();
+    await note.evaluate(async (n) => {
+      await Promise.all(
+        n
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation instanceof CSSAnimation &&
+              animation.animationName === "curius-note-rail-in"
+          )
+          .map((animation) => animation.finished)
+      );
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      );
+    });
+    await note.evaluate((n) => {
+      n.scrollTop = 300;
+    });
+    await expect.poll(() => note.evaluate((n) => n.scrollTop)).toBe(300);
+    for (const y of [20, 60, 200]) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await expect
+        .poll(async () => {
+          const g = (await geometry(page))!;
+          return Math.abs(g.top - Math.max(g.itemTop, 72));
+        })
+        .toBeLessThan(2);
+      expect(await note.evaluate((n) => n.scrollTop)).toBe(300);
+    }
+  });
+
   test("keeps a short note beside its link near the bottom", async ({
     page,
   }) => {

@@ -2258,9 +2258,10 @@ button.curius-week-mark[aria-expanded="true"] {
 /* The rail note hangs beside its open link with CSS anchor positioning.
    Chromium moves an anchored note on scroll without re-running clamp(), so
    the link's position in the viewport comes from its view timeline instead:
-   --curius-note-progress runs from 0 to 1 while the link crosses the
-   viewport, which puts the link's top at
-   100dvh - progress * (100dvh + link height). The note's top follows that,
+   --curius-note-progress runs from 0 to 1 as the link travels one viewport
+   height from the bottom edge, which puts the link's top at
+   100dvh - progress * 100dvh. A fixed range avoids anchor-size(), which
+   makes WebKit reset the note's own scroll position. The note's top follows that,
    stays below the floating controls, and stops where at least a few lines
    fit above the bottom edge. Its bottom edge is pinned near the bottom of
    the viewport and max-height: fit-content caps it at the content height,
@@ -2288,9 +2289,7 @@ button.curius-week-mark[aria-expanded="true"] {
     position-anchor: --curius-note;
     top: clamp(
       4.5rem,
-      calc(
-        100dvh - var(--curius-note-progress) * (100dvh + anchor-size(height))
-      ),
+      calc(100dvh - var(--curius-note-progress) * 100dvh),
       calc(100dvh - 8.5rem)
     );
     left: calc(anchor(right) + 40px);
@@ -2298,7 +2297,7 @@ button.curius-week-mark[aria-expanded="true"] {
     max-height: fit-content;
     animation: curius-note-follow linear both;
     animation-timeline: --curius-open;
-    animation-range: cover 0% cover 100%;
+    animation-range: cover 0px cover 100dvh;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -2312,7 +2311,7 @@ button.curius-week-mark[aria-expanded="true"] {
       animation-timeline: auto, --curius-open;
       animation-range:
         normal,
-        cover 0% cover 100%;
+        cover 0px cover 100dvh;
     }
 
     .curius-note--rail[data-closing="true"] {
@@ -2323,7 +2322,7 @@ button.curius-week-mark[aria-expanded="true"] {
       animation-timeline: auto, --curius-open;
       animation-range:
         normal,
-        cover 0% cover 100%;
+        cover 0px cover 100dvh;
     }
   }
 }
