@@ -100,13 +100,15 @@ export function liftPhoto(
   const id = opening ? next : shown;
   const frame = id ? frameFor(id) : null;
   const picture = frame?.querySelector("img");
-  if (
-    (!opening && !closing) ||
-    !id ||
-    !frame ||
-    !canLift() ||
-    (opening && (!picture || picture.naturalWidth === 0))
-  ) {
+  const shownPicture = closing ? pictureIn(viewerStage()) : null;
+  // With no pixels there is nothing to lift. Post prints and sketches already
+  // close without a transition then; starting one can leave the viewer open
+  // in WebKit.
+  const noPicture =
+    (!picture || picture.naturalWidth === 0) &&
+    (opening ||
+      (closing && (!shownPicture || shownPicture.naturalWidth === 0)));
+  if ((!opening && !closing) || !id || !frame || !canLift() || noPicture) {
     update();
     return;
   }
