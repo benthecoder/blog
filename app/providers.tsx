@@ -28,6 +28,10 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider
       attribute="class"
       enableSystem={false}
+      // next-themes would write `color-scheme: light` inline, which drops the
+      // `only` that opts the light theme out of Safari's Adaptive Dark Mode.
+      // globals.css sets color-scheme for both themes instead.
+      enableColorScheme={false}
       disableTransitionOnChange
     >
       <PaletteProvider>

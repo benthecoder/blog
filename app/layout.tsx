@@ -115,6 +115,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${averia.variable} ${caption.variable} font-serif`}
     >
       <head>
+        {/* Tells Safari the page picks its own scheme, so its Adaptive Dark
+            Mode leaves the light theme alone (it otherwise recolours CSS
+            backgrounds such as the photo prints while the paper texture stays
+            light). The dark theme sets `color-scheme: dark` in globals.css. */}
+        <meta name="color-scheme" content="only light" />
         {/* In <head> rather than metadata.alternates: pages that set their
             own alternates (every post's canonical) would replace it. */}
         <link
