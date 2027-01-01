@@ -1,0 +1,17 @@
+{
+  "courses": [
+    {
+      "title": "RLHF Book",
+      "author": "Nathan Lambert",
+      "url": "https://rlhfbook.com/",
+      "note": "Reward models, policy gradients, DPO, RLVR, and post-training."
+    },
+    {
+      "title": "Deep Learning Alchemy",
+      "author": "Tatsunori Hashimoto & Suhas Kotha",
+      "url": "https://deep-learning-alchemy.github.io/",
+      "note": "Empirical deep learning experiments."
+    }
+  ],
+  "sessions": []
+}
