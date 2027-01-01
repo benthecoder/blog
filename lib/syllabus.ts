@@ -1,123 +1,55 @@
 import { z } from "zod";
-import learn from "@/data/learn.json";
-
-const unitSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().optional(),
-});
+import fallbackSyllabus from "@/data/syllabus.json";
 
 const courseSchema = z.object({
-  id: z.string(),
-  title: z.string().optional(),
-  short_title: z.string().optional(),
-  institution: z.string().optional(),
-  url: z.string().optional(),
-  level: z.number().optional(),
-  units: z.array(unitSchema).optional(),
-  late: z.number().optional(),
-  missed: z.number().optional(),
-  next_due: z
-    .object({
-      date: z.string(),
-      title: z.string(),
-    })
-    .nullable()
-    .optional(),
+  title: z.string().min(1),
+  author: z.string().optional(),
+  url: z.url(),
+  note: z.string().optional(),
 });
 
-export type Course = z.infer<typeof courseSchema>;
-
-const lessonProblemSchema = z.object({
-  ref: z.string().optional(),
-  status: z.string().optional(),
-  feedback: z.string().nullable().optional(),
+const sessionSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  title: z.string().min(1),
+  url: z.url().optional(),
 });
 
-const lessonSchema = z.object({
-  course_id: z.string().optional(),
-  title: z.string().optional(),
-  short_title: z.string().optional(),
-  source_url: z.string().optional(),
-  problems: z.array(lessonProblemSchema).optional(),
+export const syllabusSchema = z.object({
+  courses: z.array(courseSchema),
+  sessions: z.array(sessionSchema).default([]),
 });
 
-export type Lesson = z.infer<typeof lessonSchema>;
+export type Syllabus = z.infer<typeof syllabusSchema>;
 
-const feedbackSchema = z.object({
-  course_id: z.string().optional(),
-  week: z.string().nullable().optional(),
-  problem_ref: z.string().optional(),
-  status: z.string().optional(),
-  summary: z.string().nullable().optional(),
-});
+const FALLBACK: Syllabus = syllabusSchema.parse(fallbackSyllabus);
+const SYLLABUS_URL =
+  "https://raw.githubusercontent.com/benthecoder/learn/main/syllabus.json";
+const REVALIDATE_SECONDS = 3600;
+const FETCH_TIMEOUT_MS = 5000;
 
-export type Feedback = z.infer<typeof feedbackSchema>;
-
-const streamSchema = z.object({
-  date: z.string().optional(),
-  url: z.string().optional(),
-  title: z.string().nullable().optional(),
-  platform: z.string().optional(),
-  course_id: z.string().optional(),
-});
-
-const reviewItemSchema = z.object({
-  concept_id: z.string().optional(),
-  title: z.string().optional(),
-  course_id: z.string().optional(),
-  due: z.string().optional(),
-});
-
-const activityDaySchema = z.object({
-  date: z.string(),
-  level: z.number(),
-});
-
-export const learnDataSchema = z.object({
-  as_of: z.string().optional(),
-  curriculum: z.array(courseSchema).optional(),
-  current_week: z
-    .object({
-      week: z.string().optional(),
-      issued_on: z.string().optional(),
-      lessons: z.array(lessonSchema).optional(),
-    })
-    .optional(),
-  feedback: z.array(feedbackSchema).optional(),
-  streams: z.array(streamSchema).optional(),
-  review: z
-    .object({
-      due: z.array(reviewItemSchema).optional(),
-      weak: z.array(reviewItemSchema).optional(),
-    })
-    .optional(),
-  activity: z.array(activityDaySchema).optional(),
-  totals: z
-    .object({
-      hours: z.number().optional(),
-      sessions: z.number().optional(),
-      courses: z.number().optional(),
-      late: z.number().optional(),
-      missed: z.number().optional(),
-      streak: z.number().optional(),
-    })
-    .optional(),
-});
-
-export type LearnData = z.infer<typeof learnDataSchema>;
-
-export const data: LearnData = learnDataSchema.parse(learn);
-
-export function plain(s: string | null | undefined): string {
-  return (s || "").replaceAll("\u2014", " - ").replaceAll("\u2013", "-");
+/**
+ * Loads the live syllabus from benthecoder/learn on GitHub (hourly ISR, no
+ * tokens), falling back to the bundled snapshot if offline or malformed.
+ */
+export async function loadSyllabus(): Promise<Syllabus> {
+  try {
+    const res = await fetch(SYLLABUS_URL, {
+      next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) return FALLBACK;
+    const json: unknown = await res.json();
+    const parsed = syllabusSchema.safeParse(json);
+    return parsed.success ? parsed.data : FALLBACK;
+  } catch {
+    return FALLBACK;
+  }
 }
 
-export function lastScore(courseId: string): string {
-  const notes = (data.feedback || []).filter(
-    (row) => row.course_id === courseId
-  );
-  if (!notes.length) return "no score yet";
-  const latest = notes[notes.length - 1];
-  const bit = [latest.status, latest.problem_ref].filter(Boolean).join(" · ");
-  return plain(bit || "no score yet");
+export function formatSessionDate(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return iso;
+  return new Date(year, month - 1, day)
+    .toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    .toLowerCase();
 }

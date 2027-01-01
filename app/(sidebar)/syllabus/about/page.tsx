@@ -5,11 +5,11 @@ import { Section } from "@/components/layout/Section";
 export const metadata: Metadata = pageMetadata({
   title: "about this syllabus",
   description:
-    "a curriculum of the best free courses, shaped like a degree: my rl gym",
-  path: `/syllabus/about`,
+    "learning RL, electronics, and building things on Saturday nights",
+  path: "/syllabus/about",
 });
 
-const body = "m-0 text-base leading-relaxed text-primary";
+const body = "m-0 text-base leading-relaxed text-pretty text-primary";
 
 export default function SyllabusAboutPage() {
   return (
@@ -29,16 +29,10 @@ export default function SyllabusAboutPage() {
       <div className="mt-12 space-y-12">
         <Section id="why" title="why">
           <p className={body}>
-            i&apos;ve always been curious. i want to keep learning, keep my
-            brain growing, and become a more whole person, not just better at my
-            job. so i&apos;m building my own curriculum out of the best free
-            courses from harvard, mit, stanford and yale, shaped like a degree.
-            there&apos;s never been a better time to do this, because ai can
-            find the best material, grade my work and show me where i&apos;m
-            weak. i want to think from first principles, write clearly, solve
-            hard problems, and understand god and the world. i call it my rl
-            gym. i do the reps, look at the reward signal, and get a little
-            better each time.
+            no twenty-year wishlist of courses I&apos;ll never take. this page
+            only lists what I&apos;m actually working through right now — mostly
+            reinforcement learning, post-training, and electronics / robotics
+            projects I want to build with real hardware.
           </p>
         </Section>
 
@@ -48,13 +42,10 @@ export default function SyllabusAboutPage() {
           more={[{ href: "/syllabus", label: "syllabus" }]}
         >
           <p className={body}>
-            i work by hand on my remarkable and stream every session. i can ask
-            ai questions when i&apos;m stuck, but it never does the work for me,
-            and the stream keeps me honest. every assignment has a deadline.
-            late work gets marked late, and if it&apos;s still undone when the
-            next class comes around, it&apos;s marked missed. an llm grades my
-            handwriting, finds what i got wrong, and keeps bringing it back
-            until it sticks.
+            start with a refresher on what I need to know, build toward
+            something concrete, and stream the session on Saturday nights. when
+            a session happens it goes in the log; when I drop or swap a topic, I
+            update the list directly on github.
           </p>
         </Section>
       </div>

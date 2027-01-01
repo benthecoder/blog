@@ -35,7 +35,6 @@
     "components/posts/PostImage.tsx": 2,
     "components/search/SearchExplorer.tsx": 3,
     "components/search/SearchFilters.tsx": 4,
-    "components/syllabus/CurriculumMap.tsx": 2,
     "components/visualizations/KnowledgeMap.tsx": 7,
     "components/visualizations/Timeline.tsx": 1
   },
@@ -53,7 +52,6 @@
     "components/posts/PlaceArchive.tsx": 1,
     "components/posts/PostImage.tsx": 3,
     "components/posts/RenderPost.tsx": 1,
-    "components/syllabus/CurriculumMap.tsx": 3,
     "components/thoughts/ThoughtComposer.tsx": 1,
     "components/ui/SketchIcon.tsx": 1,
     "components/visualizations/Heatmap.tsx": 5,
@@ -69,8 +67,6 @@
     "app/(sidebar)/page.tsx": 1,
     "app/(sidebar)/papers/page.tsx": 1,
     "app/(sidebar)/sketch/page.tsx": 1,
-    "app/(sidebar)/syllabus/[course]/page.tsx": 1,
-    "app/(sidebar)/syllabus/page.tsx": 1,
     "app/(sidebar)/thoughts/ThoughtsClient.tsx": 1,
     "app/(sidebar)/tweet/page.tsx": 1,
     "app/(sidebar)/wiki/page.tsx": 2,
@@ -88,8 +84,6 @@
     "app/quiz/SummaryGrid.tsx": 1,
     "components/posts/PlacesOverviewMap.tsx": 2,
     "components/search/SearchExplorer.tsx": 3,
-    "components/syllabus/CurriculumMap.tsx": 1,
-    "components/syllabus/TranscriptList.tsx": 1,
     "components/thoughts/ThoughtComposer.tsx": 3
   }
 }
