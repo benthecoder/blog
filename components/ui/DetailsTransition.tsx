@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 // Element-scoped view transitions (element.startViewTransition) are newer
 // than the DOM typings, so narrow to the elements that have one.
@@ -18,10 +18,9 @@ function canScope(element: Element): element is ScopedElement {
 
 const INTERACTIVE = "a, button, input, select, textarea, label";
 
-// Each <details> in the scope, and the article after a Contents list, is
-// named only while the transition runs, so each moves as its own piece.
-// Left unnamed, they would ride in the scope's snapshot and crossfade,
-// ghosting the old and new positions over each other.
+// Each <details> in the scope is named only while the transition runs, so
+// each moves as its own piece. Left unnamed, they would ride in the scope's
+// snapshot and crossfade, ghosting the old and new positions over each other.
 const UNFOLD_CLASS = "unfold";
 
 function namePieces(scope: Element) {
@@ -31,14 +30,6 @@ function namePieces(scope: Element) {
     details.style.viewTransitionClass = UNFOLD_CLASS;
     named.push(details);
   });
-  for (const toc of scope.querySelectorAll("details[data-toc]")) {
-    const article = toc.nextElementSibling;
-    if (article instanceof HTMLElement && article.tagName === "ARTICLE") {
-      article.dataset.unfold = "unfold-article";
-      article.style.viewTransitionClass = UNFOLD_CLASS;
-      named.push(article);
-    }
-  }
   return () => {
     for (const element of named) {
       delete element.dataset.unfold;
@@ -82,23 +73,6 @@ function toggleInTransition(scope: Element, event: MouseEvent) {
     if (running.get(scope) === run) unname();
   };
   transition.finished.then(clear, clear);
-}
-
-/**
- * For a <details> that must stay where it is in the DOM: listens on the
- * <details> itself and scopes the transition to its parent.
- */
-export function useDetailsTransition<T extends HTMLDetailsElement>() {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    const details = ref.current;
-    const scope = details?.parentElement;
-    if (!details || !scope) return;
-    const onClick = (event: MouseEvent) => toggleInTransition(scope, event);
-    details.addEventListener("click", onClick);
-    return () => details.removeEventListener("click", onClick);
-  }, []);
-  return ref as RefObject<T | null>;
 }
 
 /**
