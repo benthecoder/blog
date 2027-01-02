@@ -173,8 +173,8 @@ importers:
         specifier: ^5.2.0
         version: 5.2.0
       voyageai:
-        specifier: ^0.6.1
-        version: 0.6.1(@huggingface/transformers@4.3.2(@types/node@26.6.6))(onnxruntime-node@1.30.0)
+        specifier: ^0.4.0
+        version: 0.4.0(@huggingface/transformers@4.3.2(@types/node@26.6.6))(onnxruntime-node@1.30.0)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3711,17 +3711,14 @@ packages:
       jsdom:
         optional: true
 
-  voyageai@0.6.1:
-    resolution: {integrity: sha512-e/rzDXMUnlhE916Mlj92VEqnLAmh9uH38+/YQ8vMfobA2lDywH+5nQ8f0Xa2VyxhJa4GHM54vLuSKGOVHAeuyA==}
+  voyageai@0.4.0:
+    resolution: {integrity: sha512-RCWGknFqwbZORdRo7dHwBuZYeO64TnE+G30Qv4IGxq5jkMa2uK+eqMbOv/DhszcFUtE1iZjb4LqO9G/hj2EjxA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
-      '@huggingface/transformers': ^3.8.0 || ^4.0.0
-      node-llama-cpp: ^3.22.3
+      '@huggingface/transformers': ^3.8.0
       onnxruntime-node: '>=1.17.0'
     peerDependenciesMeta:
       '@huggingface/transformers':
-        optional: true
-      node-llama-cpp:
         optional: true
       onnxruntime-node:
         optional: true
@@ -7154,7 +7151,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  voyageai@0.6.1(@huggingface/transformers@4.3.2(@types/node@26.6.6))(onnxruntime-node@1.30.0):
+  voyageai@0.4.0(@huggingface/transformers@4.3.2(@types/node@26.6.6))(onnxruntime-node@1.30.0):
     dependencies:
       node-fetch: 2.7.0
     optionalDependencies:
