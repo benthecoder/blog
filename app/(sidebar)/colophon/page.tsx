@@ -275,6 +275,11 @@ export default function ColophonPage() {
           a row of prints out from the middle, turning each print by its place
           in the row.
         </li>
+        <li>
+          <strong>color-scheme</strong> is <code>only light</code> on the light
+          theme, which tells safari&rsquo;s adaptive dark mode not to recolor
+          it, and <code>dark</code> on the dark theme.
+        </li>
       </ul>
 
       <h2 id="stack">stack</h2>
