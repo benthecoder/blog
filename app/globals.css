@@ -445,6 +445,18 @@ dialog::backdrop {
   }
 }
 
+/* The blog has its own dark theme (the .dark class), independent of the
+   system setting. `only light` tells Safari's Adaptive Dark Mode not to
+   recolour the light theme; next-themes' inline color-scheme is off so it
+   can't override this. */
+html {
+  color-scheme: only light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
 /* A flat sheet of paper, not a lit gradient. The grain is a faint fiber
    tiled over the page color only (background-blend), so photos and
    drawings stay clean. */
