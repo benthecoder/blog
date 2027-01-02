@@ -47,6 +47,12 @@ function formatUpdated(raw: string): string {
   });
 }
 
+// card.id is "<slug>#<number>". The slug is already in the address, and the
+// prefix keeps card anchors apart from ordinary heading anchors.
+function cardAnchor(id: string): string {
+  return `card-${id.slice(id.lastIndexOf("#") + 1)}`;
+}
+
 export default async function WikiEntryPage({
   params,
 }: {
@@ -117,9 +123,13 @@ export default async function WikiEntryPage({
           </div>
           {/* The list scopes the transition, so opening a card moves the
               cards below it along instead of jumping. */}
-          <DetailsTransition className="space-y-3">
+          <DetailsTransition className="space-y-3" openFromHash>
             {page.cards.map((card) => (
-              <details key={card.id} className="group py-1">
+              <details
+                key={card.id}
+                id={cardAnchor(card.id)}
+                className="group py-1"
+              >
                 <summary className="focus-ring cursor-pointer text-sm text-primary hover:text-accent">
                   {card.question}
                 </summary>
