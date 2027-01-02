@@ -1185,12 +1185,11 @@ body {
   }
 }
 
-/* Opening or closing a wiki flashcard or the mobile Contents moves the
-   content below it along instead of jumping (an element-scoped view
-   transition; see DetailsTransition). Each <details>, and the article after
-   Contents, is named for the length of the transition through data-unfold
-   and moves as one piece, with the new state solid over the old so the two
-   never ghost. */
+/* Opening or closing a wiki flashcard moves the cards below it along instead
+   of jumping (an element-scoped view transition; see DetailsTransition).
+   Each <details> is named for the length of the transition through
+   data-unfold and moves as one piece, with the new state solid over the old
+   so the two never ghost. */
 [data-unfold] {
   view-transition-name: attr(data-unfold type(<custom-ident>));
 }
@@ -1212,6 +1211,29 @@ body {
 
 ::view-transition-new(.unfold) {
   opacity: 1;
+}
+
+/* Mobile Contents unfolds in normal flow instead of a scoped view transition:
+   the post column is too tall for a root snapshot, which caps its texture
+   and stretches the header vertically while opening. */
+@supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    details[data-toc] {
+      interpolate-size: allow-keywords;
+    }
+
+    details[data-toc]::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 240ms cubic-bezier(0.32, 0.72, 0, 1),
+        content-visibility 240ms allow-discrete;
+    }
+
+    details[data-toc][open]::details-content {
+      block-size: auto;
+    }
+  }
 }
 
 ::view-transition-old(root),

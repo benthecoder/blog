@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 
 const WIKI_DIR = path.join(process.cwd(), "wiki");
 const FIXTURE_SLUG = "zz-view-transition-fixture";
@@ -233,5 +234,81 @@ test.describe("mobile Contents", () => {
     await expect(toc).not.toHaveAttribute("open", "");
     await settled(page);
     await named(page).toBe(0);
+  });
+
+  test("opening Contents does not flash or distort the header above it", async ({
+    page,
+    isMobile,
+    browserName,
+  }) => {
+    test.skip(
+      !isMobile || browserName !== "chromium",
+      "Contents is the narrow-screen layout; CDP screencast requires Chromium"
+    );
+    await page.goto("/posts/shortsentences");
+    const toc = page.locator("details[data-toc]");
+    await expect(toc).toBeVisible();
+    await toc.locator("summary").scrollIntoViewIfNeeded();
+    const box = (await toc.boundingBox())!;
+    const clipHeight = Math.max(100, Math.floor(box.y) - 10);
+    const viewport = page.viewportSize()!;
+
+    const cdp = await page.context().newCDPSession(page);
+    const frames: Buffer[] = [];
+    const firstFrame = Promise.withResolvers<void>();
+    cdp.on("Page.screencastFrame", async (event) => {
+      frames.push(Buffer.from(event.data, "base64"));
+      firstFrame.resolve();
+      await cdp.send("Page.screencastFrameAck", {
+        sessionId: event.sessionId,
+      });
+    });
+    await cdp.send("Page.startScreencast", {
+      format: "png",
+      everyNthFrame: 1,
+    });
+    await firstFrame.promise;
+    const baselineIndex = frames.length - 1;
+
+    await toc.locator("summary").click();
+    await expect(toc).toHaveAttribute("open", "");
+    await settled(page);
+    await cdp.send("Page.stopScreencast");
+
+    const baseMeta = await sharp(frames[baselineIndex]).metadata();
+    const scale = (baseMeta.width ?? viewport.width) / viewport.width;
+    const cropH = Math.min(
+      baseMeta.height ?? clipHeight,
+      Math.round(clipHeight * scale)
+    );
+    const baseRaw = await sharp(frames[baselineIndex])
+      .extract({ left: 0, top: 0, width: baseMeta.width!, height: cropH })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    let maxChanged = 0;
+    for (const frame of frames.slice(baselineIndex + 1)) {
+      const frameRaw = await sharp(frame)
+        .extract({ left: 0, top: 0, width: baseMeta.width!, height: cropH })
+        .raw()
+        .toBuffer();
+
+      let changed = 0;
+      for (let i = 0; i < baseRaw.data.length; i += baseRaw.info.channels) {
+        const dr = Math.abs((baseRaw.data[i] ?? 0) - (frameRaw[i] ?? 0));
+        const dg = Math.abs(
+          (baseRaw.data[i + 1] ?? 0) - (frameRaw[i + 1] ?? 0)
+        );
+        const db = Math.abs(
+          (baseRaw.data[i + 2] ?? 0) - (frameRaw[i + 2] ?? 0)
+        );
+        if (dr > 15 || dg > 15 || db > 15) {
+          changed++;
+        }
+      }
+      if (changed > maxChanged) maxChanged = changed;
+    }
+
+    expect(maxChanged).toBeLessThan(500);
   });
 });
