@@ -319,3 +319,92 @@ test("archive filters take taps beyond their text without moving it", async ({
   );
   expect(misses).toEqual([]);
 });
+
+test.describe("photo contact sheet closing", () => {
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAAHUlEQVR4nGOsSAlgIBcwka1zVPOo5lHNo5qpohkA998BVJU3DLIAAAAASUVORK5CYII=",
+    "base64"
+  );
+
+  test("closes and restores focus when the photo has no pixels", async ({
+    page,
+  }) => {
+    await page.route("**/_next/image**", (route) =>
+      route.fulfill({ status: 404, body: "missing" })
+    );
+    await page.goto("/design");
+    const trigger = page.getByRole("button", { name: "Open photo:" }).first();
+    const dialog = page.getByRole("dialog", { name: "Photo viewer" });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const close = dialog.getByRole("button", { name: "Close photo" });
+    await expect(close).toBeFocused();
+
+    // WebKit can leave a viewer open when it closes through a transition
+    // without a picture. Closing an unavailable photo must not depend on one.
+    await page.evaluate(() => {
+      document.startViewTransition = (() => {
+        const never = new Promise<void>(() => {});
+        return {
+          ready: never,
+          updateCallbackDone: never,
+          finished: never,
+          skipTransition() {},
+          types: new Set(),
+        };
+      }) as typeof document.startViewTransition;
+    });
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+    await expect(page).toHaveURL(/\/design$/);
+    await expect(page.locator("html")).not.toHaveClass(/ph-lifting/);
+  });
+
+  test("keeps the closing lift for a loaded photo", async ({ page }) => {
+    await page.route("**/_next/image**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: png })
+    );
+    await page.addInitScript(() => {
+      const state = window as typeof window & { photoTransitions: number };
+      state.photoTransitions = 0;
+      if (!document.startViewTransition) return;
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = ((...args: Parameters<typeof start>) => {
+        state.photoTransitions += 1;
+        return start(...args);
+      }) as typeof document.startViewTransition;
+    });
+    await page.goto("/design");
+    const trigger = page.getByRole("button", { name: "Open photo:" }).first();
+    await expect
+      .poll(() =>
+        trigger
+          .locator("img")
+          .evaluate((img: HTMLImageElement) => img.naturalWidth)
+      )
+      .toBeGreaterThan(0);
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Photo viewer" });
+    await expect(
+      dialog.getByRole("button", { name: "Close photo" })
+    ).toBeFocused();
+    await expect(page.locator("html")).not.toHaveClass(/ph-lifting/);
+
+    const count = () =>
+      page.evaluate(
+        () =>
+          (window as typeof window & { photoTransitions: number })
+            .photoTransitions
+      );
+    const before = await count();
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+    expect(await count()).toBe(before + 1);
+    await expect(page.locator("html")).not.toHaveClass(/ph-lifting/);
+    await expect(page.locator(".ph-lift-standin")).toHaveCount(0);
+  });
+});
