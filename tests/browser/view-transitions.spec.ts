@@ -295,11 +295,14 @@ test.describe("mobile Contents", () => {
 
       let changed = 0;
       for (let i = 0; i < baseRaw.data.length; i += baseRaw.info.channels) {
-        if (
-          Math.abs(baseRaw.data[i] - frameRaw[i]) > 15 ||
-          Math.abs(baseRaw.data[i + 1] - frameRaw[i + 1]) > 15 ||
-          Math.abs(baseRaw.data[i + 2] - frameRaw[i + 2]) > 15
-        ) {
+        const dr = Math.abs((baseRaw.data[i] ?? 0) - (frameRaw[i] ?? 0));
+        const dg = Math.abs(
+          (baseRaw.data[i + 1] ?? 0) - (frameRaw[i + 1] ?? 0)
+        );
+        const db = Math.abs(
+          (baseRaw.data[i + 2] ?? 0) - (frameRaw[i + 2] ?? 0)
+        );
+        if (dr > 15 || dg > 15 || db > 15) {
           changed++;
         }
       }
